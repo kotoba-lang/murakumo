@@ -1,6 +1,6 @@
 import unittest
 
-from paired_core import summarize_pairs
+from paired_core import gradient_changes, summarize_pairs
 
 
 class PairedSummaryTest(unittest.TestCase):
@@ -60,3 +60,25 @@ class PairedSummaryTest(unittest.TestCase):
                     'min': expected, 'max': expected, 'positive': int(expected > 0),
                     'zero': 0, 'negative': int(expected < 0),
                 })
+
+    def test_refuses_empty_or_asymmetric_prefix_evidence(self):
+        conditions = {'936-ram': {}, '936-nvme': {}}
+        cohorts = {(936, 'ram'): 'shared', (936, 'nvme'): 'shared'}
+        row = {'initial_state_sha256': 'same'}
+        for ram, nvme in [([], []), ([row], []), ([], [row]), ([row], [row, row]), ([row, row], [row])]:
+            with self.subTest(ram=len(ram), nvme=len(nvme)):
+                def load_prefix(seed, mode):
+                    return iter(ram if mode == 'ram' else nvme)
+
+                with self.assertRaisesRegex(ValueError, 'nonempty and have matching rank counts'):
+                    summarize_pairs([936], conditions, cohorts, cohorts, load_prefix)
+
+    def test_refuses_shards_missing_on_either_side(self):
+        shared = {'shard': 'same'}
+        extra = {**shared, 'extra': 'value'}
+        self.assertEqual(gradient_changes(shared, shared), 0)
+        self.assertEqual(gradient_changes(shared, {'shard': 'changed'}), 1)
+        for ram, nvme in [(shared, extra), (extra, shared)]:
+            with self.subTest(ram=ram, nvme=nvme):
+                with self.assertRaisesRegex(ValueError, 'gradient shard sets differ'):
+                    gradient_changes(ram, nvme)

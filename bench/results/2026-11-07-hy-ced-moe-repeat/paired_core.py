@@ -4,6 +4,8 @@ import statistics
 
 
 def gradient_changes(a, b):
+    if a.keys() != b.keys():
+        raise ValueError('gradient shard sets differ')
     return sum(a[n] != b[n] for n in a)
 
 
@@ -32,7 +34,11 @@ def summarize_pairs(seeds, conditions, cohorts, streams, load_prefix):
         assert cohorts[seed, 'ram'] == cohorts[seed, 'nvme']
         assert streams[seed, 'ram'] == streams[seed, 'nvme']
         ram, nvme = conditions[ram_key], conditions[nvme_key]
-        prefix_rows = list(zip(load_prefix(seed, 'ram'), load_prefix(seed, 'nvme')))
+        ram_prefix = list(load_prefix(seed, 'ram'))
+        nvme_prefix = list(load_prefix(seed, 'nvme'))
+        if not ram_prefix or len(ram_prefix) != len(nvme_prefix):
+            raise ValueError(f'seed {seed}: prefix evidence must be nonempty and have matching rank counts')
+        prefix_rows = list(zip(ram_prefix, nvme_prefix, strict=True))
         assert all(a['initial_state_sha256'] == b['initial_state_sha256'] for a, b in prefix_rows)
         pairs.append({
             'seed': seed,
