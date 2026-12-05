@@ -4,11 +4,22 @@ Run the packaged CLI after `npm ci --prefix release`. Both entrypoints require a
 private 0600 peer token file (`token-file`). Gateways may also set an optional
 0600 `inbound-token-file` to separate inbound caller authentication from the
 resident peer token (when omitted, inbound requests fall back to `token-file`;
-peer `/topology` sync always uses `token-file`), and an optional
-`inbound-allowed-routes` allowlist (for example
-`["GET /health", "POST /v1/chat/completions"]`) to block `/jobs/*`,
-`/v1/images/generations`, and `/topology` with HTTP 403 `route_not_allowed`
-(omitting it preserves full-route behavior). The deployment examples bind loopback and do not
+peer `/topology` sync always uses `token-file`). When configuring an
+`inbound-allowed-routes` allowlist, choose the entries to match the topology
+mode:
+
+- Static peers (no `topology-file`): use, for example,
+  `["GET /health", "POST /v1/chat/completions"]`. Requests to unlisted routes
+  such as `/jobs/*`, `/v1/images/generations` and `/topology` are rejected.
+- Replicated topology (with `topology-file`): include both `GET /topology`
+  and `POST /topology` together with the application routes the gateway
+  serves. For example, use `["GET /health", "POST /v1/chat/completions",
+  "GET /topology", "POST /topology"]` on each syncing gateway. This still
+  requires the peer token for topology requests.
+
+An authenticated request to an unlisted route receives HTTP 403
+`route_not_allowed`. Omitting the allowlist preserves full-route behavior.
+The deployment examples bind loopback and do not
 expose a public service. Replace example model/bind values using `murakumo fleet ps`
 and actual ComfyUI inventory. Declare a restart argv only after verifying it on
 that host. Keep old processes running until private qualification passes.
