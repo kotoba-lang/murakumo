@@ -675,7 +675,9 @@ runs and returns a receipt. OpenSSL verifies the receipt's signature, and
 hashlib confirms both CIDs. A digest mismatch, a host policy refusal, an
 unadmitted node, a changed layer byte, a missing blob and an index.json
 pointing elsewhere each start nothing. Reproduction:
-[cell run](docs/cell-run.md).
+[cell run](docs/cell-run.md). The receipt's output CID is also the Yataverse
+raw block CID for the same stdout, so another node can read a cell's state
+back by that CID: [cell state to Yataverse](docs/cell-state-yataverse.md).
 
 `kotoba/fleet_topology_verify.kotoba` checks L1 itself. It verifies the
 operator-signed topology document that `replicated_topology` replicates.
