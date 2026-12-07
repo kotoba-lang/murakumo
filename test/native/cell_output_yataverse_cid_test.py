@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CELL_RUN_DOC = (ROOT / "docs/cell-run.md").read_text()
 CELL_RUN = (ROOT / "kotoba/fleet_cell_run.kotoba").read_text()
+STATE_DOC = (ROOT / "docs/cell-state-yataverse.md").read_text()
 
 HONEST = b"itonami cell: hello from a loaderless static image\n"
 IMPOSTOR = b"itonami cell: an impostor\n"
@@ -24,6 +25,11 @@ def raw_cid(data: bytes) -> str:
     multihash = bytes([0x12, 0x20]) + hashlib.sha256(data).digest()
     encoded = base64.b32encode(bytes([0x01, 0x55]) + multihash).decode()
     return "b" + encoded.lower().rstrip("=")
+
+
+def may_send(data: bytes, receipt_output: str) -> bool:
+    """Put rule 1: send only bytes whose own CID is the receipt's output."""
+    return raw_cid(data) == receipt_output
 
 
 def recorded(name: str) -> str:
@@ -52,6 +58,26 @@ class CellOutputYataverseCid(unittest.TestCase):
         changed[0] ^= 1
         self.assertNotEqual(raw_cid(bytes(changed)), recorded("start-honest"))
         self.assertNotEqual(recorded("start-honest"), recorded("start-control"))
+
+    def test_pre_send_check_refuses_other_bytes(self):
+        output = recorded("start-honest")
+        self.assertTrue(may_send(HONEST, output))
+        self.assertFalse(may_send(IMPOSTOR, output))
+        self.assertFalse(may_send(HONEST[:-1], output))
+        self.assertFalse(may_send(HONEST + b"\n", output))
+
+    def test_doc_keeps_put_rules_and_public_boundary(self):
+        text = " ".join(STATE_DOC.split())
+        self.assertNotIn("stores nothing", text)
+        for rule in (
+            "On a mismatch, send nothing.",
+            "do not report success.",
+            "Record that the sent block may remain on the public plane",
+            "Only state meant to be public may go to public IPFS",
+            "Private state is out of scope for this path, even when encrypted.",
+            "external writes on this path use synthetic data only.",
+        ):
+            self.assertIn(rule, text)
 
     def test_shape_is_a_yataverse_raw_block_cid(self):
         cid = raw_cid(HONEST)

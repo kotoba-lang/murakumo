@@ -61,8 +61,8 @@ verified receipt fetches `/ipfs/<output>` and checks only:
 1. The receipt signature and the signer's DID (existing receipt checks).
 2. That `yataverse get` returned bytes whose recomputed CID is `output`.
    The client already verifies this.
-3. That the CID `yataverse put` returned is exactly the receipt's `output`.
-   The writer does this check before reporting the state as stored.
+3. That the writer followed the put rules below before it reported the
+   state as stored.
 
 ## Path to the AWAI-297 run
 
@@ -71,11 +71,31 @@ verified receipt fetches `/ipfs/<output>` and checks only:
    host volume.
 2. Node A signs the receipt. In capture mode the native verifier checks the
    bytes against the signed `output`.
-3. The host operation on node A runs `yataverse put` on exactly those
-   bytes. It checks the storage receipt, then requires the returned CID to
-   equal the receipt's `output`. On a mismatch it stops and stores nothing.
+3. The host operation on node A puts exactly those bytes, under the put
+   rules below.
 4. Node B has only the signed receipt. It reads `/ipfs/<output>`, checks
    the CID, then checks the receipt signature against node A's DID.
+
+## Put rules
+
+A put to `yataverse.com/ipfs` is public and cannot be taken back.
+
+1. **Before sending.** Compute the raw CIDv1 from the exact bytes that will
+   be sent, and compare it with the receipt's `output`. On a mismatch, send
+   nothing.
+2. **After sending.** Check the storage receipt, and require the returned
+   CID to equal the receipt's `output`. On a mismatch, or when the storage
+   receipt fails, do not report success. Record that the sent block may
+   remain on the public plane, with its CID, the time and the reason. A
+   mismatch after sending does not mean nothing was stored.
+
+## Public-state boundary
+
+- Only state meant to be public may go to public IPFS
+  (`yataverse.com/ipfs`).
+- Private state is out of scope for this path, even when encrypted.
+- Until the owner decides otherwise, external writes on this path use
+  synthetic data only.
 
 ## Not run, and what it still needs
 
@@ -90,9 +110,9 @@ verified receipt fetches `/ipfs/<output>` and checks only:
   run on 21mbp. The Yataverse CLI is `.mjs` today. Which runner performs
   step 3 is an open choice: a `.mts` wrapper, the Yataverse MCP tool, or a
   native client once TLS exists.
-- **The data is public.** `yataverse.com/ipfs` is a public read plane.
-  Private app state must be encrypted before step 3, or kept off this path.
-  The key and the encryption format are not decided here.
+- **Private state has no path yet.** The public-state boundary above keeps
+  it off `yataverse.com/ipfs`, encrypted or not. Where private state goes is
+  not decided here.
 - **One-shot stdio only.** Each run moves one input and one output of at
   most 16 KiB. A resident two-way channel is not built (KOTOBA-204 spawn
   and TCP).
