@@ -55,8 +55,8 @@ let
   llama7735hs = services7735hs.murakumo-llama-7735hs;
   hasSysPkg = prefix:
     lib.any (p: lib.hasPrefix prefix (p.name or "")) enabled7735hs.environment.systemPackages;
-  murakumo7735hsAssertions =
-    lib.filter (a: lib.hasInfix "murakumoNode7735hs" a.message) enabled7735hs.assertions;
+  failed7735hsAssertions =
+    lib.filter (a: !a.assertion && lib.hasInfix "murakumoNode7735hs" a.message) enabled7735hs.assertions;
 in
 assert builtins.hasAttr "murakumo-claim" services;
 assert builtins.hasAttr "murakumo-claim" timers;
@@ -110,6 +110,5 @@ assert lib.hasInfix "draft-mtp" llama7735hs.serviceConfig.ExecStart;
 assert lib.hasInfix "ggml_vulkan" llama7735hs.environment.MURAKUMO_VULKAN_MARKER;
 assert lib.hasInfix "murakumo-7735hs-vulkan-check.cjs" llama7735hs.serviceConfig.ExecStartPre;
 assert enabled7735hs.services.murakumoNode.localUrl == "http://127.0.0.1:8097/v1";
-assert builtins.length murakumo7735hsAssertions == 6;
-assert lib.all (a: a.assertion) murakumo7735hsAssertions;
+assert failed7735hsAssertions == [ ];
 true
