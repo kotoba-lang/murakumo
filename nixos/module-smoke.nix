@@ -24,8 +24,39 @@ let
       system.stateVersion = "25.05";
     };
   }).config;
+  enabled7735hs = (import <nixpkgs/nixos> {
+    configuration = {
+      imports = [ ./node-7735hs.nix ];
+      system.stateVersion = "25.05";
+      services.murakumoNode = {
+        enable = true;
+        cliPath = "/opt/murakumo-cli/current/murakumo";
+        participation.enable = true;
+        nodeName = "7735hs-609d34";
+        model = "qwen3.8-27b-iq3-xxs";
+      };
+      services.murakumoNode7735hs = {
+        enable = true;
+        llamaServerPath = "/opt/murakumo-llama/bin/llama-server";
+        modelPath = "/var/lib/murakumo/models/Qwen3.8-27B-IQ3_XXS.gguf";
+        modelAlias = "qwen3.8-27b-iq3-xxs";
+      };
+    };
+  }).config;
+  disabled7735hs = (import <nixpkgs/nixos> {
+    configuration = {
+      imports = [ ./node-7735hs.nix ];
+      system.stateVersion = "25.05";
+    };
+  }).config;
   services = enabled.systemd.services;
   timers = enabled.systemd.timers;
+  services7735hs = enabled7735hs.systemd.services;
+  llama7735hs = services7735hs.murakumo-llama-7735hs;
+  hasSysPkg = prefix:
+    lib.any (p: lib.hasPrefix prefix (p.name or "")) enabled7735hs.environment.systemPackages;
+  failed7735hsAssertions =
+    lib.filter (a: !a.assertion && lib.hasInfix "murakumoNode7735hs" a.message) enabled7735hs.assertions;
 in
 assert builtins.hasAttr "murakumo-claim" services;
 assert builtins.hasAttr "murakumo-claim" timers;
@@ -62,4 +93,22 @@ assert services.murakumo-onboard.serviceConfig.RestartPreventExitStatus == "4";
 assert !(builtins.hasAttr "murakumo-claim" disabled.systemd.services);
 assert !(builtins.hasAttr "murakumo-onboard" disabled.systemd.services);
 assert !(builtins.hasAttr "murakumo-idle" disabled.systemd.services);
+assert builtins.hasAttr "murakumo-llama-7735hs" services7735hs;
+assert !(builtins.hasAttr "murakumo-llama-7735hs" disabled7735hs.systemd.services);
+assert enabled7735hs.hardware.graphics.enable;
+assert hasSysPkg "mesa";
+assert hasSysPkg "vulkan-loader";
+assert hasSysPkg "vulkan-tools";
+assert builtins.elem "render" llama7735hs.serviceConfig.SupplementaryGroups;
+assert builtins.elem "video" llama7735hs.serviceConfig.SupplementaryGroups;
+assert builtins.elem "/dev/dri/renderD128" llama7735hs.unitConfig.ConditionPathExists;
+assert lib.hasInfix "--host" llama7735hs.serviceConfig.ExecStart;
+assert lib.hasInfix "127.0.0.1" llama7735hs.serviceConfig.ExecStart;
+assert lib.hasInfix "--cache-reuse" llama7735hs.serviceConfig.ExecStart;
+assert lib.hasInfix "-ngl" llama7735hs.serviceConfig.ExecStart;
+assert lib.hasInfix "draft-mtp" llama7735hs.serviceConfig.ExecStart;
+assert lib.hasInfix "ggml_vulkan" llama7735hs.environment.MURAKUMO_VULKAN_MARKER;
+assert lib.hasInfix "murakumo-7735hs-vulkan-check.cjs" llama7735hs.serviceConfig.ExecStartPre;
+assert enabled7735hs.services.murakumoNode.localUrl == "http://127.0.0.1:8097/v1";
+assert failed7735hsAssertions == [ ];
 true
