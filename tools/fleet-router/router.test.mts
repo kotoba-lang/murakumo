@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -14,6 +14,12 @@ import {
   isValidNodeId,
   load7735hsProfile,
 } from "./node-7735hs.mts";
+import {
+  evaluateKekkaiGate,
+  parseKekkaiGateContent,
+  parseKekkaiTailnetEdn,
+  verifySignedNetmapV2Envelope,
+} from "./kekkai-gate.mts";
 import {
   computePrefixAffinityKey,
   createFleetRouter,
@@ -979,5 +985,245 @@ describe("7735HS hardware profile and VALIDATE_ONLY preflight evaluator", () => 
     assert.equal(parsed.mode, "VALIDATE_ONLY");
     assert.equal(parsed.verdict, "PASS");
     assert.equal(parsed.nodeId, "7735hs-mq-220");
+  });
+});
+
+describe("Phase A Kekkai admission gate, signed netmap v2, and 2-tier isolation (ADR 0054)", () => {
+  it("parses kekkai-tailnet.edn fail-closed and excludes non-authorized or expired nodes", () => {
+    const rawEdn = [
+      ";; comment matching kekkai-tailnet.edn.example",
+      "{:admit :auto-on-mesh",
+      " :nodes",
+      ' {"dan" {:id "dan" :status "authorized" :did "did:key:zDan" :key-expiry 2000000000}',
+      '  "7735hs-mq-220" {:id "7735hs-mq-220" :status "pending" :did "did:key:z7735hs"}',
+      '  "judah" {:id "judah" :status "authorized" :key-expiry 1000}}}',
+    ].join("\n");
+
+    const parsed = parseKekkaiTailnetEdn(rawEdn);
+    assert.equal(parsed.nodes.size, 3);
+    assert.equal(parsed.nodes.get("dan")?.status, "authorized");
+    assert.equal(parsed.nodes.get("7735hs-mq-220")?.status, "pending");
+
+    const nowMs = 1_797_314_000 * 1000;
+    const load = { valid: true, snapshot: parsed, error: null, loadedAtMs: nowMs };
+    const cfg = { enabled: true, clockSkewSec: 300 };
+
+    assert.equal(evaluateKekkaiGate("dan", load, cfg, nowMs).allowed, true);
+    assert.equal(evaluateKekkaiGate("7735hs-mq-220", load, cfg, nowMs).allowed, false);
+    assert.equal(evaluateKekkaiGate("7735hs-mq-220", load, cfg, nowMs).reason, "status_pending");
+    assert.equal(evaluateKekkaiGate("judah", load, cfg, nowMs).allowed, false);
+    assert.equal(evaluateKekkaiGate("judah", load, cfg, nowMs).reason, "key_expired");
+    assert.equal(evaluateKekkaiGate("unlisted", load, cfg, nowMs).allowed, false);
+    assert.equal(evaluateKekkaiGate("unlisted", load, cfg, nowMs).reason, "node_not_listed");
+
+    assert.throws(() => parseKekkaiTailnetEdn("{:nodes {"), /Malformed EDN|Invalid/);
+    assert.throws(
+      () => parseKekkaiGateContent(rawEdn, { requireSignature: true }),
+      /requireSignature=true/,
+    );
+  });
+
+  it("verifies Ed25519 kekkai.netmap.signed.v2 envelopes and rejects tampered/wrong-authority payloads", () => {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const other = generateKeyPairSync("ed25519");
+    const spkiB64 = (publicKey.export({ type: "spki", format: "der" }) as Buffer).toString("base64");
+    const otherSpkiB64 = (other.publicKey.export({ type: "spki", format: "der" }) as Buffer).toString("base64");
+
+    const innerPayload = '{:version 7 :nodes {"dan" {:status "authorized" :key-expiry 2000000000} "7735hs-mq-220" {:status "authorized"}}}';
+    const sigB64 = sign(null, Buffer.from(innerPayload, "utf8"), privateKey).toString("base64");
+
+    const signedEnvelopeJson = JSON.stringify({
+      schema: "kekkai.netmap.signed.v2",
+      signedBy: spkiB64,
+      payload: innerPayload,
+      signature: sigB64,
+    });
+
+    const verified = verifySignedNetmapV2Envelope(signedEnvelopeJson, spkiB64);
+    assert.equal(verified.signed, true);
+    assert.equal(verified.format, "signed-netmap-v2");
+    assert.equal(verified.nodes.get("7735hs-mq-220")?.status, "authorized");
+
+    assert.throws(() => verifySignedNetmapV2Envelope(signedEnvelopeJson, otherSpkiB64), /Untrusted netmap authority/);
+
+    const tampered = JSON.stringify({
+      schema: "kekkai.netmap.signed.v2",
+      signedBy: spkiB64,
+      payload: innerPayload.replace("7735hs-mq-220", "evil-node"),
+      signature: sigB64,
+    });
+    assert.throws(() => verifySignedNetmapV2Envelope(tampered, spkiB64), /Ed25519 signature mismatch/);
+  });
+
+  it("hot-reloads kekkai-tailnet.edn, enforces strict-interactive-default, and isolates tier-scoped prefix caches", async () => {
+    const token = "phase-a-kekkai-tier-test-token-1234";
+    const tmpDir = mkdtempSync(join(tmpdir(), "murakumo-kekkai-gate-"));
+    const gateFile = join(tmpDir, "kekkai-tailnet.edn");
+
+    let holdDan!: () => void;
+    let danGate: Promise<void> | null = null;
+
+    const dan = await startMockBackend({
+      node: "dan",
+      healthPath: "/ready",
+      healthBody: () => ({ status: 200, body: { ok: true } }),
+      async onInference(_path, body, _req, res) {
+        if (danGate) {
+          await danGate;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ id: "dan-resp", model: body.model, served_by: "dan" }));
+      },
+    });
+    const pc = await startMockBackend({
+      node: "7735hs-mq-220",
+      healthPath: "/health",
+      healthBody: () => ({ status: 200, body: { status: "ok" } }),
+    });
+
+    writeFileSync(
+      gateFile,
+      '{:nodes {"dan" {:status "authorized"} "7735hs-mq-220" {:status "pending"}}}\n',
+      "utf8",
+    );
+
+    const router = createFleetRouter({
+      authToken: token,
+      autoProbe: false,
+      defaultTierPolicy: "strict-interactive-default",
+      kekkaiGate: { enabled: true, snapshotPath: gateFile, format: "edn" },
+      peers: [
+        {
+          node: "dan",
+          baseUrl: dan.url,
+          hardwareClass: "mac-mini-m4",
+          engine: "splash",
+          transport: "local",
+          models: ["qwen4-35b-a3b"],
+          tier: "interactive",
+          maxContext: 65536,
+          maxConcurrent: 1,
+          enabled: true,
+        },
+        {
+          node: "7735hs-mq-220",
+          baseUrl: pc.url,
+          hardwareClass: "pc-7735hs-awai-os",
+          engine: "llama-server",
+          transport: "kekkai-http",
+          models: ["qwen4-35b-a3b", "qwen3-8b-q4_k_m"],
+          tier: "agent-batch",
+          maxContext: 32768,
+          maxConcurrent: 1,
+          enabled: true,
+        },
+      ],
+    });
+
+    try {
+      const { url } = await router.start();
+
+      const h1Resp = await fetch(`${url}/health`, { headers: { authorization: `Bearer ${token}` } });
+      const h1 = (await h1Resp.json()) as {
+        kekkaiGate: { enabled: boolean; snapshotValid: boolean; authorizedCount: number; excludedNodes: Array<{ node: string; reason: string }> };
+        peers: Record<string, { lanes: Record<string, { ready: boolean }> }>;
+      };
+      assert.equal(h1.kekkaiGate.enabled, true);
+      assert.equal(h1.kekkaiGate.authorizedCount, 1);
+      assert.equal(h1.kekkaiGate.excludedNodes[0]?.node, "7735hs-mq-220");
+      assert.equal(h1.peers["7735hs-mq-220"]?.lanes["text:qwen3-8b-q4_k_m"]?.ready, false);
+
+      writeFileSync(
+        gateFile,
+        '{:nodes {"dan" {:status "authorized"} "7735hs-mq-220" {:status "authorized"}}}\n',
+        "utf8",
+      );
+      await router.probeOnce();
+
+      const h2Resp = await fetch(`${url}/health`, { headers: { authorization: `Bearer ${token}` } });
+      const h2 = (await h2Resp.json()) as typeof h1;
+      assert.equal(h2.kekkaiGate.authorizedCount, 2);
+      assert.equal(h2.peers["7735hs-mq-220"]?.lanes["text:qwen3-8b-q4_k_m"]?.ready, true);
+
+      danGate = new Promise<void>((r) => {
+        holdDan = r;
+      });
+      const busyInteractiveReq = fetch(`${url}/v1/chat/completions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ model: "qwen4-35b-a3b", messages: [{ role: "user", content: "hold dan" }] }),
+      });
+      await new Promise((r) => setTimeout(r, 40));
+
+      const spilledBlocked = await fetch(`${url}/v1/chat/completions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ model: "qwen4-35b-a3b", messages: [{ role: "user", content: "must not spill" }] }),
+      });
+      assert.equal(spilledBlocked.status, 503);
+
+      const batchResp = await fetch(`${url}/v1/chat/completions`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+          "x-murakumo-tier": "agent-batch",
+          "x-murakumo-prefix-key": "shared-cache-key",
+        },
+        body: JSON.stringify({ model: "qwen4-35b-a3b", messages: [{ role: "user", content: "batch ok" }] }),
+      });
+      assert.equal(batchResp.status, 200);
+      assert.equal(batchResp.headers.get("x-murakumo-node"), "7735hs-mq-220");
+      assert.equal(batchResp.headers.get("x-murakumo-tier"), "agent-batch");
+      assert.equal(batchResp.headers.get("x-murakumo-prefix-affinity"), "miss");
+      assert.equal(batchResp.headers.get("x-murakumo-kekkai-gate"), "authorized");
+
+      const batchExclusive = await fetch(`${url}/v1/chat/completions`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+          "x-murakumo-prefix-key": "shared-cache-key",
+        },
+        body: JSON.stringify({ model: "qwen3-8b-q4_k_m", messages: [{ role: "user", content: "exclusive batch" }] }),
+      });
+      assert.equal(batchExclusive.status, 200);
+      assert.equal(batchExclusive.headers.get("x-murakumo-node"), "7735hs-mq-220");
+
+      holdDan();
+      const firstDan = await busyInteractiveReq;
+      assert.equal(firstDan.status, 200);
+      assert.equal(firstDan.headers.get("x-murakumo-tier"), "interactive");
+
+      const i1 = await fetch(`${url}/v1/chat/completions`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+          "x-murakumo-prefix-key": "shared-cache-key",
+        },
+        body: JSON.stringify({ model: "qwen4-35b-a3b", messages: [{ role: "user", content: "i1" }] }),
+      });
+      assert.equal(i1.status, 200);
+      assert.equal(i1.headers.get("x-murakumo-node"), "dan");
+      assert.equal(i1.headers.get("x-murakumo-prefix-affinity"), "miss");
+
+      const i2 = await fetch(`${url}/v1/chat/completions`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+          "x-murakumo-prefix-key": "shared-cache-key",
+        },
+        body: JSON.stringify({ model: "qwen4-35b-a3b", messages: [{ role: "user", content: "i2" }] }),
+      });
+      assert.equal(i2.status, 200);
+      assert.equal(i2.headers.get("x-murakumo-node"), "dan");
+      assert.equal(i2.headers.get("x-murakumo-prefix-affinity"), "hit");
+    } finally {
+      await router.close();
+      await Promise.all([dan.close(), pc.close()]);
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

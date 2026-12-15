@@ -7,11 +7,18 @@
  * or environment variable (MURAKUMO_ROUTER_TOKEN / MURAKUMO_ROUTER_TOKEN_SHA256).
  * Never stores or prints secrets (ADR-0093).
  */
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  PINNED_KEKKAI_AUTHORITY_SPKI,
+  parseKekkaiGateContent,
+  type KekkaiGateConfig,
+} from "./kekkai-gate.mts";
+import {
   createFleetRouter,
   loadFleetTopologyFile,
+  type DefaultTierPolicy,
   type FleetRouter,
   type FleetRouterOptions,
 } from "./router.mts";
@@ -21,6 +28,10 @@ export interface ServiceCliOptions {
   host?: string;
   port?: number;
   tokenFile?: string;
+  kekkaiGatePath?: string;
+  kekkaiAuthoritySpki?: string;
+  kekkaiRequireSignature?: boolean;
+  defaultTierPolicy?: DefaultTierPolicy;
   validateOnly: boolean;
 }
 
@@ -33,6 +44,10 @@ export function parseServiceArgs(
   let port: number | undefined =
     env.MURAKUMO_ROUTER_PORT !== undefined ? Number(env.MURAKUMO_ROUTER_PORT) : undefined;
   let tokenFile: string | undefined = env.MURAKUMO_ROUTER_TOKEN_FILE;
+  let kekkaiGatePath: string | undefined = env.MURAKUMO_KEKKAI_GATE_PATH;
+  let kekkaiAuthoritySpki: string | undefined = env.MURAKUMO_KEKKAI_AUTHORITY_SPKI;
+  let kekkaiRequireSignature = env.MURAKUMO_KEKKAI_REQUIRE_SIGNATURE === "true";
+  let defaultTierPolicy = env.MURAKUMO_DEFAULT_TIER_POLICY as DefaultTierPolicy | undefined;
   let validateOnly = false;
 
   for (let i = 0; i < argv.length; i++) {
@@ -53,6 +68,20 @@ export function parseServiceArgs(
       tokenFile = argv[++i]!;
     } else if (arg.startsWith("--token-file=")) {
       tokenFile = arg.slice("--token-file=".length);
+    } else if (arg === "--kekkai-gate" && i + 1 < argv.length) {
+      kekkaiGatePath = argv[++i]!;
+    } else if (arg.startsWith("--kekkai-gate=")) {
+      kekkaiGatePath = arg.slice("--kekkai-gate=".length);
+    } else if (arg === "--kekkai-authority-spki" && i + 1 < argv.length) {
+      kekkaiAuthoritySpki = argv[++i]!;
+    } else if (arg.startsWith("--kekkai-authority-spki=")) {
+      kekkaiAuthoritySpki = arg.slice("--kekkai-authority-spki=".length);
+    } else if (arg === "--kekkai-require-signature") {
+      kekkaiRequireSignature = true;
+    } else if (arg === "--default-tier-policy" && i + 1 < argv.length) {
+      defaultTierPolicy = argv[++i]! as DefaultTierPolicy;
+    } else if (arg.startsWith("--default-tier-policy=")) {
+      defaultTierPolicy = arg.slice("--default-tier-policy=".length) as DefaultTierPolicy;
     } else if (arg === "--validate-only") {
       validateOnly = true;
     } else if (arg === "--help" || arg === "-h") {
@@ -69,7 +98,37 @@ export function parseServiceArgs(
     throw new Error(`Invalid port: ${String(port)}`);
   }
 
-  return { configPath, host, port, tokenFile, validateOnly };
+  return {
+    configPath,
+    host,
+    port,
+    tokenFile,
+    kekkaiGatePath,
+    kekkaiAuthoritySpki,
+    kekkaiRequireSignature: kekkaiRequireSignature ? true : undefined,
+    defaultTierPolicy,
+    validateOnly,
+  };
+}
+
+function resolveKekkaiGateConfig(
+  cli: ServiceCliOptions,
+  topologyKekkai?: KekkaiGateConfig,
+): KekkaiGateConfig | undefined {
+  if (!cli.kekkaiGatePath && !topologyKekkai?.enabled) {
+    return topologyKekkai;
+  }
+  return {
+    enabled: true,
+    snapshotPath: cli.kekkaiGatePath ?? topologyKekkai?.snapshotPath,
+    inlineSnapshot: topologyKekkai?.inlineSnapshot,
+    format: topologyKekkai?.format ?? "auto",
+    requireSignature: cli.kekkaiRequireSignature ?? topologyKekkai?.requireSignature ?? false,
+    authoritySpki:
+      cli.kekkaiAuthoritySpki ?? topologyKekkai?.authoritySpki ?? PINNED_KEKKAI_AUTHORITY_SPKI,
+    maxStaleMs: topologyKekkai?.maxStaleMs,
+    clockSkewSec: topologyKekkai?.clockSkewSec,
+  };
 }
 
 export function buildRouterOptionsFromServiceCli(
@@ -77,10 +136,13 @@ export function buildRouterOptionsFromServiceCli(
   env: NodeJS.ProcessEnv = process.env,
 ): FleetRouterOptions {
   const topology = loadFleetTopologyFile(cli.configPath);
+  const kekkaiGate = resolveKekkaiGateConfig(cli, topology.kekkaiGate);
   return {
     routerId: topology.routerId,
     host: cli.host ?? topology.host ?? "127.0.0.1",
     port: cli.port ?? topology.port ?? 18230,
+    defaultTierPolicy: cli.defaultTierPolicy ?? topology.defaultTierPolicy,
+    kekkaiGate,
     peers: topology.peers,
     limits: topology.limits,
     authTokenFile: cli.tokenFile,
@@ -116,13 +178,28 @@ export async function startRouterService(
   }
 
   const topology = loadFleetTopologyFile(cli.configPath);
+  const kekkaiGate = resolveKekkaiGateConfig(cli, topology.kekkaiGate);
   if (cli.validateOnly) {
+    let kekkaiGateSummary: { enabled: boolean; authorizedCount?: number; format?: string } = {
+      enabled: false,
+    };
+    if (kekkaiGate?.enabled) {
+      const rawSnap = kekkaiGate.inlineSnapshot ?? (kekkaiGate.snapshotPath ? readFileSync(kekkaiGate.snapshotPath, "utf8") : "");
+      const parsedSnap = parseKekkaiGateContent(rawSnap, kekkaiGate);
+      let authCount = 0;
+      for (const node of parsedSnap.nodes.values()) {
+        if (node.status === "authorized") authCount++;
+      }
+      kekkaiGateSummary = { enabled: true, authorizedCount: authCount, format: parsedSnap.format };
+    }
     console.log(
       JSON.stringify(
         {
           mode: "VALIDATE_ONLY",
           valid: true,
           routerId: topology.routerId ?? "murakumo-fleet-router",
+          defaultTierPolicy: cli.defaultTierPolicy ?? topology.defaultTierPolicy ?? "any",
+          kekkaiGate: kekkaiGateSummary,
           peerCount: topology.peers.length,
           nodes: topology.peers.map((p) => ({
             node: p.node,

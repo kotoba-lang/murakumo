@@ -17,9 +17,15 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import {
+  KekkaiGateTracker,
+  PINNED_KEKKAI_AUTHORITY_SPKI,
+  type KekkaiGateConfig,
+} from "./kekkai-gate.mts";
 import { isValidNodeId, NODE_ID_PATTERN, type HardwareClass } from "./node-7735hs.mts";
 
-export type { HardwareClass };
+export { PINNED_KEKKAI_AUTHORITY_SPKI, type HardwareClass, type KekkaiGateConfig };
+export type DefaultTierPolicy = "prefer-interactive" | "strict-interactive-default" | "any";
 
 export type BackendEngine = "splash" | "llama-server" | "ollama";
 export type BackendTransport =
@@ -63,6 +69,8 @@ export interface FleetTopologyFile {
   routerId?: string;
   host?: string;
   port?: number;
+  defaultTierPolicy?: DefaultTierPolicy;
+  kekkaiGate?: KekkaiGateConfig;
   limits?: FleetRouterLimits;
   peers: BackendPeerConfig[];
 }
@@ -74,6 +82,8 @@ export interface FleetRouterOptions {
   authToken?: string;
   authTokenSha256?: string;
   authTokenFile?: string;
+  defaultTierPolicy?: DefaultTierPolicy;
+  kekkaiGate?: KekkaiGateConfig;
   peers: BackendPeerConfig[];
   limits?: FleetRouterLimits;
   now?: () => number;
@@ -98,9 +108,18 @@ export interface PeerHealthReport {
   lanes: Record<string, PeerLaneHealth>;
 }
 
+export interface KekkaiGateHealthSummary {
+  enabled: boolean;
+  snapshotValid: boolean;
+  authorizedCount: number;
+  excludedNodes: Array<{ node: string; reason: string }>;
+}
+
 export interface FleetHealthResponse {
   admission: "node-owned";
   router: string;
+  defaultTierPolicy: DefaultTierPolicy;
+  kekkaiGate: KekkaiGateHealthSummary;
   peers: Record<string, PeerHealthReport>;
 }
 
@@ -153,6 +172,11 @@ const VALID_TRANSPORTS = new Set<BackendTransport>([
 ]);
 
 const VALID_TIERS = new Set<BackendTier>(["interactive", "agent-batch"]);
+const VALID_TIER_POLICIES = new Set<DefaultTierPolicy>([
+  "prefer-interactive",
+  "strict-interactive-default",
+  "any",
+]);
 
 export function defaultHealthPathForEngine(engine: BackendEngine): string {
   switch (engine) {
@@ -257,11 +281,27 @@ export function loadFleetTopologyFile(configPath: string): FleetTopologyFile {
     seen.add(resolved.node);
     peers.push(resolved);
   }
+  const defaultTierPolicy =
+    typeof parsed.defaultTierPolicy === "string" &&
+    VALID_TIER_POLICIES.has(parsed.defaultTierPolicy as DefaultTierPolicy)
+      ? (parsed.defaultTierPolicy as DefaultTierPolicy)
+      : undefined;
+  if (parsed.defaultTierPolicy !== undefined && defaultTierPolicy === undefined) {
+    throw new Error(
+      `Invalid defaultTierPolicy "${String(parsed.defaultTierPolicy)}" in ${configPath}`,
+    );
+  }
+  const kekkaiGate =
+    parsed.kekkaiGate && typeof parsed.kekkaiGate === "object"
+      ? (parsed.kekkaiGate as KekkaiGateConfig)
+      : undefined;
   return {
     schemaVersion: typeof parsed.schemaVersion === "number" ? parsed.schemaVersion : 1,
     routerId: typeof parsed.routerId === "string" ? parsed.routerId : undefined,
     host: typeof parsed.host === "string" ? parsed.host : undefined,
     port: typeof parsed.port === "number" ? parsed.port : undefined,
+    defaultTierPolicy,
+    kekkaiGate,
     limits: (parsed.limits as FleetRouterLimits | undefined) ?? undefined,
     peers,
   };
@@ -360,11 +400,18 @@ function extractToolNames(body: Record<string, unknown>): string[] {
   return Array.from(new Set(names)).sort();
 }
 
-export function computePrefixAffinityKey(model: string, body: Record<string, unknown>): string | null {
-  const explicitKey =
+export function computePrefixAffinityKey(
+  model: string,
+  body: Record<string, unknown>,
+  tierScope?: BackendTier | "any",
+  explicitHeaderKey?: string,
+): string | null {
+  const headerKey = typeof explicitHeaderKey === "string" ? explicitHeaderKey.trim() : "";
+  const bodyKey =
     typeof body.prompt_cache_key === "string" && body.prompt_cache_key.trim().length > 0
       ? body.prompt_cache_key.trim()
       : "";
+  const explicitKey = headerKey || bodyKey;
   const systemPrefix = extractLeadingSystemPrefix(body);
   const toolNames = extractToolNames(body);
 
@@ -375,6 +422,7 @@ export function computePrefixAffinityKey(model: string, body: Record<string, unk
   return createHash("sha256")
     .update(
       JSON.stringify({
+        tier: tierScope ?? "any",
         model,
         prompt_cache_key: explicitKey,
         system_prefix: systemPrefix,
@@ -537,6 +585,11 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
   const routerId = options.routerId ?? "murakumo-fleet-router";
   const bindHost = options.host ?? "127.0.0.1";
   const bindPort = options.port ?? 0;
+  const defaultTierPolicy: DefaultTierPolicy = options.defaultTierPolicy ?? "any";
+  if (!VALID_TIER_POLICIES.has(defaultTierPolicy)) {
+    throw new Error(`Invalid defaultTierPolicy "${String(defaultTierPolicy)}"`);
+  }
+  const kekkaiTracker = new KekkaiGateTracker(options.kekkaiGate, now);
 
   const states = new Map<string, PeerRuntimeState>();
   for (const peer of resolvedPeers) {
@@ -580,9 +633,14 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
     return entry.node;
   }
 
+  function isKekkaiAllowed(nodeId: string): boolean {
+    return kekkaiTracker.evaluateNode(nodeId).allowed;
+  }
+
   function isFreshReady(state: PeerRuntimeState, ts: number): boolean {
     return (
       state.config.enabled &&
+      isKekkaiAllowed(state.config.node) &&
       state.ready &&
       state.lastHealthyAt > 0 &&
       ts - state.lastHealthyAt <= limits.staleAfterMs
@@ -599,6 +657,14 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
       state.upstreamBusy = false;
       state.lastProbeAt = now();
       state.lastError = "disabled";
+      return;
+    }
+    const gateVerdict = kekkaiTracker.evaluateNode(state.config.node);
+    if (!gateVerdict.allowed) {
+      state.ready = false;
+      state.upstreamBusy = false;
+      state.lastProbeAt = now();
+      state.lastError = `kekkai_excluded:${gateVerdict.reason}`;
       return;
     }
     const probeUrl = `${state.config.baseUrl}${state.config.healthPath}`;
@@ -643,10 +709,19 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
   function getHealthReport(): { statusCode: number; body: FleetHealthResponse } {
     const ts = now();
     const peersOut: Record<string, PeerHealthReport> = {};
+    const excludedNodes: Array<{ node: string; reason: string }> = [];
+    const gateLoad = kekkaiTracker.getLoadResult();
+    let authorizedCount = 0;
     let readyCount = 0;
 
     for (const [node, state] of states.entries()) {
       if (!state.config.enabled) continue;
+      const verdict = kekkaiTracker.evaluateNode(node);
+      if (verdict.allowed) {
+        authorizedCount++;
+      } else {
+        excludedNodes.push({ node, reason: verdict.reason });
+      }
       const freshReady = isFreshReady(state, ts);
       const busy = isBusy(state);
       if (freshReady) readyCount++;
@@ -687,6 +762,13 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
       body: {
         admission: "node-owned",
         router: routerId,
+        defaultTierPolicy,
+        kekkaiGate: {
+          enabled: kekkaiTracker.isEnabled(),
+          snapshotValid: gateLoad.valid,
+          authorizedCount,
+          excludedNodes,
+        },
         peers: peersOut,
       },
     };
@@ -697,7 +779,7 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
     affinityKey: string | null,
     preferredTier?: BackendTier,
     strictTier?: boolean,
-  ): PeerRuntimeState | null {
+  ): { state: PeerRuntimeState; affinityHit: boolean } | null {
     const ts = now();
     let candidates = Array.from(states.values()).filter(
       (state) =>
@@ -720,12 +802,12 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
     const pinnedNode = lookupAffinity(affinityKey);
     if (pinnedNode) {
       const hit = candidates.find((c) => c.config.node === pinnedNode);
-      if (hit) return hit;
+      if (hit) return { state: hit, affinityHit: true };
     }
 
     const picked = candidates[rrCursor % candidates.length]!;
     rrCursor = (rrCursor + 1) % 1_000_000_000;
-    return picked;
+    return { state: picked, affinityHit: false };
   }
 
   async function proxyInferenceRequest(
@@ -762,15 +844,39 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
     }
 
     const tierHeader = req.headers["x-murakumo-tier"];
-    const preferredTier =
+    const explicitTier =
       typeof tierHeader === "string" && VALID_TIERS.has(tierHeader as BackendTier)
         ? (tierHeader as BackendTier)
         : undefined;
-    const strictTier = req.headers["x-murakumo-tier-strict"] === "true";
+    let preferredTier: BackendTier | undefined = explicitTier;
+    let strictTier = req.headers["x-murakumo-tier-strict"] === "true";
 
-    const affinityKey = computePrefixAffinityKey(model, parsedBody);
-    const chosen = selectCandidate(model, affinityKey, preferredTier, strictTier);
-    if (!chosen) {
+    if (!explicitTier) {
+      if (defaultTierPolicy === "strict-interactive-default") {
+        const hasInteractiveAuthorizedForModel = resolvedPeers.some(
+          (p) =>
+            p.enabled &&
+            p.tier === "interactive" &&
+            p.models.includes(model) &&
+            isKekkaiAllowed(p.node),
+        );
+        if (hasInteractiveAuthorizedForModel) {
+          preferredTier = "interactive";
+          strictTier = true;
+        }
+      } else if (defaultTierPolicy === "prefer-interactive") {
+        preferredTier = "interactive";
+      }
+    }
+
+    const prefixHeader =
+      typeof req.headers["x-murakumo-prefix-key"] === "string"
+        ? req.headers["x-murakumo-prefix-key"]
+        : undefined;
+    const affinityScope: BackendTier | "any" = preferredTier ?? "any";
+    const affinityKey = computePrefixAffinityKey(model, parsedBody, affinityScope, prefixHeader);
+    const selected = selectCandidate(model, affinityKey, preferredTier, strictTier);
+    if (!selected) {
       sendJson(
         res,
         503,
@@ -779,6 +885,9 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
       );
       return;
     }
+    const chosen = selected.state;
+    const affinityStatus =
+      affinityKey === null ? "none" : selected.affinityHit ? "hit" : "miss";
 
     chosen.inflight += 1;
     recordAffinity(affinityKey, chosen.config.node);
@@ -817,6 +926,9 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
       "x-murakumo-node": chosen.config.node,
       "x-murakumo-hardware-class": chosen.config.hardwareClass,
       "x-murakumo-engine": chosen.config.engine,
+      "x-murakumo-tier": chosen.config.tier,
+      "x-murakumo-prefix-affinity": affinityStatus,
+      "x-murakumo-kekkai-gate": kekkaiTracker.isEnabled() ? "authorized" : "disabled",
       "cache-control": "no-store",
     };
 
