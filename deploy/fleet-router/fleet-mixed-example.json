@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "routerId": "murakumo-heterogeneous-example",
+  "host": "127.0.0.1",
+  "port": 18230,
+  "limits": {
+    "streamIdleMs": 30000,
+    "streamTotalMs": 300000,
+    "replyTotalMs": 180000,
+    "probeIntervalMs": 5000,
+    "probeTimeoutMs": 4000,
+    "staleAfterMs": 15000
+  },
+  "peers": [
+    {
+      "node": "dan",
+      "baseUrl": "http://127.0.0.1:18080",
+      "hardwareClass": "mac-mini-m4",
+      "engine": "splash",
+      "transport": "local",
+      "healthPath": "/ready",
+      "models": [
+        "qwen4-35b-a3b"
+      ],
+      "tier": "interactive",
+      "maxContext": 65536,
+      "maxConcurrent": 1,
+      "enabled": true
+    },
+    {
+      "node": "benjamin",
+      "baseUrl": "http://127.0.0.1:18081",
+      "hardwareClass": "mac-mini-m4",
+      "engine": "splash",
+      "transport": "ssh-tunnel",
+      "healthPath": "/ready",
+      "models": [
+        "qwen4-35b-a3b"
+      ],
+      "tier": "interactive",
+      "maxContext": 65536,
+      "maxConcurrent": 1,
+      "enabled": true
+    },
+    {
+      "node": "7735hs-609d34",
+      "baseUrl": "http://127.0.0.1:18097",
+      "hardwareClass": "pc-7735hs-awai-os",
+      "engine": "llama-server",
+      "transport": "adb-forward-tunnel",
+      "healthPath": "/health",
+      "models": [
+        "qwen4-35b-a3b",
+        "qwen3.8-27b-iq3-xxs"
+      ],
+      "tier": "agent-batch",
+      "maxContext": 32768,
+      "maxConcurrent": 1,
+      "enabled": true
+    },
+    {
+      "node": "7735hs-mq-220",
+      "baseUrl": "http://192.168.1.220:11434",
+      "hardwareClass": "pc-7735hs-linux",
+      "engine": "ollama",
+      "transport": "direct-lan-http",
+      "healthPath": "/api/tags",
+      "models": [
+        "qwen3-coder-14b-q4-k-m",
+        "qwen3.5-9b-q4-k-m"
+      ],
+      "tier": "agent-batch",
+      "maxContext": 32768,
+      "maxConcurrent": 1,
+      "enabled": true
+    },
+    {
+      "node": "7735hs-k16",
+      "baseUrl": "http://127.0.0.1:18098",
+      "hardwareClass": "pc-7735hs-linux",
+      "engine": "llama-server",
+      "transport": "kekkai-http",
+      "healthPath": "/health",
+      "models": [
+        "qwen4-35b-a3b"
+      ],
+      "tier": "agent-batch",
+      "maxContext": 65536,
+      "maxConcurrent": 2,
+      "enabled": false
+    }
+  ]
+}
