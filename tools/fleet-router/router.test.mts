@@ -28,7 +28,7 @@ import {
   validatePeerConfig,
   type BackendPeerConfig,
 } from "./router.mts";
-import { startRouterService } from "./router-service.mts";
+import { buildRouterOptionsFromServiceCli, startRouterService } from "./router-service.mts";
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(TEST_DIR, "../..");
@@ -1223,6 +1223,148 @@ describe("Phase A Kekkai admission gate, signed netmap v2, and 2-tier isolation 
     } finally {
       await router.close();
       await Promise.all([dan.close(), pc.close()]);
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Phase A x-kekkai-peer header propagation & JSON peers netmap v2 compat", () => {
+  it("sends x-kekkai-peer header on probe & inference requests for kekkai-http peers using JSON peers netmap", async () => {
+    const token = "kekkai-peer-header-test-token-1234";
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const spkiB64 = (publicKey.export({ type: "spki", format: "der" }) as Buffer).toString("base64");
+
+    const netmapPayload = JSON.stringify({
+      selfId: "7735hs-mq-220",
+      version: 1,
+      peers: {
+        dan: { status: "authorized", keyExpiry: 2_000_000_000 },
+        "7735hs-mq-220": { status: "authorized", keyExpiry: 2_000_000_000 },
+      },
+      aclRules: [{ src: "dan", dst: "7735hs-mq-220", ports: [18235] }],
+    });
+    const sigB64 = sign(null, Buffer.from(netmapPayload, "utf8"), privateKey).toString("base64");
+    const signedEnvelope = JSON.stringify({
+      schema: "kekkai.netmap.signed.v2",
+      signedBy: spkiB64,
+      payload: netmapPayload,
+      signature: sigB64,
+    });
+
+    const probePeers: Array<string | undefined> = [];
+    const inferPeers: Array<string | undefined> = [];
+
+    const mockBridge = createServer((req, res) => {
+      void (async () => {
+        const peerHdr = typeof req.headers["x-kekkai-peer"] === "string" ? req.headers["x-kekkai-peer"] : undefined;
+        const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+        if (path === "/health") {
+          probePeers.push(peerHdr);
+          if (peerHdr !== "dan") {
+            res.writeHead(403, { "content-type": "application/json" });
+            res.end(JSON.stringify({ error: "kekkai_acl_denied" }));
+            return;
+          }
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ status: "ok" }));
+          return;
+        }
+        inferPeers.push(peerHdr);
+        for await (const _chunk of req) {
+          // drain
+        }
+        if (peerHdr !== "dan") {
+          res.writeHead(403, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: "kekkai_acl_denied" }));
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ id: "bridge-ok", model: "qwen3-8b-q4_k_m" }));
+      })();
+    });
+    await new Promise<void>((resolve) => mockBridge.listen(0, "127.0.0.1", resolve));
+    const addr = mockBridge.address() as AddressInfo;
+
+    const router = createFleetRouter({
+      authToken: token,
+      autoProbe: false,
+      defaultTierPolicy: "strict-interactive-default",
+      kekkaiGate: {
+        enabled: true,
+        selfNodeId: "dan",
+        inlineSnapshot: signedEnvelope,
+        format: "signed-netmap-v2",
+        requireSignature: true,
+        authoritySpki: spkiB64,
+      },
+      peers: [
+        {
+          node: "7735hs-mq-220",
+          baseUrl: `http://127.0.0.1:${addr.port}`,
+          hardwareClass: "pc-7735hs-awai-os",
+          engine: "llama-server",
+          transport: "kekkai-http",
+          models: ["qwen3-8b-q4_k_m"],
+          tier: "agent-batch",
+          maxContext: 4096,
+          enabled: true,
+        },
+      ],
+    });
+
+    try {
+      const { url } = await router.start();
+      assert.deepEqual(probePeers, ["dan"]);
+
+      const r = await fetch(`${url}/v1/chat/completions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ model: "qwen3-8b-q4_k_m", messages: [{ role: "user", content: "hi" }] }),
+      });
+      assert.equal(r.status, 200);
+      assert.equal(r.headers.get("x-murakumo-node"), "7735hs-mq-220");
+      assert.equal(r.headers.get("x-murakumo-kekkai-gate"), "authorized");
+      assert.deepEqual(inferPeers, ["dan"]);
+    } finally {
+      await router.close();
+      await new Promise<void>((resolve, reject) => mockBridge.close((e) => (e ? reject(e) : resolve())));
+    }
+  });
+});
+
+describe("router-service selfNodeId preservation", () => {
+  it("preserves kekkaiGate.selfNodeId when loaded from fleet topology JSON", () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), "murakumo-svc-self-"));
+    const cfgPath = join(tmpDir, "fleet.json");
+    writeFileSync(
+      cfgPath,
+      JSON.stringify({
+        schemaVersion: 1,
+        routerId: "outer-router-id",
+        kekkaiGate: { enabled: true, selfNodeId: "dan", inlineSnapshot: '{:nodes {"dan" {:status "authorized"}}}' },
+        peers: [
+          {
+            node: "7735hs-mq-220",
+            baseUrl: "http://127.0.0.1:18408",
+            hardwareClass: "pc-7735hs-awai-os",
+            engine: "llama-server",
+            transport: "kekkai-http",
+            models: ["qwen3-8b-q4_k_m"],
+            tier: "agent-batch",
+            maxContext: 4096,
+            enabled: true,
+          },
+        ],
+      }),
+      "utf8",
+    );
+    try {
+      const opts = buildRouterOptionsFromServiceCli(
+        { configPath: cfgPath, validateOnly: true },
+        { MURAKUMO_ROUTER_TOKEN: "tok" },
+      );
+      assert.equal(opts.kekkaiGate?.selfNodeId, "dan");
+    } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }
   });

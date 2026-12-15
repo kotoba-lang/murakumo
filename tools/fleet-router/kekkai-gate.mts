@@ -19,6 +19,7 @@ export type KekkaiSnapshotFormat = "auto" | "edn" | "json" | "signed-netmap-v2";
 
 export interface KekkaiGateConfig {
   enabled: boolean;
+  selfNodeId?: string;
   snapshotPath?: string;
   inlineSnapshot?: string;
   format?: KekkaiSnapshotFormat;
@@ -355,9 +356,9 @@ export function parseKekkaiTailnetEdn(raw: string): KekkaiGateSnapshot {
 }
 
 function parseJsonGateObject(parsed: Record<string, unknown>, signed = false, signedBySpki?: string): KekkaiGateSnapshot {
-  const rawNodes = parsed.nodes;
+  const rawNodes = parsed.nodes ?? parsed.peers;
   if (!rawNodes || typeof rawNodes !== "object" || Array.isArray(rawNodes)) {
-    throw new Error('Kekkai JSON snapshot must include a "nodes" object.');
+    throw new Error('Kekkai JSON snapshot must include a "nodes" or "peers" object.');
   }
   const nodes = new Map<string, KekkaiNodeEntry>();
   for (const [nodeId, rawEntry] of Object.entries(rawNodes as Record<string, unknown>)) {
@@ -463,7 +464,7 @@ export function verifySignedNetmapV2Envelope(
   }
 
   const trimmedPayload = stripEdnComments(payload).trim();
-  if (trimmedPayload.startsWith("{") && trimmedPayload.includes('"nodes"')) {
+  if (trimmedPayload.startsWith("{") && (trimmedPayload.includes('"nodes"') || trimmedPayload.includes('"peers"'))) {
     const parsedPayload = JSON.parse(trimmedPayload) as Record<string, unknown>;
     return parseJsonGateObject(parsedPayload, true, signedBy);
   }

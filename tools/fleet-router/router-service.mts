@@ -120,6 +120,7 @@ function resolveKekkaiGateConfig(
   }
   return {
     enabled: true,
+    selfNodeId: topologyKekkai?.selfNodeId,
     snapshotPath: cli.kekkaiGatePath ?? topologyKekkai?.snapshotPath,
     inlineSnapshot: topologyKekkai?.inlineSnapshot,
     format: topologyKekkai?.format ?? "auto",
