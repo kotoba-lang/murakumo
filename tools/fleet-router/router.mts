@@ -589,6 +589,7 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
   if (!VALID_TIER_POLICIES.has(defaultTierPolicy)) {
     throw new Error(`Invalid defaultTierPolicy "${String(defaultTierPolicy)}"`);
   }
+  const kekkaiSelfNodeId = options.kekkaiGate?.selfNodeId?.trim() || routerId;
   const kekkaiTracker = new KekkaiGateTracker(options.kekkaiGate, now);
 
   const states = new Map<string, PeerRuntimeState>();
@@ -671,9 +672,15 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error("probe_timeout")), limits.probeTimeoutMs);
     try {
+      const probeHeaders: Record<string, string> = {
+        accept: "application/json, text/plain;q=0.9, */*;q=0.1",
+      };
+      if (state.config.transport === "kekkai-http") {
+        probeHeaders["x-kekkai-peer"] = kekkaiSelfNodeId;
+      }
       const resp = await fetchImpl(probeUrl, {
         method: "GET",
-        headers: { accept: "application/json, text/plain;q=0.9, */*;q=0.1" },
+        headers: probeHeaders,
         signal: controller.signal,
       });
       const text = await resp.text();
@@ -937,6 +944,9 @@ export function createFleetRouter(options: FleetRouterOptions): FleetRouter {
         "content-type": "application/json",
         accept: isRequestedStream ? "text/event-stream, application/json" : "application/json",
       };
+      if (chosen.config.transport === "kekkai-http") {
+        upstreamHeaders["x-kekkai-peer"] = kekkaiSelfNodeId;
+      }
 
       const upstreamResp = await fetchImpl(upstreamUrl, {
         method: "POST",
