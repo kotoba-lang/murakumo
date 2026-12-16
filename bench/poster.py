@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draw the README poster (docs/assets/header-{light,dark}.svg) from bench/poster.json.
 
-poster.json holds the numbers, each taken from a dated record under bench/results/ (named in its footer), so the
+poster.json holds the numbers, each a published metric in bench/published/ of a dated record under bench/results/
+(named in its footer), so the
 poster is redrawn from the records instead of retyped. Each group is scaled to its own largest value.
 
   python3 -I bench/poster.py [bench/poster.json]
@@ -23,7 +24,7 @@ W, LEFT, RIGHT, ROW, GROUP_GAP = 1200, 470, 1040, 50, 30
 
 
 def fmt(v):
-    return f"{v:,.0f}" if v >= 1000 else f"{v:.1f}"
+    return f"{v:.1f}"
 
 
 def height(data):
