@@ -1,7 +1,8 @@
-# Plan: the fastest inference engine, in Kotoba, built by Amu selfhost
+# Plan: a measured inference engine, in Kotoba, built by Amu selfhost
 
 Owner direction, 2026-11-07: murakumo had grown several unrelated directions. Put them aside and aim at one thing:
-**the fastest inference engine, written in Kotoba and built by Amu selfhost.** The reference to beat is
+**an inference engine whose decode beats the other engines measured on the same Mac, written in Kotoba and
+built by Amu selfhost.** The reference to beat is
 [Kapitsa](https://github.com/nace-ai/kapitsa) (nace-ai, C++ and Metal, Apple silicon only).
 
 Status: plan, decided by the owner on 2026-11-08 (D1–D4 below, as proposed). Nothing here is implemented by this
@@ -17,8 +18,9 @@ On a given Mac and a given model, murakumo's decode is faster than every other e
 day (llama.cpp, MLX, Kapitsa, …), with the same greedy output as plain decoding, and the engine is Kotoba compiled by
 Amu selfhost with no C, C++, Python, JVM or nbb on its path.
 
-"World's fastest" is therefore claimed per machine and per model, never across machines, and only through the AWAI-18
-claim gate.
+This goal is never advertised in words (no "fastest" or ranking wording, AWAI-18): what is published is the benchmark
+itself, per machine and per model, with reproduction steps, raw data and hashes (`bench/published/`), and only its
+numbers are quoted.
 
 ## Where it stands (measured)
 
@@ -83,7 +85,7 @@ verify, and answer `/v1/chat/completions`. Benchmarks against the other engines 
 | Image, video, audio generation | JUN-927 (stage M) | its GPU tier is reused by E1–E3; SDXL itself is not the engine |
 | Route C on the Xavier (nvgpu, hand-written SASS) | JUN-701, JUN-714, JUN-739, JUN-715 | a second GPU vendor before the first one generates tokens |
 | mishima on MoltenVK | JUN-187 | its C loader is gone; the run cannot be repeated (historical record) |
-| CPU-only stages S2 (bytes), S3 (NEON), S6 (threads) | JUN-804 | the fastest Mac decode is on the GPU; CPU work returns only if E-steps need it (tokenizer, sampler) |
+| CPU-only stages S2 (bytes), S3 (NEON), S6 (threads) | JUN-804 | Mac decode measured higher on the GPU; CPU work returns only if E-steps need it (tokenizer, sampler) |
 | Fleet, economy, web plane, mesh, onboarding, PoI | JUN-210 and others | not the engine; the production fleet stays in maintenance only |
 
 Fleet serving (nodes, quorum placement, `/v1` gateways) keeps running as it does today. It meets the engine again only
@@ -102,7 +104,7 @@ recorded number under `bench/results/`, and the same-day comparison engines on t
 | E3 · prefill | the stage M f16 GEMM tier for prompt processing; flash attention over the prompt | logits within tolerance of E2's step-by-step result | ≥ llama.cpp Metal prefill (8,842 tok/s on 0.5B) |
 | E4 · serve | Qwen BPE tokenizer and chat template in Kotoba; `/v1/chat/completions` with streaming from the engine binary; a Mac `murakumo node join` without an external model server (JUN-740 on the Mac) | API answer equals E2's tokens | first-token latency recorded |
 | E5 · speculative decoding | a drafter the model ships (MTP head or a published DFlash-style block drafter), then tree verify in one multi-row pass | greedy output identical to plain decoding on a fixed prompt set; a broken verifier is caught | ≥ Kapitsa on the same model, same Mac, same day |
-| E6 · headline model | the Qwen3.5/3.6 family Kapitsa leads with that fits 32 GB (dense 4B/9B; 35B-A3B 4-bit at about 22 GB if memory allows): gated delta-net and MoE kernels | per model, E1's gate with a recorded oracle continuation | fastest decode on the M1 Max for that model |
+| E6 · headline model | the Qwen3.5/3.6 family Kapitsa leads with that fits 32 GB (dense 4B/9B; 35B-A3B 4-bit at about 22 GB if memory allows): gated delta-net and MoE kernels | per model, E1's gate with a recorded oracle continuation | decode above every other engine measured on the M1 Max the same day for that model, as a published benchmark |
 | E7 · kernels from Amu | replace each hand-written MSL kernel with one Amu emits from KIR v2 (ADR 0375 route B, rest of S7) | same output as the hand kernel; speed not worse | no hand-written MSL left on the path |
 
 E5 status (2026-11-17, Qwen3.5-4B): drafts from the MTP head and from the DFlash block drafter both run, and both
