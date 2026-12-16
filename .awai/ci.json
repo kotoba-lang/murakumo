@@ -1,0 +1,34 @@
+{
+  "schema": "awai-repo-ci.v1",
+  "image": "awai-ci-node24:20261216",
+  "jobs": [
+    {
+      "id": "osdk",
+      "install": [
+        "pnpm --dir osdk/positioning-gap install --frozen-lockfile",
+        "pnpm --dir osdk/engine-comparison install --frozen-lockfile"
+      ],
+      "steps": [
+        {
+          "id": "positioning-gap",
+          "run": "pnpm run check",
+          "workdir": "osdk/positioning-gap"
+        },
+        {
+          "id": "engine-comparison",
+          "run": "pnpm run check",
+          "workdir": "osdk/engine-comparison"
+        }
+      ]
+    },
+    {
+      "id": "economy-devnet",
+      "steps": [
+        {
+          "id": "devnet-and-c6",
+          "run": "node --test tools/economy-devnet/en-devnet-loop.test.mts tools/economy-devnet/witness-canary-slashing.test.mts"
+        }
+      ]
+    }
+  ]
+}

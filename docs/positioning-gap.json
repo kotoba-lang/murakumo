@@ -793,7 +793,6 @@
       "rp-verify-live"
     ],
     "runnableNow": [
-      "rp-register-ci",
       "rp-readmes"
     ],
     "ownerGated": []
@@ -2909,8 +2908,8 @@
       "rollback": "remove the line and reinstall the watch agent (awai-repo-ci-watch.mts rollback)",
       "gate": "none",
       "requiresOwner": false,
-      "status": "in-progress",
-      "evidenceRef": "network-awai/awai-os:android/desktop/pc-ab-device/osdk/awai-repo-ci-watch.json"
+      "status": "done",
+      "evidenceRef": "network-awai/awai-os#1193; watch agent installed from 547d16e2 (verify filesMatch); awai-vm/policy success on kusanagi main and kusanagi#1"
     },
     {
       "planStepId": "rp-move-engine",
@@ -2926,7 +2925,7 @@
       "gate": "the E4 PR of item 1182 (engine/ in kotoba-lang/murakumo) is merged and no open PR touches engine/ or bench/",
       "requiresOwner": false,
       "status": "gated",
-      "evidenceRef": "kotoba-lang/murakumo branch murakumo/e4-serve-v1 (unpushed, 2026-12-16)"
+      "evidenceRef": "kotoba-lang/kusanagi:scripts/import-from-murakumo.mts (kusanagi#1); dry run at 704ed798: 2,085 files, 120 commits (11 on engine/), policy and both osdk checks pass; E4 work on branch murakumo/e4-serve-v1 still unpushed"
     },
     {
       "planStepId": "rp-pointers",
@@ -3006,7 +3005,7 @@
       "gate": "after every merged step",
       "requiresOwner": false,
       "status": "in-progress",
-      "evidenceRef": "GET /v1/models on the router and on 127.0.0.1:18236"
+      "evidenceRef": "2026-12-16 after murakumo#733: GET /v1/models and a chat completion through 127.0.0.1:18236 (dan-lan router origin) answered"
     }
   ],
   "repoDecisions": [
@@ -3093,14 +3092,14 @@
     },
     {
       "decisionId": "d-legacy-sh",
-      "subject": "The 41 bench/kernels .sh gate drivers that move with the engine",
+      "subject": "The 31 .sh gate drivers under bench/kernels that move with the engine",
       "chosen": "They move with history (the engine build still runs through them until E7), frozen: kusanagi CI fails on any .sh or .mjs outside the frozen list in scripts/ci/policy.mts, and the list may only shrink; each one is replaced by a .mts driver or retired with the hand kernels at s-kernels-amu.",
       "alternatives": [
         "Drop them from the move (breaks the engine's only build and gate path)",
         "Port all 41 to .mts before the move (blocks the split on unrelated work)"
       ],
       "evidence": [
-        "git ls-files 'bench/kernels/*.sh' at 6da6f5ae: 41 files",
+        "import dry run of kotoba-lang/murakumo@704ed798 into kusanagi: 31 .sh/.mjs files, all under bench/kernels (kotoba-lang/kusanagi#1)",
         "f-engine-src"
       ],
       "reason": "Zero new .sh/.mjs is enforced from the first commit; the legacy set is visible, counted and only allowed to go down (r-ops-policy).",
