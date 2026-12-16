@@ -100,20 +100,20 @@ Only rows marked `same-host` were measured on one machine with the same weights 
 
 ### Implementation variants
 
-| Variant | Language / runtime | repo:path | First | Last | Status | Serves live fleet |
-| --- | --- | --- | --- | --- | --- | --- |
-| clj/bb control plane | Clojure (JVM) / Babashka | kotoba-lang/murakumo:src/**/*.clj | 5286afb4 (2026-06-24) | 3a3034d1 (2026-09-11) | superseded | no (observed) |
-| cljc/cljs dual-source pure cores | ClojureScript / cljc | kotoba-lang/murakumo:src/**/*.cljc\|*.cljs | ADR-260728-w6-* (2026-07-28) | c3d6294d (2026-09-29) | superseded | no (observed) |
-| Kotoba decision-core oracles | Kotoba | kotoba-lang/murakumo:kotoba/*_core.kotoba | 8c7fd28b (2026-07-28) | 38fd6aad (2026-11-06) | active | no (hypothesis) |
-| cljk control plane and node CLI | cljk (Clojure dialect on the Kotoba toolchain, kbb) | kotoba-lang/murakumo:src/murakumo/**/*.cljk | 3a3034d1 (2026-09-11) | 156b5c5e (2026-12-07) | active | no (hypothesis) |
-| Kotoba decode guest (C kexe_loader + MoltenVK) | Kotoba + GLSL via C loader | kotoba-lang/murakumo:bench (2954a9d2) + kotoba-lang/amu:kexe_loader | 2954a9d2 (2026-10-19) | kotoba-lang/amu#1460 (2026-10-22) | archived | no (observed) |
-| Kotoba Metal engine (Amu selfhost) | Kotoba compiled by Amu selfhost (bin/amu), hand-written MSL kernels | kotoba-lang/murakumo:engine/ + bench/kernels/ | 32e2c52c (2026-11-03) | ab32b3f6 (2026-11-17) | experimental | no (observed) |
-| dan-lan router-service.mjs / mac-mini-router.mjs | Node.js .mjs (unversioned) | dan-lan:~/Library/Application Support/MurakumoInference/router/*.mjs | none (not in git) (2026-12-07) | none (not in git) (2026-12-10) | superseded | no (observed) |
-| TypeScript fleet router | TypeScript .mts on Node | kotoba-lang/murakumo:tools/fleet-router/ | f1ee8b28 (2026-12-15) | 706a3dcf (2026-12-16) | active | yes (observed) |
-| Orca local gateway murakumo-qwen4-mcp | TypeScript .mts on Node 24 | network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/ | 89ddb777 (2026-12-16) | 89ddb777 (2026-12-16) | active | yes (observed) |
-| cloud-murakumo-api Cloudflare Worker | ClojureScript -> JS Worker, TS | network-awai/cloud-murakumo-api:/ | created 2026-06-28 (2026-06-28) | 27b32bb6 (2026-12-16) | active | no (hypothesis) |
-| cloud-murakumo monorepo (api, installer, site) | JS/TS/Clojure/Python | network-awai/cloud-murakumo:packages/ | created 2026-06-30 (2026-06-30) | 72e8ea11 (2026-12-15) | active | yes (hypothesis) |
-| app-murakumo OSDK cluster-ops ontology | TypeScript (@osdk/maker) + Kotoba OaC | network-awai/app-murakumo:osdk/ | ddf8fb0f (2026-12-15) | ddf8fb0f (2026-12-15) | active | no (observed) |
+| Variant | Product | Language / runtime | repo:path | First | Last | Status | Serves live fleet |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| clj/bb control plane | murakumo | Clojure (JVM) / Babashka | kotoba-lang/murakumo:src/**/*.clj | 5286afb4 (2026-06-24) | 3a3034d1 (2026-09-11) | superseded | no (observed) |
+| cljc/cljs dual-source pure cores | murakumo | ClojureScript / cljc | kotoba-lang/murakumo:src/**/*.cljc\|*.cljs | ADR-260728-w6-* (2026-07-28) | c3d6294d (2026-09-29) | superseded | no (observed) |
+| Kotoba decision-core oracles | murakumo | Kotoba | kotoba-lang/murakumo:kotoba/*_core.kotoba | 8c7fd28b (2026-07-28) | 38fd6aad (2026-11-06) | active | no (hypothesis) |
+| cljk control plane and node CLI | murakumo | cljk (Clojure dialect on the Kotoba toolchain, kbb) | kotoba-lang/murakumo:src/murakumo/**/*.cljk | 3a3034d1 (2026-09-11) | 156b5c5e (2026-12-07) | active | no (hypothesis) |
+| Kotoba decode guest (C kexe_loader + MoltenVK) | kusanagi | Kotoba + GLSL via C loader | kotoba-lang/murakumo:bench (2954a9d2) + kotoba-lang/amu:kexe_loader | 2954a9d2 (2026-10-19) | kotoba-lang/amu#1460 (2026-10-22) | archived | no (observed) |
+| Kotoba Metal engine (Amu selfhost) | kusanagi | Kotoba compiled by Amu selfhost (bin/amu), hand-written MSL kernels | kotoba-lang/murakumo:engine/ + bench/kernels/ | 32e2c52c (2026-11-03) | ab32b3f6 (2026-11-17) | experimental | no (observed) |
+| dan-lan router-service.mjs / mac-mini-router.mjs | yamata | Node.js .mjs (unversioned) | dan-lan:~/Library/Application Support/MurakumoInference/router/*.mjs | none (not in git) (2026-12-07) | none (not in git) (2026-12-10) | superseded | no (observed) |
+| TypeScript fleet router | yamata | TypeScript .mts on Node | kotoba-lang/murakumo:tools/fleet-router/ | f1ee8b28 (2026-12-15) | 706a3dcf (2026-12-16) | active | yes (observed) |
+| Orca local gateway murakumo-qwen4-mcp | murakumo | TypeScript .mts on Node 24 | network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/ | 89ddb777 (2026-12-16) | 89ddb777 (2026-12-16) | active | yes (observed) |
+| cloud-murakumo-api Cloudflare Worker | murakumo | ClojureScript -> JS Worker, TS | network-awai/cloud-murakumo-api:/ | created 2026-06-28 (2026-06-28) | 27b32bb6 (2026-12-16) | active | no (hypothesis) |
+| cloud-murakumo monorepo (api, installer, site) | murakumo | JS/TS/Clojure/Python | network-awai/cloud-murakumo:packages/ | created 2026-06-30 (2026-06-30) | 72e8ea11 (2026-12-15) | active | yes (hypothesis) |
+| app-murakumo OSDK cluster-ops ontology | murakumo | TypeScript (@osdk/maker) + Kotoba OaC | network-awai/app-murakumo:osdk/ | ddf8fb0f (2026-12-15) | ddf8fb0f (2026-12-15) | active | no (observed) |
 
 ### Design decisions
 
@@ -126,7 +126,8 @@ Only rows marked `same-host` were measured on one machine with the same weights 
 | kotoba-lang/murakumo:docs/engine-plan.md | Engine plan E0-E7 (E4 = serve through /v1, E7 = Amu emits kernels) | 2026-11-03 | accepted | Kotoba Metal engine (Amu selfhost) |
 | network-awai/cloud-murakumo:osdk/ontology.mts (MurakumoFleetNode) | Fleet node identity is canonical in cloud-murakumo; app-murakumo FleetNode binds to it by nodeId (app-murakumo#5); engine-comparison models engines only | 2026-12-16 | accepted | cloud-murakumo monorepo (api, installer, site); app-murakumo OSDK cluster-ops ontology |
 | network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/README.md | One public OpenAI /v1 front door (cloud-murakumo packages/api, api.murakumo.cloud); the dan-lan router is its private origin; the Orca gateway is a loopback client adapter kept in cloud-murakumo | 2026-12-16 | accepted | cloud-murakumo monorepo (api, installer, site); TypeScript fleet router; Orca local gateway murakumo-qwen4-mcp |
-| kotoba-lang/murakumo:tools/fleet-router/README.md | Fleet router code moves out of the engine repo to cloud-murakumo (positioning s-move-router); stays here until that move, deployed from main | 2026-12-16 | proposed | TypeScript fleet router |
+| kotoba-lang/murakumo:tools/fleet-router/README.md | Fleet router code moves out of the engine repo to cloud-murakumo (positioning s-move-router); superseded by the split: it becomes yamata in network-awai/app-itonami-yamata (item 1183) | 2026-12-16 | superseded | TypeScript fleet router |
+| kotoba-lang/murakumo:osdk/positioning-gap/data.mts (Product, d-new-repo) | Murakumo splits into kusanagi (the engine, new repo kotoba-lang/kusanagi), murakumo (the network) and yamata (the router, network-awai/app-itonami-yamata); owner decision 2026-12-16, item 1185 | 2026-12-16 | accepted | Kotoba Metal engine (Amu selfhost); cljk control plane and node CLI; TypeScript fleet router |
 | kotoba-lang/murakumo:tools/fleet-router/kekkai-gate.mts (ADR 0054 Phase A) | Kekkai admission gate and 2-tier prefix-cache isolation | 2026-12-15 | accepted | TypeScript fleet router |
 
 ## Current state
@@ -145,7 +146,7 @@ Only rows marked `same-host` were measured on one machine with the same weights 
 | gap | dan-fleet-supervisor.mts | none | In git since #727 (tools/fleet-router/); the live dan-lan copy equals main by sha256 (a72ac9ee), redeployed with a rollback copy, 8 qwen4 lanes ready after restart | resolved | live-probe: https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/deployed.mts |
 | gap | Orca gateway murakumo-qwen4-mcp | skill murakumo-qwen4-inference | In git since network-awai/cloud-murakumo#375 (packages/api/tools/orca-local-gateway/); deployed copy equals it by sha256 (http-mcp.mts ec8b5ff6), no restart needed | resolved | live-probe: network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/install.mts |
 | gap | Router tests in CI | PR #720 test plan | CI fleet-router job runs router.test.mts and supervisor.test.mts (#727, green) | resolved | repo-history: https://github.com/kotoba-lang/murakumo/blob/706a3dcf/.github/workflows/ci.yml |
-| gap | Fleet router in the engine repo | Positioning: fleet layer outside the engine | tools/fleet-router/ is still in kotoba-lang/murakumo; target owner network-awai/cloud-murakumo (proposed, not moved) | hypothesis | repo-history: https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/README.md |
+| gap | Fleet router in the engine repo | Positioning: fleet layer outside the engine | tools/fleet-router/ is still in kotoba-lang/murakumo; target owner yamata, network-awai/app-itonami-yamata (item 1183, moving) | hypothesis | repo-history: https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/README.md |
 | gap | Per-request decode vs fleet report | gad fleet report: 110-123 tok/s per slot | This probe: 52.9-67.9 tok/s per request with 5 of 8 slots busy | observed | live-probe: kotoba-lang/murakumo:bench/results/2026-12-16-murakumo-fleet-probe/README.md |
 
 ## Rows

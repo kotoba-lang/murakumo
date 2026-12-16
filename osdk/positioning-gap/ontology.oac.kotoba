@@ -15,7 +15,7 @@
     (:extends [:kotoba/Resource])
     (:primary-key :positioning-gap/positioningId)
     (:required [:positioning-gap/positioningId :positioning-gap/name :positioning-gap/statement :positioning-gap/referenceProduct :positioning-gap/ownerDirectiveRef :positioning-gap/decidedAt :positioning-gap/fleetPlacement :positioning-gap/fleetPlacementStatus])
-    (:invariant "Murakumo is an Ollama-like single-node inference engine, written in Kotoba and built by Amu selfhost, on every Amu hardware backend and on Wasm emitted by Amu; the fleet layer is placed outside the engine and the placement is recorded.")
+    (:invariant "kusanagi (the engine split out of Murakumo on 2026-12-16) is an Ollama-like single-node inference engine, written in Kotoba and built by Amu selfhost, on every Amu hardware backend and on Wasm emitted by Amu; the fleet layer is placed outside the engine and the placement is recorded.")
     (:meaning "aims"))
 
   (class :positioning-gap/PositioningRequirement
@@ -56,8 +56,8 @@
   (class :positioning-gap/Component
     (:extends [:kotoba/Resource])
     (:primary-key :positioning-gap/componentId)
-    (:required [:positioning-gap/componentId :positioning-gap/name :positioning-gap/repoPath :positioning-gap/disposition :positioning-gap/destination :positioning-gap/migrationStepId])
-    (:invariant "disposition is keep, move or retire; repoPath is repo:path.")
+    (:required [:positioning-gap/componentId :positioning-gap/productId :positioning-gap/name :positioning-gap/repoPath :positioning-gap/disposition :positioning-gap/destination :positioning-gap/migrationStepId])
+    (:invariant "disposition is keep, move or retire; repoPath is repo:path; productId is kusanagi, murakumo or yamata.")
     (:meaning "disposes"))
 
   (class :positioning-gap/MigrationStep
@@ -66,6 +66,27 @@
     (:required [:positioning-gap/stepId :positioning-gap/ordinal :positioning-gap/title :positioning-gap/repo :positioning-gap/dependsOn :positioning-gap/effortDays :positioning-gap/effortStatus :positioning-gap/status :positioning-gap/requiresOwner])
     (:invariant "dependsOn forms a DAG whose dependencies have lower ordinals; effortDays is always a hypothesis.")
     (:meaning "migrates"))
+
+  (class :positioning-gap/Product
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/productId)
+    (:required [:positioning-gap/productId :positioning-gap/name :positioning-gap/namesake :positioning-gap/namingOrigin :positioning-gap/role :positioning-gap/repos :positioning-gap/ownerDirectiveRef :positioning-gap/decidedAt :positioning-gap/status])
+    (:invariant "Exactly three products, named after 天叢雲剣 / 草薙剣 / 八岐大蛇: kusanagi (the engine), murakumo (the network), yamata (the router); kusanagi depends on neither of the others.")
+    (:meaning "productizes"))
+
+  (class :positioning-gap/RepoPlanStep
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/planStepId)
+    (:required [:positioning-gap/planStepId :positioning-gap/ordinal :positioning-gap/title :positioning-gap/repo :positioning-gap/action :positioning-gap/dependsOn :positioning-gap/reversibility :positioning-gap/rollback :positioning-gap/gate :positioning-gap/requiresOwner :positioning-gap/status])
+    (:invariant "reversibility is reversible, reversible-with-cost or irreversible; an irreversible step is owner-gated; every other step names its rollback; dependencies have lower ordinals.")
+    (:meaning "splits"))
+
+  (class :positioning-gap/RepoDecision
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/decisionId)
+    (:required [:positioning-gap/decisionId :positioning-gap/subject :positioning-gap/chosen :positioning-gap/alternatives :positioning-gap/evidence :positioning-gap/reason :positioning-gap/evidenceStatus :positioning-gap/status :positioning-gap/decidedAt])
+    (:invariant "A placement or naming choice names the alternatives it rejected and the evidence it rests on.")
+    (:meaning "decides"))
 
   (relation :positioning-gap/requirementPositioning
     (:from :positioning-gap/PositioningRequirement)
@@ -86,6 +107,17 @@
     (:from :positioning-gap/Component)
     (:to :positioning-gap/MigrationStep)
     (:foreign-key :positioning-gap/migrationStepId))
+
+  (relation :positioning-gap/componentProduct
+    (:from :positioning-gap/Component)
+    (:to :positioning-gap/Product)
+    (:foreign-key :positioning-gap/productId))
+
+  (function :positioning-gap/splitSummary
+    (:implementation "osdk/positioning-gap/functions.mts#splitSummary")
+    (:inputs [:positioning-gap/Component :positioning-gap/RepoPlanStep])
+    (:outputs ["components per product" "plan steps per reversibility" "plan order" "steps runnable now" "owner-gated steps"])
+    (:invariant "Pure and deterministic; refuses an unknown or later dependency, an irreversible step that is not owner-gated, and a reversible step without a rollback."))
 
   (function :positioning-gap/computeGap
     (:implementation "osdk/positioning-gap/functions.mts#computeGap")

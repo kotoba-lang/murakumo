@@ -97,6 +97,12 @@ describe("ontology objects", () => {
     for (const d of data.decisions) assert.match(d.decisionKey, /^[\w.-]+\/[\w.-]+:.+/, d.decisionKey);
     for (const v of data.variants) assert.match(v.repoPath, /^[^:]+:.+/, v.repoPath);
   });
+
+  it("put every variant in one product of the split, the Kotoba engine in kusanagi", () => {
+    for (const v of data.variants) assert.ok(["kusanagi", "murakumo", "yamata"].includes(v.productId), v.variantId);
+    assert.equal(data.variants.find((v) => v.variantId === "v-kotoba-metal-engine")!.productId, "kusanagi");
+    assert.equal(data.variants.find((v) => v.variantId === "v-ts-fleet-router")!.productId, "yamata");
+  });
 });
 
 describe("AWAI-18 benchmark rules", () => {

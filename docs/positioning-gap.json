@@ -149,9 +149,9 @@
         "evidenceStatus": "observed",
         "blockingStepIds": [
           "s-move-router",
-          "s-move-control-plane"
+          "s-split-kusanagi"
         ],
-        "earliestMetDay": 12
+        "earliestMetDay": 4
       },
       {
         "requirementId": "r-api-openai",
@@ -292,7 +292,7 @@
           "s-move-router",
           "s-retire-external"
         ],
-        "earliestMetDay": 14
+        "earliestMetDay": 10
       },
       {
         "requirementId": "r-tc-amu-selfhost",
@@ -473,10 +473,10 @@
         "critical": false,
         "evidenceStatus": "observed",
         "blockingStepIds": [
-          "s-move-control-plane",
+          "s-split-kusanagi",
           "s-retire-external"
         ],
-        "earliestMetDay": 14
+        "earliestMetDay": 3
       },
       {
         "requirementId": "r-pkg-release",
@@ -502,7 +502,7 @@
         "critical": false,
         "evidenceStatus": "observed",
         "blockingStepIds": [
-          "s-move-control-plane",
+          "s-split-kusanagi",
           "s-release"
         ],
         "earliestMetDay": 35
@@ -511,6 +511,7 @@
     "criticalPath": {
       "order": [
         "s-record",
+        "s-split-kusanagi",
         "amu-msl-kir2",
         "amu-vulkan-exec",
         "amu-wgsl",
@@ -542,13 +543,21 @@
         "s-cuda"
       ],
       "lengthDays": 55,
-      "remainingEffortDays": 205,
+      "remainingEffortDays": 198,
       "schedule": [
         {
           "stepId": "s-record",
           "earliestStart": 0,
           "earliestFinish": 0,
           "slack": 19,
+          "critical": false,
+          "drivenBy": null
+        },
+        {
+          "stepId": "s-split-kusanagi",
+          "earliestStart": 0,
+          "earliestFinish": 1,
+          "slack": 49,
           "critical": false,
           "drivenBy": null
         },
@@ -628,25 +637,25 @@
           "stepId": "s-move-router",
           "earliestStart": 0,
           "earliestFinish": 4,
-          "slack": 38,
+          "slack": 51,
           "critical": false,
           "drivenBy": null
         },
         {
           "stepId": "s-move-control-plane",
-          "earliestStart": 4,
-          "earliestFinish": 12,
-          "slack": 38,
+          "earliestStart": 0,
+          "earliestFinish": 0,
+          "slack": 55,
           "critical": false,
-          "drivenBy": "s-move-router"
+          "drivenBy": null
         },
         {
           "stepId": "s-retire-external",
-          "earliestStart": 12,
-          "earliestFinish": 14,
-          "slack": 38,
+          "earliestStart": 1,
+          "earliestFinish": 3,
+          "slack": 49,
           "critical": false,
-          "drivenBy": "s-move-control-plane"
+          "drivenBy": "s-split-kusanagi"
         },
         {
           "stepId": "s-kernels-amu",
@@ -754,27 +763,57 @@
     ],
     "releaseDay": 35
   },
+  "split": {
+    "componentsByProduct": {
+      "kusanagi": 6,
+      "murakumo": 14,
+      "yamata": 4
+    },
+    "planByReversibility": {
+      "reversible": 8,
+      "reversible-with-cost": 2,
+      "irreversible": 0
+    },
+    "planOrder": [
+      "rp-define",
+      "rp-linear",
+      "rp-create-kusanagi",
+      "rp-register-ci",
+      "rp-move-engine",
+      "rp-pointers",
+      "rp-readmes",
+      "rp-refs",
+      "rp-router-yamata",
+      "rp-verify-live"
+    ],
+    "runnableNow": [
+      "rp-register-ci",
+      "rp-readmes",
+      "rp-router-yamata"
+    ],
+    "ownerGated": []
+  },
   "asOf": "2026-12-16T06:40:00Z",
   "positioning": [
     {
-      "positioningId": "murakumo-2026-12",
-      "name": "Murakumo: an Ollama-like inference engine in Kotoba, built by Amu selfhost",
-      "statement": "Murakumo is first an inference engine for one machine, close to Ollama in use: pull a model, run it, serve it on a local OpenAI-compatible API, manage the models on disk. Its engine is Kotoba compiled by Amu selfhost, with no Node, TypeScript, C, Python or third-party engine on the engine path. It runs on every hardware backend Amu supports, and as Wasm emitted by Amu in the browser, under WASI and in the Awai OS WebView.",
+      "positioningId": "kusanagi-2026-12",
+      "name": "kusanagi: an Ollama-like inference engine in Kotoba, built by Amu selfhost",
+      "statement": "kusanagi is first an inference engine for one machine, close to Ollama in use: pull a model, run it, serve it on a local OpenAI-compatible API, manage the models on disk. Its engine is Kotoba compiled by Amu selfhost, with no Node, TypeScript, C, Python or third-party engine on the engine path. It runs on every hardware backend Amu supports, and as Wasm emitted by Amu in the browser, under WASI and in the Awai OS WebView. Until 2026-12-16 this was called Murakumo the engine (kotoba-lang/murakumo#726); murakumo is now the network and yamata the router.",
       "referenceProduct": "Ollama",
       "referenceVersion": "v0.40.22 (2026-12-05)",
-      "ownerDirectiveRef": "owner direction 2026-12-16 (codex:murakumo-positioning-gap, item 1175): 'murakumo のポジショニングを改めて整理して, 基本的には 推論 engine, ollama に近い立場で, kotoba, amu selfhost が望ましい, また実行環境が amu 対応 hw に加えて amu 経由からの wasm も対応'",
+      "ownerDirectiveRef": "owner direction 2026-12-16 (codex:murakumo-positioning-gap, item 1175): 'murakumo のポジショニングを改めて整理して, 基本的には 推論 engine, ollama に近い立場で, kotoba, amu selfhost が望ましい, また実行環境が amu 対応 hw に加えて amu 経由からの wasm も対応'; renamed to kusanagi by owner decision 2026-12-16 (codex:murakumo-kusanagi-split, item 1185, final): split Murakumo into three named parts after 天叢雲剣 / 草薙剣 / 八岐大蛇 — kusanagi = the inference engine, murakumo = the network, yamata = the router",
       "decidedAt": "2026-12-16T06:40:00Z",
-      "fleetPlacement": "The fleet router, control plane, node enrollment, economy and public gateway leave kotoba-lang/murakumo for network-awai/cloud-murakumo (which already runs the public fleet gateway). network-awai/app-murakumo keeps the cluster-ops OSDK ontology. Fleet nodes run the Murakumo engine as one backend among others; the engine never depends on the fleet.",
-      "fleetPlacementStatus": "proposed"
+      "fleetPlacement": "The fleet is not part of kusanagi. The network (murakumo: murakumo.cloud, api.murakumo.cloud /v1, fleet control plane, node CLI and enrollment, fleet ontology) stays in kotoba-lang/murakumo, network-awai/cloud-murakumo and network-awai/app-murakumo; the router (yamata: fleet router, dan-lan supervisor, backend profiles) moves to network-awai/app-itonami-yamata. Fleet nodes run kusanagi as one backend among others; kusanagi never depends on murakumo or yamata.",
+      "fleetPlacementStatus": "accepted"
     }
   ],
   "requirements": [
     {
       "requirementId": "r-role-engine",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "role",
       "title": "Engine first",
-      "ideal": "Murakumo's product is a single-node inference engine; running a model locally is the first thing it does.",
+      "ideal": "kusanagi is a single-node inference engine; running a model locally is the first thing it does.",
       "acceptanceCriterion": "The README lead and Quick start install the engine and run a model with no external model server and no fleet enrollment.",
       "weight": 3,
       "critical": true,
@@ -784,18 +823,18 @@
     },
     {
       "requirementId": "r-role-fleet-layer",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "role",
       "title": "Fleet is a separate layer",
       "ideal": "Fleet routing, control plane, enrollment and economy live outside the engine repository and the engine never imports them.",
-      "acceptanceCriterion": "kotoba-lang/murakumo contains no fleet router, control plane or node CLI, and network-awai/cloud-murakumo holds them.",
+      "acceptanceCriterion": "kotoba-lang/kusanagi contains no fleet router, control plane or node CLI; murakumo (kotoba-lang/murakumo, network-awai/cloud-murakumo) and yamata (network-awai/app-itonami-yamata) hold them.",
       "weight": 2,
       "critical": false,
       "referenceFeatureIds": []
     },
     {
       "requirementId": "r-api-openai",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "api",
       "title": "OpenAI-compatible /v1 from the engine",
       "ideal": "The engine binary itself serves /v1/chat/completions (streaming), /v1/completions, /v1/models and /v1/embeddings on localhost.",
@@ -808,7 +847,7 @@
     },
     {
       "requirementId": "r-api-native",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "api",
       "title": "Ollama-style native API",
       "ideal": "The engine serves /api/generate, /api/chat, /api/tags, /api/show, /api/ps and /api/pull with NDJSON streaming.",
@@ -821,10 +860,10 @@
     },
     {
       "requirementId": "r-mm-cli",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "model-mgmt",
       "title": "pull / run / serve / list / ps / rm CLI",
-      "ideal": "`murakumo pull`, `run`, `serve`, `list`, `ps`, `rm`, `show`, `stop` manage and run local models.",
+      "ideal": "`kusanagi pull`, `run`, `serve`, `list`, `ps`, `rm`, `show`, `stop` manage and run local models.",
       "acceptanceCriterion": "Each subcommand exists in the engine CLI and a CI test runs pull -> run -> rm on a small model.",
       "weight": 2,
       "critical": true,
@@ -834,11 +873,11 @@
     },
     {
       "requirementId": "r-mm-config",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "model-mgmt",
       "title": "Modelfile-like model config",
       "ideal": "A declarative Kotoba model file names the weights (by digest), parameters, chat template and system prompt.",
-      "acceptanceCriterion": "`murakumo create -f <file>` builds a runnable model from a GGUF and the parameters show in `murakumo show`.",
+      "acceptanceCriterion": "`kusanagi create -f <file>` builds a runnable model from a GGUF and the parameters show in `kusanagi show`.",
       "weight": 1,
       "critical": false,
       "referenceFeatureIds": [
@@ -847,11 +886,11 @@
     },
     {
       "requirementId": "r-mm-library",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "model-mgmt",
       "title": "Digest-pinned model library",
       "ideal": "Models are pulled by name:tag from a library manifest; every blob is sha256-checked before use.",
-      "acceptanceCriterion": "`murakumo pull qwen2.5:0.5b` downloads, verifies the digest and refuses a tampered blob.",
+      "acceptanceCriterion": "`kusanagi pull qwen2.5:0.5b` downloads, verifies the digest and refuses a tampered blob.",
       "weight": 2,
       "critical": false,
       "referenceFeatureIds": [
@@ -860,7 +899,7 @@
     },
     {
       "requirementId": "r-mm-gguf",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "model-mgmt",
       "title": "GGUF weights",
       "ideal": "The engine reads GGUF directly, at least Q8_0 and Q4_K_M.",
@@ -873,7 +912,7 @@
     },
     {
       "requirementId": "r-mm-families",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "model-mgmt",
       "title": "Model families",
       "ideal": "The engine runs the families people pull from a library: Qwen, Llama, Gemma, Mistral, plus MoE.",
@@ -884,7 +923,7 @@
     },
     {
       "requirementId": "r-mm-offload",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "model-mgmt",
       "title": "Automatic GPU offload",
       "ideal": "The engine measures free GPU memory, puts what fits on the GPU and runs the rest on CPU; `ps` shows the split.",
@@ -897,7 +936,7 @@
     },
     {
       "requirementId": "r-lang-kotoba",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "language",
       "title": "Engine written in Kotoba",
       "ideal": "Every engine source file, kernels included, is Kotoba; GPU code is emitted from Kotoba, not hand-written in MSL/GLSL/CUDA.",
@@ -908,7 +947,7 @@
     },
     {
       "requirementId": "r-lang-no-ext-runtime",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "language",
       "title": "No external runtime on the engine path",
       "ideal": "Serving a request touches no Node, TypeScript, C, Python, Hermes or third-party engine (KOTOBA-262).",
@@ -919,7 +958,7 @@
     },
     {
       "requirementId": "r-tc-amu-selfhost",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "toolchain",
       "title": "Built by Amu selfhost",
       "ideal": "bin/amu (selfhost) builds the engine from source, reproducibly.",
@@ -930,7 +969,7 @@
     },
     {
       "requirementId": "r-tc-kernels-amu",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "toolchain",
       "title": "GPU kernels from Amu",
       "ideal": "Amu emits every GPU kernel (MSL, SPIR-V, WGSL, CUDA) from KIR v2.",
@@ -941,7 +980,7 @@
     },
     {
       "requirementId": "r-hw-metal",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "hw-target",
       "title": "Apple Metal",
       "ideal": "macOS arm64 GPU through Metal.",
@@ -954,7 +993,7 @@
     },
     {
       "requirementId": "r-hw-vulkan",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "hw-target",
       "title": "Vulkan (AMD / Intel / ARM)",
       "ideal": "Linux GPU through Vulkan/SPIR-V, including the owned 7735HS and gad nodes.",
@@ -967,7 +1006,7 @@
     },
     {
       "requirementId": "r-hw-cuda",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "hw-target",
       "title": "NVIDIA CUDA",
       "ideal": "NVIDIA GPUs through an Amu-emitted kernel route.",
@@ -980,7 +1019,7 @@
     },
     {
       "requirementId": "r-hw-cpu",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "hw-target",
       "title": "CPU (aarch64, x86_64)",
       "ideal": "A CPU path on every Amu native target, used alone or as the offload spill.",
@@ -991,7 +1030,7 @@
     },
     {
       "requirementId": "r-hw-android",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "hw-target",
       "title": "Awai OS (Android)",
       "ideal": "The engine runs natively on Awai OS (Android 17 Cuttlefish) as an Amu-built Bionic program.",
@@ -1002,7 +1041,7 @@
     },
     {
       "requirementId": "r-wasm-browser",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "wasm-target",
       "title": "Browser Wasm + WebGPU",
       "ideal": "Amu compiles the engine to wasm32 with WGSL kernels and it runs in a browser.",
@@ -1013,7 +1052,7 @@
     },
     {
       "requirementId": "r-wasm-wasi",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "wasm-target",
       "title": "WASI component",
       "ideal": "Amu emits the engine as a WASI component that runs CPU-only under wasmtime.",
@@ -1024,7 +1063,7 @@
     },
     {
       "requirementId": "r-wasm-webview",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "wasm-target",
       "title": "Awai OS WebView",
       "ideal": "The browser build runs inside the Awai OS WebView 157.",
@@ -1035,11 +1074,11 @@
     },
     {
       "requirementId": "r-ops-install",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "ops",
       "title": "One-step install, local server",
-      "ideal": "One installer puts the engine binary on PATH; `murakumo serve` listens on a loopback port with no cloud account.",
-      "acceptanceCriterion": "On a clean Mac and a clean Linux box, install + `murakumo run <model>` works with no other process.",
+      "ideal": "One installer puts the engine binary on PATH; `kusanagi serve` listens on a loopback port with no cloud account.",
+      "acceptanceCriterion": "On a clean Mac and a clean Linux box, install + `kusanagi run <model>` works with no other process.",
       "weight": 2,
       "critical": false,
       "referenceFeatureIds": [
@@ -1048,7 +1087,7 @@
     },
     {
       "requirementId": "r-ops-bench",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "ops",
       "title": "Speed only as published benchmarks",
       "ideal": "Every speed number has reproduction steps, raw data and a sha256 (AWAI-18).",
@@ -1059,7 +1098,7 @@
     },
     {
       "requirementId": "r-ops-policy",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "ops",
       "title": "Repository policy: zero .sh / .mjs",
       "ideal": "The engine repository holds no .sh or .mjs files.",
@@ -1070,7 +1109,7 @@
     },
     {
       "requirementId": "r-pkg-release",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "packaging",
       "title": "Versioned, signed releases per target",
       "ideal": "Tagged releases ship a signed engine for macOS arm64, Linux x86_64, Android and Wasm.",
@@ -1083,7 +1122,7 @@
     },
     {
       "requirementId": "r-pkg-engine-artifact",
-      "positioningId": "murakumo-2026-12",
+      "positioningId": "kusanagi-2026-12",
       "area": "packaging",
       "title": "Engine is its own artifact",
       "ideal": "The engine binary is packaged apart from any fleet/control-plane CLI.",
@@ -1349,6 +1388,24 @@
       "observedAt": "2026-12-16T06:40:00Z"
     },
     {
+      "factId": "f-cloud-consumes-murakumo",
+      "subject": "cloud-murakumo consumes the control plane",
+      "observedValue": "network-awai/cloud-murakumo deps.edn and packages/api/deps.edn depend on io.github.kotoba-lang/murakumo by :local/root ../../kotoba-lang/murakumo (its :mirror alias overrides the same coordinate), and its node-CLI release runbook and murakumo.cloud install.sh install the node CLI from kotoba-lang/murakumo.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "network-awai/cloud-murakumo:deps.edn ; packages/api/deps.edn ; docs/runbook-node-cli-economy-release.md (main, read 2026-12-16)",
+      "observedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "factId": "f-engine-small",
+      "subject": "Engine size",
+      "observedValue": "engine/ is 11 .kotoba files (168 KB, 11 commits); bench/ is 2,028 files (35 MB: results, published records, kernels, oracle); the control plane is src/ + test/ + kotoba/ (608 files, 6 MB).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "du / git log -- engine at 6da6f5ae",
+      "observedAt": "2026-12-16T06:40:00Z"
+    },
+    {
       "factId": "f-splash-dependency",
       "subject": "Splash",
       "observedValue": "The serving path depends on Splash (Inco AI, Apache-2.0), a third-party engine, on every M4 node.",
@@ -1475,13 +1532,14 @@
       "evidenceStatus": "observed",
       "factIds": [
         "f-fleet-in-repo",
-        "f-cloud-has-gateway"
+        "f-cloud-has-gateway",
+        "f-cloud-consumes-murakumo"
       ],
       "blockingStepIds": [
         "s-move-router",
-        "s-move-control-plane"
+        "s-split-kusanagi"
       ],
-      "note": "The fleet router and control plane are the larger and the live part of this repository."
+      "note": "The fleet router and control plane are the larger and the live part of kotoba-lang/murakumo; the engine leaves for kotoba-lang/kusanagi rather than the fleet leaving the murakumo repo."
     },
     {
       "assessmentId": "gap:r-api-openai",
@@ -1820,10 +1878,10 @@
         "f-sh-mjs"
       ],
       "blockingStepIds": [
-        "s-move-control-plane",
+        "s-split-kusanagi",
         "s-retire-external"
       ],
-      "note": "81 .sh/.mjs files; most belong to the control plane and leave with it."
+      "note": "81 .sh/.mjs files in kotoba-lang/murakumo, most in the control plane, which stays there; kotoba-lang/kusanagi must start with none (bench/kernels/*/run.sh go with the hand kernels at E7)."
     },
     {
       "assessmentId": "gap:r-pkg-release",
@@ -1850,7 +1908,7 @@
         "f-fleet-in-repo"
       ],
       "blockingStepIds": [
-        "s-move-control-plane",
+        "s-split-kusanagi",
         "s-release"
       ],
       "note": "Nothing packages the engine on its own today."
@@ -2065,116 +2123,150 @@
   "components": [
     {
       "componentId": "c-kotoba-engine",
+      "productId": "kusanagi",
       "name": "Kotoba Metal engine",
       "repoPath": "kotoba-lang/murakumo:engine/",
       "languageRuntime": "Kotoba (Amu selfhost)",
-      "disposition": "keep",
-      "destination": "kotoba-lang/murakumo (the product)",
-      "reason": "It is the engine the positioning is about.",
-      "migrationStepId": "s-serve-v1"
+      "disposition": "move",
+      "destination": "kotoba-lang/kusanagi:engine/ (with history)",
+      "reason": "It is the engine the positioning is about; kusanagi is its name now.",
+      "migrationStepId": "s-split-kusanagi"
+    },
+    {
+      "componentId": "c-bench",
+      "productId": "kusanagi",
+      "name": "Engine benchmarks, published records and oracle",
+      "repoPath": "kotoba-lang/murakumo:bench/ (results/, published/, oracle/, summarize.py, poster.py)",
+      "languageRuntime": "records + Python tools",
+      "disposition": "move",
+      "destination": "kotoba-lang/kusanagi:bench/ (with history)",
+      "reason": "Every number is a measurement of the engine (AWAI-18 records); the README poster is drawn from them.",
+      "migrationStepId": "s-split-kusanagi"
     },
     {
       "componentId": "c-hand-msl",
+      "productId": "kusanagi",
       "name": "Hand-written MSL kernels",
       "repoPath": "kotoba-lang/murakumo:bench/kernels/",
-      "languageRuntime": "MSL text",
+      "languageRuntime": "MSL text + .sh gates",
       "disposition": "retire",
-      "destination": "replaced by Amu KIR v2 emission (E7)",
-      "reason": "The engine path must be Kotoba-only.",
+      "destination": "moves to kotoba-lang/kusanagi:bench/kernels/ with bench/, then replaced by Amu KIR v2 emission (E7)",
+      "reason": "The engine path must be Kotoba-only; until E7 the engine build still reads them, so they move with the engine.",
       "migrationStepId": "s-kernels-amu"
     },
     {
-      "componentId": "c-ts-router",
-      "name": "TypeScript fleet router",
-      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/",
-      "languageRuntime": "TypeScript .mts on Node",
+      "componentId": "c-engine-docs",
+      "productId": "kusanagi",
+      "name": "Engine docs",
+      "repoPath": "kotoba-lang/murakumo:docs/{engine-plan,engine-profiles,inference-roadmap,benchmarks,media-generation-roadmap}.md, docs/assets/header-{light,dark}.svg",
+      "languageRuntime": "Markdown + SVG",
       "disposition": "move",
-      "destination": "network-awai/cloud-murakumo (fleet layer)",
-      "reason": "Fleet routing is a layer above the engine; it serves live traffic, so it moves rather than retires.",
-      "migrationStepId": "s-move-router"
+      "destination": "kotoba-lang/kusanagi:docs/ (same paths, with history)",
+      "reason": "They plan and measure the engine; paths are kept so links resolve after one repo swap.",
+      "migrationStepId": "s-split-kusanagi"
     },
     {
-      "componentId": "c-orca-gateway",
-      "name": "Orca gateway murakumo-qwen4-mcp",
-      "repoPath": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/ (cloud-murakumo#375)",
-      "languageRuntime": "TypeScript .mts on Node 24",
+      "componentId": "c-osdk-ontologies",
+      "productId": "kusanagi",
+      "name": "Engine comparison and positioning ontologies (with this split)",
+      "repoPath": "kotoba-lang/murakumo:osdk/ + docs/{positioning-gap,engine-comparison}.{md,json}",
+      "languageRuntime": "TypeScript (@osdk/maker) + Kotoba OaC",
       "disposition": "move",
-      "destination": "network-awai/cloud-murakumo (versioned)",
-      "reason": "Moved in cloud-murakumo#375; the 21mbp deployed copy equals it by sha256 (install.mts verify).",
-      "migrationStepId": "s-move-router"
+      "destination": "kotoba-lang/kusanagi:osdk/ (with history)",
+      "reason": "They describe the engine and its gap; murakumo keeps a pointer to the split tables.",
+      "migrationStepId": "s-split-kusanagi"
     },
     {
-      "componentId": "c-dan-supervisor",
-      "name": "dan-lan fleet supervisor and deployed-file manifest",
-      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/ (dan-fleet-supervisor.mts, deployed.mts; #727)",
-      "languageRuntime": "TypeScript .mts on Node",
-      "disposition": "move",
-      "destination": "network-awai/cloud-murakumo (with the router)",
-      "reason": "Versioned in #727 and redeployed from main (sha256 match). Interim home: it imports router-service.mts and moves with the router; cloud-murakumo GitHub Actions jobs are not started (billing), so moving now would drop the fleet-router CI job.",
-      "migrationStepId": "s-move-router"
+      "componentId": "c-macos-client",
+      "productId": "kusanagi",
+      "name": "macOS menu-bar client and MLX engine",
+      "repoPath": "kotoba-lang/murakumo:macos-client/",
+      "languageRuntime": "Swift + .mjs + Python (mlx-engine.py)",
+      "disposition": "retire",
+      "destination": "none (the kusanagi CLI replaces it); stays in kotoba-lang/murakumo until retired",
+      "reason": "Python/MLX is an external runtime; .mjs violates repository policy; not moved into kusanagi so the new repo starts clean.",
+      "migrationStepId": "s-retire-external"
     },
     {
       "componentId": "c-cljk-control-plane",
+      "productId": "murakumo",
       "name": "cljk control plane and node CLI",
-      "repoPath": "kotoba-lang/murakumo:src/murakumo/",
+      "repoPath": "kotoba-lang/murakumo:src/murakumo/ (+ test/)",
       "languageRuntime": "cljk (kbb)",
-      "disposition": "move",
-      "destination": "network-awai/cloud-murakumo",
-      "reason": "Enrollment, fleet, economy and artifact replication are fleet concerns.",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo (murakumo's node CLI and network library)",
+      "reason": "Decision d-control-plane-home: cloud-murakumo consumes it as a library by :local/root and install.sh ships it from this repo, so it stays; separation from the engine comes from the engine leaving.",
       "migrationStepId": "s-move-control-plane"
     },
     {
       "componentId": "c-decision-oracles",
+      "productId": "murakumo",
       "name": "Kotoba decision-core oracles",
       "repoPath": "kotoba-lang/murakumo:kotoba/*_core.kotoba",
       "languageRuntime": "Kotoba",
-      "disposition": "move",
-      "destination": "network-awai/cloud-murakumo (with the control plane they check)",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo (with the control plane they check)",
       "reason": "They are oracles for fleet decisions, not for the engine.",
       "migrationStepId": "s-move-control-plane"
     },
     {
       "componentId": "c-infer-edn",
+      "productId": "murakumo",
       "name": "infer.edn distributed registry",
       "repoPath": "kotoba-lang/murakumo:infer.edn",
       "languageRuntime": "EDN",
-      "disposition": "move",
-      "destination": "network-awai/cloud-murakumo; replaced in the engine by the Kotoba model file",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo; kusanagi gets its own Kotoba model file (s-model-store)",
       "reason": "Shard plans are fleet data.",
       "migrationStepId": "s-move-control-plane"
     },
     {
-      "componentId": "c-splash",
-      "name": "Splash dependency",
-      "repoPath": "dan-lan fleet nodes: /opt/homebrew/Cellar/splash",
-      "languageRuntime": "third-party engine (Apache-2.0)",
-      "disposition": "move",
-      "destination": "cloud-murakumo fleet backend list (external backend, outside Murakumo)",
-      "reason": "A third-party engine cannot be on Murakumo's engine path (KOTOBA-262); the fleet may keep it as a backend until the engine is benchmarked on M4.",
-      "migrationStepId": "s-move-router"
+      "componentId": "c-adrs",
+      "productId": "murakumo",
+      "name": "ADRs",
+      "repoPath": "kotoba-lang/murakumo:docs/adr/ (297 files)",
+      "languageRuntime": "Markdown",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo:docs/adr/, keyed repo:path, never renumbered; kusanagi starts kotoba-lang/kusanagi:docs/adr/",
+      "reason": "Every ADR there records a control-plane, fleet or economy decision (decision d-adr-keys).",
+      "migrationStepId": "s-move-control-plane"
     },
     {
-      "componentId": "c-llamacpp-ollama-backends",
-      "name": "llama-server / Ollama backend profiles",
-      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/node-7735hs.mts",
-      "languageRuntime": "TypeScript",
-      "disposition": "move",
-      "destination": "network-awai/cloud-murakumo",
-      "reason": "Backends of the fleet, not of the engine.",
-      "migrationStepId": "s-move-router"
+      "componentId": "c-network-docs",
+      "productId": "murakumo",
+      "name": "Fleet and network docs",
+      "repoPath": "kotoba-lang/murakumo:docs/ (fleet-*, node-*, cell-*, lease-*, capacity-plan, ...)",
+      "languageRuntime": "Markdown",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo",
+      "reason": "They describe the network, its nodes and its jobs.",
+      "migrationStepId": "s-move-control-plane"
     },
     {
-      "componentId": "c-macos-client",
-      "name": "macOS menu-bar client and MLX engine",
-      "repoPath": "kotoba-lang/murakumo:macos-client/",
-      "languageRuntime": "Swift + .mjs + Python (mlx-engine.py)",
-      "disposition": "retire",
-      "destination": "none (the engine CLI replaces it)",
-      "reason": "Python/MLX is an external runtime; .mjs violates repository policy.",
+      "componentId": "c-economy-devnet",
+      "productId": "murakumo",
+      "name": "Economy devnet and witness canary slashing",
+      "repoPath": "kotoba-lang/murakumo:tools/economy-devnet/",
+      "languageRuntime": "TypeScript .mts on Node",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo",
+      "reason": "Network economy (AWAI-4481); not on the engine path.",
+      "migrationStepId": "s-move-control-plane"
+    },
+    {
+      "componentId": "c-gpu-ops-tools",
+      "productId": "murakumo",
+      "name": "Cloud GPU and fleet ops tools",
+      "repoPath": "kotoba-lang/murakumo:tools/{modal-*,runpod-serverless-bench,hyperstack-bench,hwmetrics-report,infer-prewarm,qa,claude-murakumo}/",
+      "languageRuntime": "mixed",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo",
+      "reason": "Rented-GPU and fleet operations; not engine code. Revisit one by one under r-ops-policy.",
       "migrationStepId": "s-retire-external"
     },
     {
       "componentId": "c-hermes",
+      "productId": "murakumo",
       "name": "Hermes bot profiles",
       "repoPath": "kotoba-lang/murakumo:hermes/",
       "languageRuntime": "Hermes profiles",
@@ -2184,44 +2276,114 @@
       "migrationStepId": "s-retire-external"
     },
     {
+      "componentId": "c-orca-gateway",
+      "productId": "murakumo",
+      "name": "Orca gateway murakumo-qwen4-mcp",
+      "repoPath": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/ (cloud-murakumo#375)",
+      "languageRuntime": "TypeScript .mts on Node 24",
+      "disposition": "keep",
+      "destination": "network-awai/cloud-murakumo (versioned)",
+      "reason": "Loopback client of the network's /v1 (:18236 on 21mbp); moved in cloud-murakumo#375 and sha256-equal to the deployed copy.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-cloud-murakumo-packages",
+      "productId": "murakumo",
+      "name": "cloud-murakumo packages (api, installer, site)",
+      "repoPath": "network-awai/cloud-murakumo:packages/",
+      "languageRuntime": "JS/TS/cljk",
+      "disposition": "keep",
+      "destination": "network-awai/cloud-murakumo",
+      "reason": "murakumo.cloud and the public api.murakumo.cloud /v1 front door.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-cloud-fleet-ontology",
+      "productId": "murakumo",
+      "name": "Fleet ontology (MurakumoFleetNode)",
+      "repoPath": "network-awai/cloud-murakumo:osdk/ontology.mts",
+      "languageRuntime": "TypeScript (@osdk/maker)",
+      "disposition": "keep",
+      "destination": "network-awai/cloud-murakumo (canonical)",
+      "reason": "Fleet node identity is canonical there; app-murakumo binds to it by nodeId.",
+      "migrationStepId": "s-move-router"
+    },
+    {
       "componentId": "c-cloud-api",
+      "productId": "murakumo",
       "name": "cloud-murakumo-api Worker",
       "repoPath": "network-awai/cloud-murakumo-api:/",
       "languageRuntime": "ClojureScript -> JS Worker",
       "disposition": "keep",
-      "destination": "network-awai (already outside the engine repo)",
+      "destination": "network-awai/cloud-murakumo-api",
       "reason": "Public API layer; stays where it is.",
       "migrationStepId": "s-move-router"
     },
     {
       "componentId": "c-app-osdk",
+      "productId": "murakumo",
       "name": "app-murakumo cluster-ops ontology",
       "repoPath": "network-awai/app-murakumo:osdk/",
       "languageRuntime": "TypeScript (@osdk/maker) + Kotoba OaC",
       "disposition": "keep",
       "destination": "network-awai/app-murakumo",
-      "reason": "Fleet operations ontology; outside the engine.",
+      "reason": "Fleet operations ontology of the network.",
       "migrationStepId": "s-move-router"
     },
     {
-      "componentId": "c-osdk-ontologies",
-      "name": "Engine comparison and positioning ontologies",
-      "repoPath": "kotoba-lang/murakumo:osdk/",
-      "languageRuntime": "TypeScript (@osdk/maker) + Kotoba OaC",
-      "disposition": "keep",
-      "destination": "kotoba-lang/murakumo",
-      "reason": "They describe the engine and its gap.",
-      "migrationStepId": "s-record"
-    },
-    {
       "componentId": "c-readme",
+      "productId": "murakumo",
       "name": "README positioning",
       "repoPath": "kotoba-lang/murakumo:README.md",
       "languageRuntime": "Markdown",
       "disposition": "keep",
-      "destination": "kotoba-lang/murakumo (rewritten engine-first)",
-      "reason": "Lead already says engine; Quick start and the fleet sections must change once the engine CLI exists.",
+      "destination": "kotoba-lang/murakumo (rewritten network-first, pointing at kusanagi); kotoba-lang/kusanagi:README.md is engine-first",
+      "reason": "murakumo stays the network's name; the engine README moves to kusanagi.",
       "migrationStepId": "s-readme"
+    },
+    {
+      "componentId": "c-ts-router",
+      "productId": "yamata",
+      "name": "TypeScript fleet router",
+      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/",
+      "languageRuntime": "TypeScript .mts on Node",
+      "disposition": "move",
+      "destination": "network-awai/app-itonami-yamata (item 1183)",
+      "reason": "Fleet routing is its own product; it serves live traffic, so it moves rather than retires.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-dan-supervisor",
+      "productId": "yamata",
+      "name": "dan-lan fleet supervisor and deployed-file manifest",
+      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/ (dan-fleet-supervisor.mts, deployed.mts; #727)",
+      "languageRuntime": "TypeScript .mts on Node",
+      "disposition": "move",
+      "destination": "network-awai/app-itonami-yamata (with the router)",
+      "reason": "It imports router-service.mts and moves with the router.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-llamacpp-ollama-backends",
+      "productId": "yamata",
+      "name": "llama-server / Ollama backend profiles",
+      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/node-7735hs.mts",
+      "languageRuntime": "TypeScript",
+      "disposition": "move",
+      "destination": "network-awai/app-itonami-yamata",
+      "reason": "Backends of the router, not of the engine.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-splash",
+      "productId": "yamata",
+      "name": "Splash dependency",
+      "repoPath": "dan-lan fleet nodes: /opt/homebrew/Cellar/splash",
+      "languageRuntime": "third-party engine (Apache-2.0)",
+      "disposition": "move",
+      "destination": "yamata backend list (external backend, outside kusanagi)",
+      "reason": "A third-party engine cannot be on kusanagi's engine path (KOTOBA-262); the router may keep it as a backend until kusanagi is benchmarked on M4.",
+      "migrationStepId": "s-move-router"
     }
   ],
   "steps": [
@@ -2238,8 +2400,22 @@
       "acceptance": "docs/positioning-gap.md and .json are generated by CI from osdk/positioning-gap."
     },
     {
-      "stepId": "amu-msl-kir2",
+      "stepId": "s-split-kusanagi",
       "ordinal": 2,
+      "title": "Create kotoba-lang/kusanagi and move engine/, bench/, engine docs and these ontologies there with history",
+      "repo": "kotoba-lang/kusanagi",
+      "dependsOn": [
+        "s-record"
+      ],
+      "effortDays": 1,
+      "effortStatus": "hypothesis",
+      "status": "in-progress",
+      "requiresOwner": false,
+      "acceptance": "kotoba-lang/kusanagi holds engine/ and bench/ with their git history; kotoba-lang/murakumo keeps only pointers to them (repo plan rp-*)."
+    },
+    {
+      "stepId": "amu-msl-kir2",
+      "ordinal": 3,
       "title": "Amu emits MSL from KIR v2 for the engine's kernel set",
       "repo": "kotoba-lang/amu",
       "dependsOn": [],
@@ -2251,7 +2427,7 @@
     },
     {
       "stepId": "amu-vulkan-exec",
-      "ordinal": 3,
+      "ordinal": 4,
       "title": "Amu route B: an Amu-built program reaches Vulkan on Linux (ADR 0375)",
       "repo": "kotoba-lang/amu",
       "dependsOn": [],
@@ -2263,7 +2439,7 @@
     },
     {
       "stepId": "amu-wgsl",
-      "ordinal": 4,
+      "ordinal": 5,
       "title": "Amu SPIR-V -> WGSL translator covers the engine's kernels (ADR 0379)",
       "repo": "kotoba-lang/amu",
       "dependsOn": [],
@@ -2275,7 +2451,7 @@
     },
     {
       "stepId": "amu-android",
-      "ordinal": 5,
+      "ordinal": 6,
       "title": "Amu qualifies an Android Bionic program target",
       "repo": "kotoba-lang/amu",
       "dependsOn": [],
@@ -2287,7 +2463,7 @@
     },
     {
       "stepId": "amu-cuda",
-      "ordinal": 6,
+      "ordinal": 7,
       "title": "Amu selfhost CUDA route (PTX emission + executor)",
       "repo": "kotoba-lang/amu",
       "dependsOn": [
@@ -2301,9 +2477,9 @@
     },
     {
       "stepId": "s-serve-v1",
-      "ordinal": 7,
-      "title": "E4: tokenizer, chat template and streaming /v1 served by the engine binary",
-      "repo": "kotoba-lang/murakumo",
+      "ordinal": 8,
+      "title": "E4: tokenizer, chat template and streaming /v1 served by the engine binary (started in kotoba-lang/murakumo engine/, item 1182)",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-record"
       ],
@@ -2315,9 +2491,9 @@
     },
     {
       "stepId": "s-native-api",
-      "ordinal": 8,
+      "ordinal": 9,
       "title": "Ollama-style /api/* on the engine server",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-serve-v1"
       ],
@@ -2329,9 +2505,9 @@
     },
     {
       "stepId": "s-cli",
-      "ordinal": 9,
+      "ordinal": 10,
       "title": "Engine CLI in Kotoba: serve, run, pull, list, ps, rm, show, stop",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-serve-v1"
       ],
@@ -2343,9 +2519,9 @@
     },
     {
       "stepId": "s-model-store",
-      "ordinal": 10,
+      "ordinal": 11,
       "title": "Model store, digest-pinned library manifest and Kotoba model file",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-cli"
       ],
@@ -2357,9 +2533,9 @@
     },
     {
       "stepId": "s-move-router",
-      "ordinal": 11,
-      "title": "Move the TS fleet router, Orca gateway and supervisor to cloud-murakumo",
-      "repo": "network-awai/cloud-murakumo",
+      "ordinal": 12,
+      "title": "Move the TS fleet router and supervisor to yamata (network-awai/app-itonami-yamata, item 1183); the Orca gateway already lives in cloud-murakumo",
+      "repo": "network-awai/app-itonami-yamata",
       "dependsOn": [
         "s-record"
       ],
@@ -2367,41 +2543,41 @@
       "effortStatus": "hypothesis",
       "status": "in-progress",
       "requiresOwner": false,
-      "acceptance": "Live traffic answers from the cloud-murakumo build; tools/fleet-router is gone from this repo."
+      "acceptance": "Live traffic answers from the yamata build; tools/fleet-router is gone from kotoba-lang/murakumo."
     },
     {
       "stepId": "s-move-control-plane",
-      "ordinal": 12,
-      "title": "Move the cljk control plane, node CLI, oracles and infer.edn to cloud-murakumo",
-      "repo": "network-awai/cloud-murakumo",
+      "ordinal": 13,
+      "title": "Decide the control plane's home: it stays in kotoba-lang/murakumo as murakumo's node CLI and network library (decision d-control-plane-home)",
+      "repo": "kotoba-lang/murakumo",
       "dependsOn": [
-        "s-move-router"
+        "s-record"
       ],
-      "effortDays": 8,
+      "effortDays": 0,
       "effortStatus": "hypothesis",
-      "status": "not-started",
+      "status": "done",
       "requiresOwner": false,
-      "acceptance": "src/murakumo, kotoba/*_core.kotoba and infer.edn are gone from this repo; their tests pass in cloud-murakumo."
+      "acceptance": "The decision and its evidence are recorded in this ontology; no cljk control-plane code moves."
     },
     {
       "stepId": "s-retire-external",
-      "ordinal": 13,
+      "ordinal": 14,
       "title": "Retire macos-client (Python/MLX, .mjs), Hermes profiles and remaining .sh/.mjs",
       "repo": "kotoba-lang/murakumo",
       "dependsOn": [
-        "s-move-control-plane"
+        "s-split-kusanagi"
       ],
       "effortDays": 2,
       "effortStatus": "hypothesis",
       "status": "not-started",
       "requiresOwner": false,
-      "acceptance": "r-ops-policy acceptance; no Hermes or Python in the repo."
+      "acceptance": "r-ops-policy acceptance in kotoba-lang/kusanagi; macos-client and Hermes profiles gone from kotoba-lang/murakumo."
     },
     {
       "stepId": "s-kernels-amu",
-      "ordinal": 14,
+      "ordinal": 15,
       "title": "E7: the engine loads Amu-emitted kernels only",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-serve-v1",
         "amu-msl-kir2"
@@ -2414,9 +2590,9 @@
     },
     {
       "stepId": "s-cpu",
-      "ordinal": 15,
+      "ordinal": 16,
       "title": "CPU backend (aarch64, x86_64) in Kotoba",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-serve-v1"
       ],
@@ -2428,9 +2604,9 @@
     },
     {
       "stepId": "s-families",
-      "ordinal": 16,
+      "ordinal": 17,
       "title": "More families: Llama, Gemma, Mistral and one MoE",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-kernels-amu"
       ],
@@ -2442,9 +2618,9 @@
     },
     {
       "stepId": "s-vulkan",
-      "ordinal": 17,
+      "ordinal": 18,
       "title": "Vulkan backend on 7735HS / gad",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "amu-vulkan-exec",
         "s-kernels-amu"
@@ -2457,9 +2633,9 @@
     },
     {
       "stepId": "s-offload",
-      "ordinal": 18,
+      "ordinal": 19,
       "title": "Automatic GPU/CPU offload with a ps split report",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-cpu",
         "s-vulkan"
@@ -2472,9 +2648,9 @@
     },
     {
       "stepId": "s-android",
-      "ordinal": 19,
+      "ordinal": 20,
       "title": "Engine on Awai OS (CPU first)",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "amu-android",
         "s-cpu"
@@ -2487,9 +2663,9 @@
     },
     {
       "stepId": "s-cuda",
-      "ordinal": 20,
+      "ordinal": 21,
       "title": "CUDA backend",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "amu-cuda",
         "s-kernels-amu"
@@ -2502,9 +2678,9 @@
     },
     {
       "stepId": "s-wasm-wasi",
-      "ordinal": 21,
+      "ordinal": 22,
       "title": "WASI component build (CPU)",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-cpu"
       ],
@@ -2516,9 +2692,9 @@
     },
     {
       "stepId": "s-wasm-browser",
-      "ordinal": 22,
+      "ordinal": 23,
       "title": "Browser build: wasm32 + WebGPU",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "amu-wgsl",
         "s-kernels-amu",
@@ -2532,9 +2708,9 @@
     },
     {
       "stepId": "s-webview",
-      "ordinal": 23,
+      "ordinal": 24,
       "title": "Verify the browser build in Awai OS WebView 157",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-wasm-browser",
         "s-android"
@@ -2547,13 +2723,13 @@
     },
     {
       "stepId": "s-readme",
-      "ordinal": 24,
-      "title": "Rewrite README engine-first (Quick start: install, murakumo run)",
-      "repo": "kotoba-lang/murakumo",
+      "ordinal": 25,
+      "title": "Rewrite the kusanagi README engine-first (Quick start: install, kusanagi run)",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-cli",
         "s-model-store",
-        "s-move-control-plane"
+        "s-split-kusanagi"
       ],
       "effortDays": 1,
       "effortStatus": "hypothesis",
@@ -2563,9 +2739,9 @@
     },
     {
       "stepId": "s-release",
-      "ordinal": 25,
+      "ordinal": 26,
       "title": "Signed releases per target with a reproducible-digest CI job",
-      "repo": "kotoba-lang/murakumo",
+      "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
         "s-readme",
         "s-retire-external",
@@ -2578,6 +2754,337 @@
       "status": "not-started",
       "requiresOwner": false,
       "acceptance": "r-pkg-release, r-pkg-engine-artifact and r-ops-install acceptance."
+    }
+  ],
+  "products": [
+    {
+      "productId": "kusanagi",
+      "name": "kusanagi — the inference engine",
+      "namesake": "草薙剣 (Kusanagi no Tsurugi)",
+      "namingOrigin": "The same sword as 天叢雲剣 under the name it took when it cut the grass: the blade itself, the thing that does the work. The engine is the part that runs the model.",
+      "role": "Ollama-like single-node inference engine: Kotoba compiled by Amu selfhost; CLI pull / run / serve, /v1 and /api, a model store; every Amu hardware target plus Amu-emitted Wasm.",
+      "repos": [
+        "kotoba-lang/kusanagi"
+      ],
+      "surfaces": [
+        "kusanagi CLI and local server (loopback)",
+        "signed per-target releases (s-release)"
+      ],
+      "ownerDirectiveRef": "owner decision 2026-12-16 (codex:murakumo-kusanagi-split, item 1185, final): split Murakumo into three named parts after 天叢雲剣 / 草薙剣 / 八岐大蛇 — kusanagi = the inference engine, murakumo = the network, yamata = the router",
+      "decidedAt": "2026-12-16T06:40:00Z",
+      "status": "accepted"
+    },
+    {
+      "productId": "murakumo",
+      "name": "murakumo — the network",
+      "namesake": "天叢雲剣 (Ame-no-Murakumo no Tsurugi)",
+      "namingOrigin": "The sword's first name, 'heavenly gathering clouds', found in the serpent's tail: the cloud the blade came out of. The network is the cloud of nodes the engine runs in.",
+      "role": "The network: murakumo.cloud, the public api.murakumo.cloud /v1, the fleet control plane, the node CLI and enrollment, the economy, and the fleet ontology (canonical MurakumoFleetNode).",
+      "repos": [
+        "kotoba-lang/murakumo",
+        "network-awai/cloud-murakumo",
+        "network-awai/cloud-murakumo-api",
+        "network-awai/app-murakumo"
+      ],
+      "surfaces": [
+        "murakumo.cloud",
+        "api.murakumo.cloud /v1",
+        "murakumo node CLI"
+      ],
+      "ownerDirectiveRef": "owner decision 2026-12-16 (codex:murakumo-kusanagi-split, item 1185, final): split Murakumo into three named parts after 天叢雲剣 / 草薙剣 / 八岐大蛇 — kusanagi = the inference engine, murakumo = the network, yamata = the router",
+      "decidedAt": "2026-12-16T06:40:00Z",
+      "status": "accepted"
+    },
+    {
+      "productId": "yamata",
+      "name": "yamata — the router",
+      "namesake": "八岐大蛇 (Yamata no Orochi)",
+      "namingOrigin": "The eight-headed, eight-tailed serpent in whose tail the sword was found: one body, many heads. The router is one front with many backends.",
+      "role": "The fleet router: request routing across backends (kusanagi, Splash, llama-server, Ollama), the dan-lan supervisor, the Kekkai admission gate and prefix-cache tiers.",
+      "repos": [
+        "network-awai/app-itonami-yamata"
+      ],
+      "surfaces": [
+        "dan-lan router (private origin of api.murakumo.cloud)"
+      ],
+      "ownerDirectiveRef": "owner decision 2026-12-16 (codex:murakumo-kusanagi-split, item 1185, final): split Murakumo into three named parts after 天叢雲剣 / 草薙剣 / 八岐大蛇 — kusanagi = the inference engine, murakumo = the network, yamata = the router; repository created by item 1183",
+      "decidedAt": "2026-12-16T06:40:00Z",
+      "status": "accepted"
+    }
+  ],
+  "repoPlan": [
+    {
+      "planStepId": "rp-define",
+      "ordinal": 1,
+      "title": "Define the split in OaC: products, component -> product, decisions, this plan",
+      "repo": "kotoba-lang/murakumo",
+      "action": "decide",
+      "dependsOn": [],
+      "reversibility": "reversible",
+      "rollback": "git revert of the ontology PR",
+      "gate": "none",
+      "requiresOwner": false,
+      "status": "done",
+      "evidenceRef": "kotoba-lang/murakumo:osdk/positioning-gap (this PR)"
+    },
+    {
+      "planStepId": "rp-linear",
+      "ordinal": 2,
+      "title": "Track the split in Kotoba Labs Linear",
+      "repo": "Linear (Kotoba Labs)",
+      "action": "tracking",
+      "dependsOn": [
+        "rp-define"
+      ],
+      "reversibility": "reversible",
+      "rollback": "close or cancel the issue",
+      "gate": "none",
+      "requiresOwner": false,
+      "status": "done",
+      "evidenceRef": "AWAI-4491 (https://linear.app/kotobalabs/issue/AWAI-4491)"
+    },
+    {
+      "planStepId": "rp-create-kusanagi",
+      "ordinal": 3,
+      "title": "Create kotoba-lang/kusanagi (public, Apache-2.0) with README, LICENSE and .awai/ci.json",
+      "repo": "kotoba-lang/kusanagi",
+      "action": "create-repo",
+      "dependsOn": [
+        "rp-define"
+      ],
+      "reversibility": "reversible",
+      "rollback": "archive or delete the repository while nothing depends on it",
+      "gate": "none",
+      "requiresOwner": false,
+      "status": "done",
+      "evidenceRef": "https://github.com/kotoba-lang/kusanagi"
+    },
+    {
+      "planStepId": "rp-register-ci",
+      "ordinal": 4,
+      "title": "Register kotoba-lang/kusanagi in awai-repo-ci-watch.json",
+      "repo": "network-awai/awai-os",
+      "action": "register-ci",
+      "dependsOn": [
+        "rp-create-kusanagi"
+      ],
+      "reversibility": "reversible",
+      "rollback": "remove the line and reinstall the watch agent (awai-repo-ci-watch.mts rollback)",
+      "gate": "none",
+      "requiresOwner": false,
+      "status": "in-progress",
+      "evidenceRef": "network-awai/awai-os:android/desktop/pc-ab-device/osdk/awai-repo-ci-watch.json"
+    },
+    {
+      "planStepId": "rp-move-engine",
+      "ordinal": 5,
+      "title": "Move engine/, bench/, engine docs and osdk/ to kusanagi with history (git filter-repo)",
+      "repo": "kotoba-lang/kusanagi",
+      "action": "move-with-history",
+      "dependsOn": [
+        "rp-create-kusanagi"
+      ],
+      "reversibility": "reversible-with-cost",
+      "rollback": "history stays in kotoba-lang/murakumo; revert the removal there and archive kusanagi",
+      "gate": "the E4 PR of item 1182 (engine/ in kotoba-lang/murakumo) is merged and no open PR touches engine/ or bench/",
+      "requiresOwner": false,
+      "status": "gated",
+      "evidenceRef": "kotoba-lang/murakumo branch murakumo/e4-serve-v1 (unpushed, 2026-12-16)"
+    },
+    {
+      "planStepId": "rp-pointers",
+      "ordinal": 6,
+      "title": "Remove the moved paths from kotoba-lang/murakumo and leave pointers (engine/README.md, bench/README.md, osdk/README.md)",
+      "repo": "kotoba-lang/murakumo",
+      "action": "pointer",
+      "dependsOn": [
+        "rp-move-engine"
+      ],
+      "reversibility": "reversible",
+      "rollback": "git revert of the removal commit",
+      "gate": "rp-move-engine merged in kusanagi",
+      "requiresOwner": false,
+      "status": "gated",
+      "evidenceRef": "kotoba-lang/murakumo"
+    },
+    {
+      "planStepId": "rp-readmes",
+      "ordinal": 7,
+      "title": "READMEs: kusanagi engine-first; murakumo network-first with a pointer to kusanagi and yamata",
+      "repo": "kotoba-lang/kusanagi, kotoba-lang/murakumo",
+      "action": "readme",
+      "dependsOn": [
+        "rp-create-kusanagi"
+      ],
+      "reversibility": "reversible",
+      "rollback": "git revert",
+      "gate": "none",
+      "requiresOwner": false,
+      "status": "in-progress",
+      "evidenceRef": "https://github.com/kotoba-lang/kusanagi#readme"
+    },
+    {
+      "planStepId": "rp-refs",
+      "ordinal": 8,
+      "title": "Retarget cross-repo engine references (cloud-murakumo, app-murakumo, awai-os) to kotoba-lang/kusanagi",
+      "repo": "network-awai/cloud-murakumo, network-awai/app-murakumo",
+      "action": "retarget-refs",
+      "dependsOn": [
+        "rp-move-engine"
+      ],
+      "reversibility": "reversible",
+      "rollback": "git revert per repository",
+      "gate": "rp-move-engine merged",
+      "requiresOwner": false,
+      "status": "gated",
+      "evidenceRef": "references to kotoba-lang/murakumo engine/ and bench/ paths"
+    },
+    {
+      "planStepId": "rp-router-yamata",
+      "ordinal": 9,
+      "title": "Move tools/fleet-router to network-awai/app-itonami-yamata (item 1183, not this task)",
+      "repo": "network-awai/app-itonami-yamata",
+      "action": "move-with-history",
+      "dependsOn": [
+        "rp-define"
+      ],
+      "reversibility": "reversible-with-cost",
+      "rollback": "owned by item 1183",
+      "gate": "item 1183",
+      "requiresOwner": false,
+      "status": "in-progress",
+      "evidenceRef": "network-awai/app-itonami-yamata"
+    },
+    {
+      "planStepId": "rp-verify-live",
+      "ordinal": 10,
+      "title": "Verify the dan-lan router and the :18236 Orca gateway still answer after each step",
+      "repo": "dan-lan, 21mbp",
+      "action": "verify-live",
+      "dependsOn": [
+        "rp-pointers"
+      ],
+      "reversibility": "reversible",
+      "rollback": "read-only probe; nothing to undo",
+      "gate": "after every merged step",
+      "requiresOwner": false,
+      "status": "in-progress",
+      "evidenceRef": "GET /v1/models on the router and on 127.0.0.1:18236"
+    }
+  ],
+  "repoDecisions": [
+    {
+      "decisionId": "d-new-repo",
+      "subject": "Where the engine goes",
+      "chosen": "Create kotoba-lang/kusanagi and move engine/, bench/, the engine docs and osdk/ there with history (git filter-repo); kotoba-lang/murakumo stays as is under its name.",
+      "alternatives": [
+        "Rename kotoba-lang/murakumo to kotoba-lang/kusanagi (GitHub redirects old URLs, but murakumo stays the network's name: the network code would sit under the engine's name, and the redirect breaks as soon as a repository named murakumo exists again)",
+        "Keep the engine in kotoba-lang/murakumo under a kusanagi/ directory (no clean repo policy, release or CI of its own)"
+      ],
+      "evidence": [
+        "f-cloud-consumes-murakumo",
+        "f-engine-small",
+        "f-fleet-in-repo"
+      ],
+      "reason": "The engine is the small part (11 sources) and the network is the large, live part that other repositories pin by name; moving the small part keeps every murakumo link, pin and install path working.",
+      "evidenceStatus": "observed",
+      "status": "accepted",
+      "decidedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "decisionId": "d-control-plane-home",
+      "subject": "Where the cljk control plane, node CLI, oracles and infer.edn go",
+      "chosen": "They stay in kotoba-lang/murakumo, which becomes murakumo's node CLI and network library.",
+      "alternatives": [
+        "Move them to network-awai/cloud-murakumo (the #726 proposal, s-move-control-plane as first written)"
+      ],
+      "evidence": [
+        "f-cloud-consumes-murakumo",
+        "f-fleet-in-repo",
+        "f-engine-small"
+      ],
+      "reason": "cloud-murakumo consumes this code as a library (:local/root in deps.edn and packages/api/deps.edn, overridden by its :mirror alias) and install.sh ships the node CLI from this repo; moving it would fold a library into its consumer and re-point every pin, for no gain once the engine has left.",
+      "evidenceStatus": "observed",
+      "status": "accepted",
+      "decidedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "decisionId": "d-router-home",
+      "subject": "Where the fleet router goes",
+      "chosen": "network-awai/app-itonami-yamata, done by item 1183 (dispatch ctx_7b1d69ae2bec); this split does not touch tools/fleet-router.",
+      "alternatives": [
+        "network-awai/cloud-murakumo (the #726 proposal)"
+      ],
+      "evidence": [
+        "owner decision 2026-12-16 (item 1185): yamata = the router"
+      ],
+      "reason": "The router is its own product (yamata).",
+      "evidenceStatus": "observed",
+      "status": "accepted",
+      "decidedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "decisionId": "d-license",
+      "subject": "kotoba-lang/kusanagi license",
+      "chosen": "Apache-2.0, the same LICENSE text as kotoba-lang/murakumo.",
+      "alternatives": [
+        "any other license (requiresOwner: true under owner-gates rule 14)"
+      ],
+      "evidence": [
+        "kotoba-lang/murakumo:LICENSE (Apache-2.0)",
+        "gh repo list kotoba-lang: 31 of 42 public repositories Apache-2.0 (2026-12-16)"
+      ],
+      "reason": "Owner-gate rule: an owned app takes the license of the public apps in its org.",
+      "evidenceStatus": "observed",
+      "status": "accepted",
+      "decidedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "decisionId": "d-adr-keys",
+      "subject": "ADRs across the split",
+      "chosen": "ADRs stay at kotoba-lang/murakumo:docs/adr/ keyed repo:path and are never renumbered; kusanagi starts kotoba-lang/kusanagi:docs/adr/ and numbers its own.",
+      "alternatives": [
+        "Move engine-related ADRs to kusanagi"
+      ],
+      "evidence": [
+        "kotoba-lang/murakumo:docs/adr/ (297 files; the infer-engine ADRs are about the control plane's distributed-inference engine, not the Kotoba engine)"
+      ],
+      "reason": "Owner-gate rule: ADRs are keyed by repo:path and never renumbered; none of the existing ones is about the Kotoba engine.",
+      "evidenceStatus": "observed",
+      "status": "accepted",
+      "decidedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "decisionId": "d-legacy-sh",
+      "subject": "The 41 bench/kernels .sh gate drivers that move with the engine",
+      "chosen": "They move with history (the engine build still runs through them until E7), frozen: kusanagi CI fails on any .sh or .mjs outside the frozen list in scripts/ci/policy.mts, and the list may only shrink; each one is replaced by a .mts driver or retired with the hand kernels at s-kernels-amu.",
+      "alternatives": [
+        "Drop them from the move (breaks the engine's only build and gate path)",
+        "Port all 41 to .mts before the move (blocks the split on unrelated work)"
+      ],
+      "evidence": [
+        "git ls-files 'bench/kernels/*.sh' at 6da6f5ae: 41 files",
+        "f-engine-src"
+      ],
+      "reason": "Zero new .sh/.mjs is enforced from the first commit; the legacy set is visible, counted and only allowed to go down (r-ops-policy).",
+      "evidenceStatus": "observed",
+      "status": "accepted",
+      "decidedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "decisionId": "d-ci",
+      "subject": "CI of kotoba-lang/kusanagi",
+      "chosen": "Awai-side CI: .awai/ci.json in kusanagi and one line in network-awai/awai-os awai-repo-ci-watch.json (statuses awai-vm/<job>).",
+      "alternatives": [
+        "GitHub Actions (not the fix: Actions billing)"
+      ],
+      "evidence": [
+        "network-awai/awai-os:android/desktop/pc-ab-device/osdk/awai-repo-ci-watch.mts (owned orgs include kotoba-lang)"
+      ],
+      "reason": "Owner direction for this task; the watch list is repository-agnostic.",
+      "evidenceStatus": "observed",
+      "status": "accepted",
+      "decidedAt": "2026-12-16T06:40:00Z"
     }
   ]
 }

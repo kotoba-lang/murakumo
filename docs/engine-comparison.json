@@ -1989,6 +1989,7 @@
     {
       "variantId": "v-clj-control-plane",
       "generationId": "g1-clj-mesh",
+      "productId": "murakumo",
       "name": "clj/bb control plane",
       "languageRuntime": "Clojure (JVM) / Babashka",
       "repoPath": "kotoba-lang/murakumo:src/**/*.clj",
@@ -2005,6 +2006,7 @@
     {
       "variantId": "v-cljc-cljs-dual",
       "generationId": "g2-cljc-dual-oracles",
+      "productId": "murakumo",
       "name": "cljc/cljs dual-source pure cores",
       "languageRuntime": "ClojureScript / cljc",
       "repoPath": "kotoba-lang/murakumo:src/**/*.cljc|*.cljs",
@@ -2021,6 +2023,7 @@
     {
       "variantId": "v-kotoba-oracles",
       "generationId": "g2-cljc-dual-oracles",
+      "productId": "murakumo",
       "name": "Kotoba decision-core oracles",
       "languageRuntime": "Kotoba",
       "repoPath": "kotoba-lang/murakumo:kotoba/*_core.kotoba",
@@ -2037,6 +2040,7 @@
     {
       "variantId": "v-cljk-control-plane",
       "generationId": "g3-cljk-kotoba-host",
+      "productId": "murakumo",
       "name": "cljk control plane and node CLI",
       "languageRuntime": "cljk (Clojure dialect on the Kotoba toolchain, kbb)",
       "repoPath": "kotoba-lang/murakumo:src/murakumo/**/*.cljk",
@@ -2053,6 +2057,7 @@
     {
       "variantId": "v-kexe-decode-guest",
       "generationId": "g4-kotoba-native-engine",
+      "productId": "kusanagi",
       "name": "Kotoba decode guest (C kexe_loader + MoltenVK)",
       "languageRuntime": "Kotoba + GLSL via C loader",
       "repoPath": "kotoba-lang/murakumo:bench (2954a9d2) + kotoba-lang/amu:kexe_loader",
@@ -2069,6 +2074,7 @@
     {
       "variantId": "v-kotoba-metal-engine",
       "generationId": "g5-amu-selfhost-metal",
+      "productId": "kusanagi",
       "name": "Kotoba Metal engine (Amu selfhost)",
       "languageRuntime": "Kotoba compiled by Amu selfhost (bin/amu), hand-written MSL kernels",
       "repoPath": "kotoba-lang/murakumo:engine/ + bench/kernels/",
@@ -2085,6 +2091,7 @@
     {
       "variantId": "v-mjs-dan-router",
       "generationId": "g6-ts-fleet-router",
+      "productId": "yamata",
       "name": "dan-lan router-service.mjs / mac-mini-router.mjs",
       "languageRuntime": "Node.js .mjs (unversioned)",
       "repoPath": "dan-lan:~/Library/Application Support/MurakumoInference/router/*.mjs",
@@ -2101,6 +2108,7 @@
     {
       "variantId": "v-ts-fleet-router",
       "generationId": "g6-ts-fleet-router",
+      "productId": "yamata",
       "name": "TypeScript fleet router",
       "languageRuntime": "TypeScript .mts on Node",
       "repoPath": "kotoba-lang/murakumo:tools/fleet-router/",
@@ -2117,6 +2125,7 @@
     {
       "variantId": "v-orca-gateway",
       "generationId": "g6-ts-fleet-router",
+      "productId": "murakumo",
       "name": "Orca local gateway murakumo-qwen4-mcp",
       "languageRuntime": "TypeScript .mts on Node 24",
       "repoPath": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/",
@@ -2133,6 +2142,7 @@
     {
       "variantId": "v-cloud-api-worker",
       "generationId": "g1-clj-mesh",
+      "productId": "murakumo",
       "name": "cloud-murakumo-api Cloudflare Worker",
       "languageRuntime": "ClojureScript -> JS Worker, TS",
       "repoPath": "network-awai/cloud-murakumo-api:/",
@@ -2149,6 +2159,7 @@
     {
       "variantId": "v-cloud-monorepo",
       "generationId": "g3-cljk-kotoba-host",
+      "productId": "murakumo",
       "name": "cloud-murakumo monorepo (api, installer, site)",
       "languageRuntime": "JS/TS/Clojure/Python",
       "repoPath": "network-awai/cloud-murakumo:packages/",
@@ -2165,6 +2176,7 @@
     {
       "variantId": "v-app-osdk",
       "generationId": "g6-ts-fleet-router",
+      "productId": "murakumo",
       "name": "app-murakumo OSDK cluster-ops ontology",
       "languageRuntime": "TypeScript (@osdk/maker) + Kotoba OaC",
       "repoPath": "network-awai/app-murakumo:osdk/",
@@ -2248,10 +2260,21 @@
     },
     {
       "decisionKey": "kotoba-lang/murakumo:tools/fleet-router/README.md",
-      "title": "Fleet router code moves out of the engine repo to cloud-murakumo (positioning s-move-router); stays here until that move, deployed from main",
+      "title": "Fleet router code moves out of the engine repo to cloud-murakumo (positioning s-move-router); superseded by the split: it becomes yamata in network-awai/app-itonami-yamata (item 1183)",
       "decidedAt": "2026-12-16T06:30:00Z",
-      "status": "proposed",
+      "status": "superseded",
       "variantIds": [
+        "v-ts-fleet-router"
+      ]
+    },
+    {
+      "decisionKey": "kotoba-lang/murakumo:osdk/positioning-gap/data.mts (Product, d-new-repo)",
+      "title": "Murakumo splits into kusanagi (the engine, new repo kotoba-lang/kusanagi), murakumo (the network) and yamata (the router, network-awai/app-itonami-yamata); owner decision 2026-12-16, item 1185",
+      "decidedAt": "2026-12-16T06:30:00Z",
+      "status": "accepted",
+      "variantIds": [
+        "v-kotoba-metal-engine",
+        "v-cljk-control-plane",
         "v-ts-fleet-router"
       ]
     },
@@ -2502,7 +2525,7 @@
       "category": "gap",
       "subject": "Fleet router in the engine repo",
       "docsClaim": "Positioning: fleet layer outside the engine",
-      "observedValue": "tools/fleet-router/ is still in kotoba-lang/murakumo; target owner network-awai/cloud-murakumo (proposed, not moved)",
+      "observedValue": "tools/fleet-router/ is still in kotoba-lang/murakumo; target owner yamata, network-awai/app-itonami-yamata (item 1183, moving)",
       "status": "hypothesis",
       "evidenceKind": "repo-history",
       "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/README.md",

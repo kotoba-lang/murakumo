@@ -209,9 +209,10 @@ export function renderMarkdown(data: OntologyData): string {
     "### Implementation variants",
     "",
     table(
-      ["Variant", "Language / runtime", "repo:path", "First", "Last", "Status", "Serves live fleet"],
+      ["Variant", "Product", "Language / runtime", "repo:path", "First", "Last", "Status", "Serves live fleet"],
       data.variants.map((v) => [
         v.name,
+        v.productId,
         v.languageRuntime,
         v.repoPath,
         `${v.firstCommit} (${day(v.firstCommitAt)})`,

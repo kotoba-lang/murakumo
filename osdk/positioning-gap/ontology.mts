@@ -1,5 +1,5 @@
 /**
- * Palantir OSDK (@osdk/maker) declaration of the Murakumo positioning-gap
+ * Palantir OSDK (@osdk/maker) declaration of the kusanagi positioning-gap (and Murakumo split)
  * ontology. Compile with `pnpm run compile` (writes ontology.json); the
  * property lists come from schema.mts so the declaration and the data share
  * one source.

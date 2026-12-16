@@ -136,12 +136,13 @@ export const OBJECT_SPECS: ObjectSpec[] = [
     displayName: "Implementation Variant",
     pluralDisplayName: "Implementation Variants",
     description:
-      "One implementation of a Murakumo part in one language/runtime at one repo:path, with first/last commit, status, and whether it serves the live fleet (observed, not claimed).",
+      "One implementation of a Murakumo part in one language/runtime at one repo:path, the product it belongs to after the split (kusanagi engine, murakumo network, yamata router), with first/last commit, status, and whether it serves the live fleet (observed, not claimed).",
     primaryKey: "variantId",
     title: "name",
     properties: {
       variantId: s(),
       generationId: s(),
+      productId: s(),
       name: s(),
       languageRuntime: s(),
       repoPath: s(),
