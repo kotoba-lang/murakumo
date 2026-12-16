@@ -25,7 +25,7 @@ import type {
 } from "./types.mts";
 import { GAP_SCORE } from "./gap-score.mts";
 
-export const AS_OF = "2026-12-16T09:00:00Z";
+export const AS_OF = "2026-12-16T06:15:00Z";
 const T = AS_OF;
 
 const MK = "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a";
