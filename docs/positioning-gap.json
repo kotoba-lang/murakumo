@@ -1306,7 +1306,7 @@
     {
       "factId": "f-fleet-in-repo",
       "subject": "Fleet code in the engine repo",
-      "observedValue": "kotoba-lang/murakumo holds tools/fleet-router (TypeScript, serves live traffic), 228 src/ files of cljk control plane (fleet, cloud, enroll, economy, artifact, kekkai), hermes/ profiles, and macos-client/ (Swift + .mjs + Python mlx-engine.py).",
+      "observedValue": "kotoba-lang/murakumo holds tools/fleet-router (TypeScript router and, since #727, the dan-lan supervisor; serves live traffic), 228 src/ files of cljk control plane (fleet, cloud, enroll, economy, artifact, kekkai), hermes/ profiles, and macos-client/ (Swift + .mjs + Python mlx-engine.py).",
       "status": "observed",
       "evidenceKind": "repo-history",
       "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/tools/fleet-router/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/src/murakumo/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/hermes/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/macos-client/",
@@ -2095,12 +2095,22 @@
     },
     {
       "componentId": "c-orca-gateway",
-      "name": "Orca gateway murakumo-qwen4-mcp + dan-fleet-supervisor.mts",
-      "repoPath": "21mbp:~/.orca/tools/murakumo-qwen4-mcp ; dan-lan:~/Library/Application Support/MurakumoInference",
+      "name": "Orca gateway murakumo-qwen4-mcp",
+      "repoPath": "21mbp:~/.orca/tools/murakumo-qwen4-mcp",
       "languageRuntime": "TypeScript .mts on Node (unversioned)",
       "disposition": "move",
       "destination": "network-awai/cloud-murakumo (versioned)",
       "reason": "Live and unversioned; it belongs with the router.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-dan-supervisor",
+      "name": "dan-lan fleet supervisor and deployed-file manifest",
+      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/ (dan-fleet-supervisor.mts, deployed.mts; #727)",
+      "languageRuntime": "TypeScript .mts on Node",
+      "disposition": "move",
+      "destination": "network-awai/cloud-murakumo (with the router)",
+      "reason": "Versioned in #727; it starts the fleet router, so it moves with it.",
       "migrationStepId": "s-move-router"
     },
     {
