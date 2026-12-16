@@ -20,6 +20,7 @@ test("Happy path: full en-devnet closed loop for ARB-1, ARB-2, ARB-4 maintains n
   const srv = createServer((req, res) => {
     void (async () => {
       assert.equal(req.headers["x-murakumo-tier"], "agent-batch");
+      assert.match(String(req.headers["x-yamata-prefix-key"]), /^en-devnet-/);
       for await (const _chunk of req) {
         // drain
       }
@@ -29,7 +30,7 @@ test("Happy path: full en-devnet closed loop for ARB-1, ARB-2, ARB-4 maintains n
         "x-murakumo-hardware-class": "pc-7735hs-awai-os",
         "x-murakumo-tier": "agent-batch",
         "x-murakumo-kekkai-gate": "authorized",
-        "x-murakumo-prefix-affinity": "miss",
+        "x-yamata-prefix-affinity": "miss",
       });
       res.end(
         JSON.stringify({
