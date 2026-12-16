@@ -448,10 +448,10 @@ export const repoDecisions: RepoDecision[] = [
   },
   {
     decisionId: "d-legacy-sh",
-    subject: "The 41 bench/kernels .sh gate drivers that move with the engine",
+    subject: "The 31 .sh gate drivers under bench/kernels that move with the engine",
     chosen: "They move with history (the engine build still runs through them until E7), frozen: kusanagi CI fails on any .sh or .mjs outside the frozen list in scripts/ci/policy.mts, and the list may only shrink; each one is replaced by a .mts driver or retired with the hand kernels at s-kernels-amu.",
     alternatives: ["Drop them from the move (breaks the engine's only build and gate path)", "Port all 41 to .mts before the move (blocks the split on unrelated work)"],
-    evidence: ["git ls-files 'bench/kernels/*.sh' at 6da6f5ae: 41 files", "f-engine-src"],
+    evidence: ["import dry run of kotoba-lang/murakumo@704ed798 into kusanagi: 31 .sh/.mjs files, all under bench/kernels (kotoba-lang/kusanagi#1)", "f-engine-src"],
     reason: "Zero new .sh/.mjs is enforced from the first commit; the legacy set is visible, counted and only allowed to go down (r-ops-policy).",
     evidenceStatus: "observed",
     status: "accepted",
@@ -490,13 +490,13 @@ export const repoPlan: RepoPlanStep[] = [
   plan("rp-define", "Define the split in OaC: products, component -> product, decisions, this plan", MKP, "decide", [], "reversible", "git revert of the ontology PR", "none", "done", "kotoba-lang/murakumo:osdk/positioning-gap (this PR)"),
   plan("rp-linear", "Track the split in Kotoba Labs Linear", "Linear (Kotoba Labs)", "tracking", ["rp-define"], "reversible", "close or cancel the issue", "none", "done", "AWAI-4491 (https://linear.app/kotobalabs/issue/AWAI-4491)"),
   plan("rp-create-kusanagi", "Create kotoba-lang/kusanagi (public, Apache-2.0) with README, LICENSE and .awai/ci.json", KUS, "create-repo", ["rp-define"], "reversible", "archive or delete the repository while nothing depends on it", "none", "done", KUS_URL),
-  plan("rp-register-ci", "Register kotoba-lang/kusanagi in awai-repo-ci-watch.json", "network-awai/awai-os", "register-ci", ["rp-create-kusanagi"], "reversible", "remove the line and reinstall the watch agent (awai-repo-ci-watch.mts rollback)", "none", "in-progress", "network-awai/awai-os:android/desktop/pc-ab-device/osdk/awai-repo-ci-watch.json"),
-  plan("rp-move-engine", "Move engine/, bench/, engine docs and osdk/ to kusanagi with history (git filter-repo)", KUS, "move-with-history", ["rp-create-kusanagi"], "reversible-with-cost", "history stays in kotoba-lang/murakumo; revert the removal there and archive kusanagi", "the E4 PR of item 1182 (engine/ in kotoba-lang/murakumo) is merged and no open PR touches engine/ or bench/", "gated", "kotoba-lang/murakumo branch murakumo/e4-serve-v1 (unpushed, 2026-12-16)"),
+  plan("rp-register-ci", "Register kotoba-lang/kusanagi in awai-repo-ci-watch.json", "network-awai/awai-os", "register-ci", ["rp-create-kusanagi"], "reversible", "remove the line and reinstall the watch agent (awai-repo-ci-watch.mts rollback)", "none", "done", "network-awai/awai-os#1193; watch agent installed from 547d16e2 (verify filesMatch); awai-vm/policy success on kusanagi main and kusanagi#1"),
+  plan("rp-move-engine", "Move engine/, bench/, engine docs and osdk/ to kusanagi with history (git filter-repo)", KUS, "move-with-history", ["rp-create-kusanagi"], "reversible-with-cost", "history stays in kotoba-lang/murakumo; revert the removal there and archive kusanagi", "the E4 PR of item 1182 (engine/ in kotoba-lang/murakumo) is merged and no open PR touches engine/ or bench/", "gated", "kotoba-lang/kusanagi:scripts/import-from-murakumo.mts (kusanagi#1); dry run at 704ed798: 2,085 files, 120 commits (11 on engine/), policy and both osdk checks pass; E4 work on branch murakumo/e4-serve-v1 still unpushed"),
   plan("rp-pointers", "Remove the moved paths from kotoba-lang/murakumo and leave pointers (engine/README.md, bench/README.md, osdk/README.md)", MKP, "pointer", ["rp-move-engine"], "reversible", "git revert of the removal commit", "rp-move-engine merged in kusanagi", "gated", "kotoba-lang/murakumo"),
   plan("rp-readmes", "READMEs: kusanagi engine-first; murakumo network-first with a pointer to kusanagi and yamata", `${KUS}, ${MKP}`, "readme", ["rp-create-kusanagi"], "reversible", "git revert", "none", "in-progress", `${KUS_URL}#readme`),
   plan("rp-refs", "Retarget cross-repo engine references (cloud-murakumo, app-murakumo, awai-os) to kotoba-lang/kusanagi", "network-awai/cloud-murakumo, network-awai/app-murakumo", "retarget-refs", ["rp-move-engine"], "reversible", "git revert per repository", "rp-move-engine merged", "gated", "references to kotoba-lang/murakumo engine/ and bench/ paths"),
   plan("rp-router-yamata", "Move tools/fleet-router to network-awai/app-itonami-yamata (item 1183, not this task)", YAM, "move-with-history", ["rp-define"], "reversible-with-cost", "owned by item 1183", "item 1183", "done", "network-awai/app-itonami-yamata (kotoba-lang/murakumo#732)"),
-  plan("rp-verify-live", "Verify the dan-lan router and the :18236 Orca gateway still answer after each step", "dan-lan, 21mbp", "verify-live", ["rp-pointers"], "reversible", "read-only probe; nothing to undo", "after every merged step", "in-progress", "GET /v1/models on the router and on 127.0.0.1:18236"),
+  plan("rp-verify-live", "Verify the dan-lan router and the :18236 Orca gateway still answer after each step", "dan-lan, 21mbp", "verify-live", ["rp-pointers"], "reversible", "read-only probe; nothing to undo", "after every merged step", "in-progress", "2026-12-16 after murakumo#733: GET /v1/models and a chat completion through 127.0.0.1:18236 (dan-lan router origin) answered"),
 ];
 
 export const positioningData: PositioningData = {
