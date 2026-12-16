@@ -24,7 +24,7 @@ import type {
   RefactorEvent,
 } from "./types.mts";
 
-export const AS_OF = "2026-12-16T06:40:00Z";
+export const AS_OF = "2026-12-16T06:30:00Z";
 /** First observation (fleet probe). */
 const T = "2026-12-16T05:50:00Z";
 /** Ops-gap follow-up: #727, cloud-murakumo#375, app-murakumo#5, dan-lan redeploy. */
