@@ -107,6 +107,13 @@ recorded number under `bench/results/`, and the same-day comparison engines on t
 | E6 · headline model | the Qwen3.5/3.6 family Kapitsa leads with that fits 32 GB (dense 4B/9B; 35B-A3B 4-bit at about 22 GB if memory allows): gated delta-net and MoE kernels | per model, E1's gate with a recorded oracle continuation | decode above every other engine measured on the M1 Max the same day for that model, as a published benchmark |
 | E7 · kernels from Amu | replace each hand-written MSL kernel with one Amu emits from KIR v2 (ADR 0375 route B, rest of S7) | same output as the hand kernel; speed not worse | no hand-written MSL left on the path |
 
+E4 status (2026-12-16, Qwen3.5-4B Q4_K_M): the engine binary serves `/v1/chat/completions` (streaming and not),
+`/v1/completions` and `/v1/models` on loopback, with the BPE tokenizer and the Qwen3.5 chat template in Kotoba
+([engine-serve.md](engine-serve.md)). The gate holds: on seven prompts the API's tokens equal E2's plain greedy decode
+of the same prompt ids, streamed and not, and the prompt ids equal llama.cpp's for the same GGUF; first-token latency
+is recorded ([record](../bench/results/2026-12-16-e4-serve/README.md)). Not done: the Mac `node join` without an
+external model server (fleet side, JUN-740), `/v1/embeddings`, sampling, a context above 512 tokens.
+
 E5 status (2026-11-17, Qwen3.5-4B): drafts from the MTP head and from the DFlash block drafter both run, and both
 give output equal to plain greedy decoding (gated: exact tokens, accept/replay/context mutants). With DFlash and
 blocks of 8, text inside a think block decodes at 11.4–14.2 ms/token against 18.4–20.0 for plain decoding in paired

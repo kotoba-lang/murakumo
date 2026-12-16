@@ -1,14 +1,14 @@
 {
   "schema": "murakumo.positioning-gap.v1",
   "gap": {
-    "overallFitPct": 25,
-    "observedOnlyFitPct": 25.6,
+    "overallFitPct": 28.1,
+    "observedOnlyFitPct": 28.9,
     "criticalMet": 2,
     "criticalTotal": 7,
     "statusCounts": {
       "met": 4,
-      "partial": 5,
-      "missing": 13,
+      "partial": 6,
+      "missing": 12,
       "conflicting": 5
     },
     "areas": [
@@ -28,11 +28,11 @@
         "area": "api",
         "requirements": 2,
         "weight": 4,
-        "coveragePct": 0,
+        "coveragePct": 37.5,
         "counts": {
           "met": 0,
-          "partial": 0,
-          "missing": 2,
+          "partial": 1,
+          "missing": 1,
           "conflicting": 0
         }
       },
@@ -132,11 +132,10 @@
         "critical": true,
         "evidenceStatus": "observed",
         "blockingStepIds": [
-          "s-serve-v1",
           "s-cli",
           "s-readme"
         ],
-        "earliestMetDay": 22
+        "earliestMetDay": 12
       },
       {
         "requirementId": "r-role-fleet-layer",
@@ -157,15 +156,15 @@
         "requirementId": "r-api-openai",
         "area": "api",
         "title": "OpenAI-compatible /v1 from the engine",
-        "status": "missing",
-        "gapScore": 1,
+        "status": "partial",
+        "gapScore": 0.5,
         "weight": 3,
         "critical": true,
         "evidenceStatus": "observed",
         "blockingStepIds": [
-          "s-serve-v1"
+          "s-embeddings"
         ],
-        "earliestMetDay": 10
+        "earliestMetDay": 3
       },
       {
         "requirementId": "r-api-native",
@@ -179,7 +178,7 @@
         "blockingStepIds": [
           "s-native-api"
         ],
-        "earliestMetDay": 14
+        "earliestMetDay": 4
       },
       {
         "requirementId": "r-mm-cli",
@@ -193,7 +192,7 @@
         "blockingStepIds": [
           "s-cli"
         ],
-        "earliestMetDay": 15
+        "earliestMetDay": 5
       },
       {
         "requirementId": "r-mm-config",
@@ -207,7 +206,7 @@
         "blockingStepIds": [
           "s-model-store"
         ],
-        "earliestMetDay": 21
+        "earliestMetDay": 11
       },
       {
         "requirementId": "r-mm-library",
@@ -221,7 +220,7 @@
         "blockingStepIds": [
           "s-model-store"
         ],
-        "earliestMetDay": 21
+        "earliestMetDay": 11
       },
       {
         "requirementId": "r-mm-gguf",
@@ -247,7 +246,7 @@
         "blockingStepIds": [
           "s-families"
         ],
-        "earliestMetDay": 35
+        "earliestMetDay": 33
       },
       {
         "requirementId": "r-mm-offload",
@@ -276,7 +275,7 @@
         "blockingStepIds": [
           "s-kernels-amu"
         ],
-        "earliestMetDay": 20
+        "earliestMetDay": 18
       },
       {
         "requirementId": "r-lang-no-ext-runtime",
@@ -288,11 +287,10 @@
         "critical": true,
         "evidenceStatus": "observed",
         "blockingStepIds": [
-          "s-serve-v1",
           "s-move-router",
           "s-retire-external"
         ],
-        "earliestMetDay": 10
+        "earliestMetDay": 3
       },
       {
         "requirementId": "r-tc-amu-selfhost",
@@ -319,7 +317,7 @@
           "amu-msl-kir2",
           "s-kernels-amu"
         ],
-        "earliestMetDay": 20
+        "earliestMetDay": 18
       },
       {
         "requirementId": "r-hw-metal",
@@ -375,7 +373,7 @@
         "blockingStepIds": [
           "s-cpu"
         ],
-        "earliestMetDay": 22
+        "earliestMetDay": 12
       },
       {
         "requirementId": "r-hw-android",
@@ -390,7 +388,7 @@
           "amu-android",
           "s-android"
         ],
-        "earliestMetDay": 28
+        "earliestMetDay": 18
       },
       {
         "requirementId": "r-wasm-browser",
@@ -405,7 +403,7 @@
           "amu-wgsl",
           "s-wasm-browser"
         ],
-        "earliestMetDay": 32
+        "earliestMetDay": 28
       },
       {
         "requirementId": "r-wasm-wasi",
@@ -419,7 +417,7 @@
         "blockingStepIds": [
           "s-wasm-wasi"
         ],
-        "earliestMetDay": 27
+        "earliestMetDay": 17
       },
       {
         "requirementId": "r-wasm-webview",
@@ -433,7 +431,7 @@
         "blockingStepIds": [
           "s-webview"
         ],
-        "earliestMetDay": 35
+        "earliestMetDay": 31
       },
       {
         "requirementId": "r-ops-install",
@@ -449,7 +447,7 @@
           "s-readme",
           "s-release"
         ],
-        "earliestMetDay": 35
+        "earliestMetDay": 33
       },
       {
         "requirementId": "r-ops-bench",
@@ -490,7 +488,7 @@
         "blockingStepIds": [
           "s-release"
         ],
-        "earliestMetDay": 35
+        "earliestMetDay": 33
       },
       {
         "requirementId": "r-pkg-engine-artifact",
@@ -505,7 +503,7 @@
           "s-split-kusanagi",
           "s-release"
         ],
-        "earliestMetDay": 35
+        "earliestMetDay": 33
       }
     ],
     "criticalPath": {
@@ -518,6 +516,7 @@
         "amu-android",
         "amu-cuda",
         "s-serve-v1",
+        "s-embeddings",
         "s-native-api",
         "s-cli",
         "s-model-store",
@@ -543,13 +542,13 @@
         "s-cuda"
       ],
       "lengthDays": 55,
-      "remainingEffortDays": 194,
+      "remainingEffortDays": 187,
       "schedule": [
         {
           "stepId": "s-record",
           "earliestStart": 0,
           "earliestFinish": 0,
-          "slack": 19,
+          "slack": 29,
           "critical": false,
           "drivenBy": null
         },
@@ -604,32 +603,40 @@
         {
           "stepId": "s-serve-v1",
           "earliestStart": 0,
-          "earliestFinish": 10,
-          "slack": 19,
+          "earliestFinish": 0,
+          "slack": 29,
+          "critical": false,
+          "drivenBy": null
+        },
+        {
+          "stepId": "s-embeddings",
+          "earliestStart": 0,
+          "earliestFinish": 3,
+          "slack": 52,
           "critical": false,
           "drivenBy": null
         },
         {
           "stepId": "s-native-api",
-          "earliestStart": 10,
-          "earliestFinish": 14,
-          "slack": 41,
+          "earliestStart": 0,
+          "earliestFinish": 4,
+          "slack": 51,
           "critical": false,
-          "drivenBy": "s-serve-v1"
+          "drivenBy": null
         },
         {
           "stepId": "s-cli",
-          "earliestStart": 10,
-          "earliestFinish": 15,
-          "slack": 30,
+          "earliestStart": 0,
+          "earliestFinish": 5,
+          "slack": 40,
           "critical": false,
-          "drivenBy": "s-serve-v1"
+          "drivenBy": null
         },
         {
           "stepId": "s-model-store",
-          "earliestStart": 15,
-          "earliestFinish": 21,
-          "slack": 30,
+          "earliestStart": 5,
+          "earliestFinish": 11,
+          "slack": 40,
           "critical": false,
           "drivenBy": "s-cli"
         },
@@ -659,25 +666,25 @@
         },
         {
           "stepId": "s-kernels-amu",
-          "earliestStart": 10,
-          "earliestFinish": 20,
-          "slack": 19,
+          "earliestStart": 8,
+          "earliestFinish": 18,
+          "slack": 21,
           "critical": false,
-          "drivenBy": "s-serve-v1"
+          "drivenBy": "amu-msl-kir2"
         },
         {
           "stepId": "s-cpu",
-          "earliestStart": 10,
-          "earliestFinish": 22,
-          "slack": 20,
+          "earliestStart": 0,
+          "earliestFinish": 12,
+          "slack": 30,
           "critical": false,
-          "drivenBy": "s-serve-v1"
+          "drivenBy": null
         },
         {
           "stepId": "s-families",
-          "earliestStart": 20,
-          "earliestFinish": 35,
-          "slack": 20,
+          "earliestStart": 18,
+          "earliestFinish": 33,
+          "slack": 22,
           "critical": false,
           "drivenBy": "s-kernels-amu"
         },
@@ -699,9 +706,9 @@
         },
         {
           "stepId": "s-android",
-          "earliestStart": 22,
-          "earliestFinish": 28,
-          "slack": 24,
+          "earliestStart": 12,
+          "earliestFinish": 18,
+          "slack": 34,
           "critical": false,
           "drivenBy": "s-cpu"
         },
@@ -715,53 +722,52 @@
         },
         {
           "stepId": "s-wasm-wasi",
-          "earliestStart": 22,
-          "earliestFinish": 27,
-          "slack": 28,
+          "earliestStart": 12,
+          "earliestFinish": 17,
+          "slack": 38,
           "critical": false,
           "drivenBy": "s-cpu"
         },
         {
           "stepId": "s-wasm-browser",
-          "earliestStart": 22,
-          "earliestFinish": 32,
-          "slack": 20,
+          "earliestStart": 18,
+          "earliestFinish": 28,
+          "slack": 24,
           "critical": false,
-          "drivenBy": "s-cpu"
+          "drivenBy": "s-kernels-amu"
         },
         {
           "stepId": "s-webview",
-          "earliestStart": 32,
-          "earliestFinish": 35,
-          "slack": 20,
+          "earliestStart": 28,
+          "earliestFinish": 31,
+          "slack": 24,
           "critical": false,
           "drivenBy": "s-wasm-browser"
         },
         {
           "stepId": "s-readme",
-          "earliestStart": 21,
-          "earliestFinish": 22,
-          "slack": 30,
+          "earliestStart": 11,
+          "earliestFinish": 12,
+          "slack": 40,
           "critical": false,
           "drivenBy": "s-model-store"
         },
         {
           "stepId": "s-release",
-          "earliestStart": 32,
-          "earliestFinish": 35,
-          "slack": 20,
+          "earliestStart": 30,
+          "earliestFinish": 33,
+          "slack": 22,
           "critical": false,
-          "drivenBy": "s-wasm-browser"
+          "drivenBy": "s-vulkan"
         }
       ]
     },
     "releasePath": [
-      "s-serve-v1",
-      "s-cpu",
-      "s-wasm-browser",
+      "amu-vulkan-exec",
+      "s-vulkan",
       "s-release"
     ],
-    "releaseDay": 35
+    "releaseDay": 33
   },
   "split": {
     "componentsByProduct": {
@@ -1242,18 +1248,27 @@
       "observedAt": "2026-12-16T06:40:00Z"
     },
     {
-      "factId": "f-engine-e4-open",
+      "factId": "f-engine-serve-v1",
       "subject": "Engine /v1",
-      "observedValue": "The Kotoba engine is not served through /v1; plan step E4 (tokenizer, chat template, streaming /v1 from the engine binary) is open.",
+      "observedValue": "The Amu-built engine binary (kusanagi-serve) serves /v1/chat/completions (SSE streaming), /v1/completions, /v1/models and /health on 127.0.0.1 with its own Kotoba tokenizer and Qwen3.5 chat template; on 7 prompts streamed and not streamed its tokens equal the engine's greedy oracle and its prompt ids equal llama.cpp's. Greedy only, context 512, one request at a time, no /v1/embeddings.",
       "status": "observed",
-      "evidenceKind": "repo-history",
-      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-plan.md (E4)",
+      "evidenceKind": "live-probe",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-serve.md ; bench/results/2026-12-16-e4-serve/README.md",
+      "observedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "factId": "f-engine-serve-process",
+      "subject": "Engine serving process",
+      "observedValue": "The serving process is the Amu-built Mach-O alone: no child processes, and otool -L lists only /usr/lib/libSystem.B.dylib; sockets and Metal are reached through dlsym (amu ADR 0405).",
+      "status": "observed",
+      "evidenceKind": "live-probe",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/bench/results/2026-12-16-e4-serve/raw/results.json (processTree)",
       "observedAt": "2026-12-16T06:40:00Z"
     },
     {
       "factId": "f-engine-src",
       "subject": "Engine sources",
-      "observedValue": "engine/src/murakumo/engine/ is 11 .kotoba files (base, metal, profile, kernels/{attn,head,norm,quant,dflash,deltanet}, model/qwen35); kernels on the path are hand-written MSL until E7.",
+      "observedValue": "engine/src/murakumo/engine/ is 17 .kotoba files (base, metal, profile, ucd, kernels/{attn,head,norm,quant,dflash,deltanet}, model/qwen35, srv/{buf,json,tok,chat,serve}); kernels on the path are hand-written MSL until E7.",
       "status": "observed",
       "evidenceKind": "repo-history",
       "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/engine/src/murakumo/engine/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-plan.md (E7)",
@@ -1522,14 +1537,13 @@
       "factIds": [
         "f-readme-lead",
         "f-live-path",
-        "f-engine-e4-open"
+        "f-engine-serve-v1"
       ],
       "blockingStepIds": [
-        "s-serve-v1",
         "s-cli",
         "s-readme"
       ],
-      "note": "The README calls Murakumo an engine, but its Quick start enrolls a node in front of another model server, and live traffic is served by Splash."
+      "note": "The engine binary now serves /v1 itself, but the README's Quick start still enrolls a node in front of another model server, and live traffic is served by Splash."
     },
     {
       "assessmentId": "gap:r-role-fleet-layer",
@@ -1552,17 +1566,17 @@
     {
       "assessmentId": "gap:r-api-openai",
       "requirementId": "r-api-openai",
-      "status": "missing",
-      "gapScore": 1,
+      "status": "partial",
+      "gapScore": 0.5,
       "evidenceStatus": "observed",
       "factIds": [
-        "f-engine-e4-open",
-        "f-live-path"
+        "f-engine-serve-v1",
+        "f-engine-serve-process"
       ],
       "blockingStepIds": [
-        "s-serve-v1"
+        "s-embeddings"
       ],
-      "note": "/v1 exists only on the fleet router, which forwards to Splash or llama-server."
+      "note": "The acceptance holds: a streamed /v1/chat/completions from the engine binary equals the greedy oracle. /v1/embeddings is missing; sampling fields are accepted and not applied; context is 512."
     },
     {
       "assessmentId": "gap:r-api-native",
@@ -1686,14 +1700,14 @@
       "factIds": [
         "f-live-path",
         "f-splash-dependency",
-        "f-fleet-in-repo"
+        "f-fleet-in-repo",
+        "f-engine-serve-process"
       ],
       "blockingStepIds": [
-        "s-serve-v1",
         "s-move-router",
         "s-retire-external"
       ],
-      "note": "The engine itself has none, but Murakumo as shipped serves through Node + Splash, and the repo carries Hermes profiles and a Python MLX engine."
+      "note": "The engine itself has none, and serves /v1 as one Amu-built process, but Murakumo as shipped serves through Node + Splash, and the repo carries Hermes profiles and a Python MLX engine."
     },
     {
       "assessmentId": "gap:r-tc-amu-selfhost",
@@ -1934,7 +1948,7 @@
       "amuSupport": "partial",
       "amuEvidenceRef": "f-amu-metal (ADR 0405 first slice)",
       "engineSupport": "experimental",
-      "engineEvidenceRef": "f-engine-gguf (token-exact, not served)",
+      "engineEvidenceRef": "f-engine-serve-v1 (token-exact, served on loopback /v1)",
       "ownedDeviceVerification": "verified",
       "ownedDevice": "MacBook Pro M1 Max 32 GB (bench records 2026-11-15..17)",
       "ollamaSupport": "yes",
@@ -2493,13 +2507,27 @@
       ],
       "effortDays": 10,
       "effortStatus": "hypothesis",
-      "status": "not-started",
+      "status": "done",
       "requiresOwner": false,
       "acceptance": "r-api-openai acceptance on Metal."
     },
     {
-      "stepId": "s-native-api",
+      "stepId": "s-embeddings",
       "ordinal": 9,
+      "title": "/v1/embeddings on the engine server",
+      "repo": "kotoba-lang/kusanagi",
+      "dependsOn": [
+        "s-serve-v1"
+      ],
+      "effortDays": 3,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-api-openai fully met: /v1/embeddings answers from the engine binary and equals llama.cpp's embedding for the same GGUF within a recorded tolerance."
+    },
+    {
+      "stepId": "s-native-api",
+      "ordinal": 10,
       "title": "Ollama-style /api/* on the engine server",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2513,7 +2541,7 @@
     },
     {
       "stepId": "s-cli",
-      "ordinal": 10,
+      "ordinal": 11,
       "title": "Engine CLI in Kotoba: serve, run, pull, list, ps, rm, show, stop",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2527,7 +2555,7 @@
     },
     {
       "stepId": "s-model-store",
-      "ordinal": 11,
+      "ordinal": 12,
       "title": "Model store, digest-pinned library manifest and Kotoba model file",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2541,7 +2569,7 @@
     },
     {
       "stepId": "s-move-router",
-      "ordinal": 12,
+      "ordinal": 13,
       "title": "Move the TS fleet router, Orca gateway and supervisor out of the engine repo (to the Itonami app yamata)",
       "repo": "network-awai/app-itonami-yamata",
       "dependsOn": [
@@ -2555,7 +2583,7 @@
     },
     {
       "stepId": "s-move-control-plane",
-      "ordinal": 13,
+      "ordinal": 14,
       "title": "Decide the control plane's home: it stays in kotoba-lang/murakumo as murakumo's node CLI and network library (decision d-control-plane-home)",
       "repo": "kotoba-lang/murakumo",
       "dependsOn": [
@@ -2569,7 +2597,7 @@
     },
     {
       "stepId": "s-retire-external",
-      "ordinal": 14,
+      "ordinal": 15,
       "title": "Retire macos-client (Python/MLX, .mjs), Hermes profiles and remaining .sh/.mjs",
       "repo": "kotoba-lang/murakumo",
       "dependsOn": [
@@ -2583,7 +2611,7 @@
     },
     {
       "stepId": "s-kernels-amu",
-      "ordinal": 15,
+      "ordinal": 16,
       "title": "E7: the engine loads Amu-emitted kernels only",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2598,7 +2626,7 @@
     },
     {
       "stepId": "s-cpu",
-      "ordinal": 16,
+      "ordinal": 17,
       "title": "CPU backend (aarch64, x86_64) in Kotoba",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2612,7 +2640,7 @@
     },
     {
       "stepId": "s-families",
-      "ordinal": 17,
+      "ordinal": 18,
       "title": "More families: Llama, Gemma, Mistral and one MoE",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2626,7 +2654,7 @@
     },
     {
       "stepId": "s-vulkan",
-      "ordinal": 18,
+      "ordinal": 19,
       "title": "Vulkan backend on 7735HS / gad",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2641,7 +2669,7 @@
     },
     {
       "stepId": "s-offload",
-      "ordinal": 19,
+      "ordinal": 20,
       "title": "Automatic GPU/CPU offload with a ps split report",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2656,7 +2684,7 @@
     },
     {
       "stepId": "s-android",
-      "ordinal": 20,
+      "ordinal": 21,
       "title": "Engine on Awai OS (CPU first)",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2671,7 +2699,7 @@
     },
     {
       "stepId": "s-cuda",
-      "ordinal": 21,
+      "ordinal": 22,
       "title": "CUDA backend",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2686,7 +2714,7 @@
     },
     {
       "stepId": "s-wasm-wasi",
-      "ordinal": 22,
+      "ordinal": 23,
       "title": "WASI component build (CPU)",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2700,7 +2728,7 @@
     },
     {
       "stepId": "s-wasm-browser",
-      "ordinal": 23,
+      "ordinal": 24,
       "title": "Browser build: wasm32 + WebGPU",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2716,7 +2744,7 @@
     },
     {
       "stepId": "s-webview",
-      "ordinal": 24,
+      "ordinal": 25,
       "title": "Verify the browser build in Awai OS WebView 157",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2731,7 +2759,7 @@
     },
     {
       "stepId": "s-readme",
-      "ordinal": 25,
+      "ordinal": 26,
       "title": "Rewrite the kusanagi README engine-first (Quick start: install, kusanagi run)",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [
@@ -2747,7 +2775,7 @@
     },
     {
       "stepId": "s-release",
-      "ordinal": 26,
+      "ordinal": 27,
       "title": "Signed releases per target with a reproducible-digest CI job",
       "repo": "kotoba-lang/kusanagi",
       "dependsOn": [

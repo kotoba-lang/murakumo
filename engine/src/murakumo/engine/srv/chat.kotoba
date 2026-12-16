@@ -1,0 +1,158 @@
+(ns murakumo.engine.srv.chat
+  (:require [murakumo.engine.base :as b]
+            [murakumo.engine.srv.buf :as u]
+            [murakumo.engine.srv.json :as j]
+            [murakumo.engine.srv.tok :as t]))
+
+;; The Qwen3.5 chat template (chat_template.jinja of Qwen/Qwen3.5-4B, the template the GGUF carries), written out for
+;; the parts an OpenAI chat request uses: a leading system message, user, assistant and tool messages, the
+;; reasoning of assistant turns after the last user query, and the generation prompt with enable_thinking
+;; (chat_template_kwargs; default true, as in the template). Contents are trimmed as the template's |trim does.
+;; Requests with tools, tool calls in messages, or image / video parts are refused (not rendered differently).
+;; The rendered text goes into the prompt buffer (u/k-txt); special tokens in it are matched by the tokenizer.
+
+;; Python's str.isspace for a codepoint (what |trim strips)
+(defn- pyspace? [c :i64] :i64
+  (if (or (and (>= c 9) (<= c 13)) (and (>= c 28) (<= c 32)) (= c 133) (= c 160) (= c 5760) (and (>= c 8192) (<= c 8202))
+          (= c 8232) (= c 8233) (= c 8239) (= c 8287) (= c 12288))
+    1 0))
+
+;; [start, end) of the n bytes at p without leading and trailing white space: start x 2^32 + end
+(defn- trim [f [:fn [[:i64 :i64 :i64] :i64]] p :i64 n :i64] :i64
+  (loop [o 0 s -1 e 0]
+    (if (>= o n) (if (< s 0) 0 (+ (* s 4294967296) e))
+      (let [x (t/utf8-at f p o n) len (quot x 1114112) cp (rem x 1114112) l (if (= cp 1114111) 1 len)]
+        (if (= (pyspace? cp) 1) (recur (+ o l) s e)
+          (recur (+ o l) (if (< s 0) o s) (+ o l)))))))
+(defn- tstart [v :i64] :i64 (u64-shift-right v 32))
+(defn- tend [v :i64] :i64 (bit-and v 4294967295))
+
+;; append to the prompt buffer
+(defn- put! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 n :i64] :i64 (u/put-mem! f S (u/k-txt) (u/k-txtn) (u/g S (u/k-txtc)) p n))
+(defn- put-lit! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 k :i64] :i64 (put! f S (u/lit-ptr S k) (u/lit-len S k)))
+
+;; the first index >= from of literal k in the n bytes at p, or -1; last: the last index
+(defn- find-lit [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 n :i64 k :i64 from :i64] :i64
+  (let [l (u/lit-len S k)]
+    (loop [i from] (if (> (+ i l) n) -1 (if (= (u/meq f S (+ p i) (u/lit-ptr S k) l) 1) i (recur (+ i 1)))))))
+(defn- find-last-lit [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 n :i64 k :i64] :i64
+  (let [l (u/lit-len S k)]
+    (loop [i (- n l)] (if (< i 0) -1 (if (= (u/meq f S (+ p i) (u/lit-ptr S k) l) 1) i (recur (- i 1)))))))
+
+;; the text of a message content node into dst (cap bytes): string, or an array of {type: text, text} parts joined;
+;; the length, or minus a literal id (the error)
+(defn- content! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 J :vector-i64 c :i64 dst :i64 cap :i64] :i64
+  (cond
+    (< c 0) 0
+    (= (j/nt J c) 7) 0
+    (= (j/nt J c) 3) (let [n (j/jstr! f p J c dst cap)] (if (< n 0) (- 0 102) n))
+    (= (j/nt J c) 2)
+    (loop [e (j/nfirst J c) o 0]
+      (if (< e 0) o
+        (let [ty (j/jget f S p J e 30) tx (j/jget f S p J e 31)]
+          (cond
+            (or (< ty 0) (not (= (j/nt J ty) 3))) (- 0 95)
+            (= (u/is-lit f S (+ p (j/nstart J ty)) (- (j/nend J ty) (j/nstart J ty)) 31) 1)
+            (if (or (< tx 0) (not (= (j/nt J tx) 3))) (- 0 95)
+              (let [n (j/jstr! f p J tx (+ dst o) (- cap o))] (if (< n 0) (- 0 102) (recur (j/nnext J e) (+ o n)))))
+            :else (- 0 107)))))
+    :else (- 0 95)))
+
+;; the role code of message node m: 1 system 2 user 3 assistant 4 tool, 0 other
+(defn- role [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 J :vector-i64 m :i64] :i64
+  (let [r (j/jget f S p J m 21)]
+    (if (or (< r 0) (not (= (j/nt J r) 3))) 0
+      (let [q (+ p (j/nstart J r)) n (- (j/nend J r) (j/nstart J r))]
+        (cond (= (u/is-lit f S q n 37) 1) 1 (= (u/is-lit f S q n 38) 1) 2 (= (u/is-lit f S q n 39) 1) 3 (= (u/is-lit f S q n 40) 1) 4 :else 0)))))
+
+;; 1 when the trimmed text [s, e) at p is a tool response (starts with <tool_response>, ends with </tool_response>)
+(defn- tool-resp? [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 s :i64 e :i64] :i64
+  (let [a (u/lit-len S 48) z (u/lit-len S 49)]
+    (if (and (>= (- e s) a) (>= (- e s) z) (= (u/meq f S (+ p s) (u/lit-ptr S 48) a) 1) (= (u/meq f S (+ p (- e z)) (u/lit-ptr S 49) z) 1)) 1 0)))
+
+;; one message's trimmed content into the scratch buffer: start x 2^32 + end there, or minus an error literal
+(defn- msg-text [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 J :vector-i64 m :i64] :i64
+  (let [tmp (u/g S (u/k-tmp)) n (content! f S p J (j/jget f S p J m 22) tmp (quot (u/g S (u/k-tmpc)) 2))]
+    (if (< n 0) n (trim f tmp n))))
+
+;; render the request (root object node o, thinking 1/0) into the prompt buffer: 0, or an error literal id
+(defn render! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 J :vector-i64 o :i64 think :i64] :i64
+  (let [ms (j/jget f S p J o 20)
+        tl (j/jget f S p J o 32)
+        MR (u/vh S (u/k-mroles)) MN (u/vh S (u/k-mnodes))
+        z (u/s! S (u/k-txtn) 0)]
+    (cond
+      (or (< ms 0) (not (= (j/nt J ms) 2)) (< (j/nfirst J ms) 0)) 93
+      (and (>= tl 0) (= (j/nt J tl) 2) (>= (j/nfirst J tl) 0)) 98
+      :else
+      (let [cnt (loop [e (j/nfirst J ms) i 0]
+                  (cond (< e 0) i
+                        (>= i (vector-count MR)) -1
+                        :else (let [w0 (vector-assoc! MR i (if (= (j/nt J e) 1) (role f S p J e) 0)) w1 (vector-assoc! MN i e)] (recur (j/nnext J e) (+ i 1)))))
+            bad (if (< cnt 0) 102 (loop [i 0] (if (= i cnt) 0 (if (= (vector-at MR i) 0) 94 (recur (+ i 1))))))]
+        (if (> bad 0) bad
+          (let [lq (loop [i (- cnt 1)]
+                     (cond (< i 0) -1
+                           (= (vector-at MR i) 2)
+                           (let [v (msg-text f S p J (vector-at MN i))]
+                             (cond (< v 0) -2
+                                   (= (tool-resp? f S (u/g S (u/k-tmp)) (tstart v) (tend v)) 1) (recur (- i 1))
+                                   :else i))
+                           :else (recur (- i 1))))]
+            (cond
+              (= lq -2) 95
+              (< lq 0) 96
+              :else (msgs! f S p J cnt lq think))))))))
+
+(defn- msgs! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 J :vector-i64 cnt :i64 lq :i64 think :i64] :i64
+  (let [MR (u/vh S (u/k-mroles)) MN (u/vh S (u/k-mnodes)) tmp (u/g S (u/k-tmp))
+        r (loop [i 0]
+            (if (= i cnt) 0
+              (let [ro (vector-at MR i) m (vector-at MN i) v (msg-text f S p J m)]
+                (if (< v 0) (- 0 v)
+                  (let [s (tstart v) e (tend v)
+                        res (cond
+                              (= ro 1) (if (> i 0) 97
+                                         (let [a (put-lit! f S 41) a1 (put-lit! f S 37) a2 (put-lit! f S 43) a3 (put! f S (+ tmp s) (- e s))] (put-lit! f S 42)))
+                              (= ro 2) (let [a (put-lit! f S 41) a1 (put-lit! f S 38) a2 (put-lit! f S 43) a3 (put! f S (+ tmp s) (- e s))] (put-lit! f S 42))
+                              (= ro 3) (assistant! f S p J m i lq s e)
+                              :else (let [a (if (or (= i 0) (not (= (vector-at MR (- i 1)) 4))) (put-lit! f S 52) 0)
+                                          a1 (put-lit! f S 50) a2 (put! f S (+ tmp s) (- e s)) a3 (put-lit! f S 51)]
+                                      (if (or (= i (- cnt 1)) (not (= (vector-at MR (+ i 1)) 4))) (put-lit! f S 42) 0)))]
+                    (if (> res 0) res (recur (+ i 1))))))))]
+    (if (> r 0) r
+      (let [a (put-lit! f S 47)
+            g (put-lit! f S (if (= think 0) 46 44))]
+        (if (>= (u/g S (u/k-txtn)) (u/g S (u/k-txtc))) 101 0)))))
+
+;; an assistant message (its trimmed content at tmp [s, e)): the reasoning from reasoning_content or from a
+;; <think> .. </think> block in the content; rendered with its reasoning only after the last user query
+(defn- assistant! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 p :i64 J :vector-i64 m :i64 i :i64 lq :i64 s :i64 e :i64] :i64
+  (let [tc (j/jget f S p J m 36)]
+    (if (and (>= tc 0) (= (j/nt J tc) 2) (>= (j/nfirst J tc) 0)) 108
+      (let [tmp (u/g S (u/k-tmp)) half (quot (u/g S (u/k-tmpc)) 2) rb (+ tmp half)
+            rc (j/jget f S p J m 35)
+            c (+ tmp s) n (- e s)
+            ct (find-lit f S c n 53 0)
+            ;; reasoning bytes at rb: from reasoning_content, else before the first </think> after the last <think>
+            rn (cond
+                 (and (>= rc 0) (= (j/nt J rc) 3)) (j/jstr! f p J rc rb half)
+                 (>= ct 0) (let [r1 (loop [k ct] (if (and (> k 0) (= (u/by f (+ c (- k 1))) 10)) (recur (- k 1)) k))
+                                 o (find-last-lit f S c r1 54)
+                                 r0 (if (< o 0) 0 (+ o (u/lit-len S 54)))
+                                 r0b (loop [k r0] (if (and (< k r1) (= (u/by f (+ c k)) 10)) (recur (+ k 1)) k))
+                                 w (u/mcpy f S rb (+ c r0b) (- r1 r0b))]
+                             (- r1 r0b))
+                 :else 0)
+            ;; content after the last </think>, leading newlines dropped
+            cs (if (< ct 0) 0
+                 (let [l (find-last-lit f S c n 53) a (+ l (u/lit-len S 53))]
+                   (loop [k a] (if (and (< k n) (= (u/by f (+ c k)) 10)) (recur (+ k 1)) k))))
+            rt (if (< rn 0) 0 (trim f rb rn))
+            a0 (put-lit! f S 41) a1 (put-lit! f S 39)]
+        (if (< rn 0) 102
+          (let [body (if (> i lq)
+                       (let [x0 (put-lit! f S 43) x1 (put-lit! f S 44) x2 (put! f S (+ rb (tstart rt)) (- (tend rt) (tstart rt)))
+                             x3 (put-lit! f S 45)] (put! f S (+ c cs) (- n cs)))
+                       (let [x0 (put-lit! f S 43)] (put! f S (+ c cs) (- n cs))))]
+            (let [z (put-lit! f S 42)] 0)))))))
