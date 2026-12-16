@@ -112,13 +112,29 @@ async function post(url: string, body: unknown) {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   return { status: r.status, json: await r.json() };
 }
-// the ids our server logged for its latest request
-function lastReq() {
-  const lines = readFileSync(srvLog, "utf8").trim().split("\n");
-  const k = lines.map((l, i) => (l.startsWith("serve-req ") ? i : -1)).filter((i) => i >= 0).pop()!;
+// the ids our server logged for the first request numbered above after. The server writes this record after the
+// reply, so wait until it is complete: the greedy line ends in a newline and holds as many ids as the logged
+// completion-tokens.
+async function reqLog(after: number) {
   const ids = (s: string, tag: string) => s.trim().slice(tag.length).trim().split(/\s+/).filter(Boolean).map(Number);
-  return { line: lines[k], prompt: ids(lines[k + 1], "prompt-ids"), greedy: ids(lines[k + 2], "greedy") };
+  for (let t = 0; t < 200; t++) {
+    const lines = readFileSync(srvLog, "utf8").split("\n");
+    const k = lines.findIndex((l) => { const m = /^serve-req (\d+) /.exec(l); return m !== null && Number(m[1]) > after; });
+    if (k >= 0 && lines.length > k + 3) {
+      const want = Number(/completion-tokens (\d+)/.exec(lines[k])![1]);
+      const r = { line: lines[k], prompt: ids(lines[k + 1], "prompt-ids"), greedy: ids(lines[k + 2], "greedy") };
+      if (r.greedy.length === want) return r;
+    }
+    await new Promise((res) => setTimeout(res, 50));
+  }
+  fail(`no complete log record after request ${after}`);
 }
+// the number of the latest request the server has started logging
+function lastReqNo(): number {
+  const m = [...readFileSync(srvLog, "utf8").matchAll(/^serve-req (\d+) /gm)];
+  return m.length ? Number(m[m.length - 1][1]) : 0;
+}
+
 const reqBody = (p: (typeof prompts)[number], stream: boolean) => p.prompt !== undefined
   ? { model: "qwen3.5-4b", prompt: p.prompt, max_tokens: p.max, stream, stream_options: stream ? { include_usage: true } : undefined }
   : { model: "qwen3.5-4b", messages: p.messages, max_tokens: p.max, stream, stream_options: stream ? { include_usage: true } : undefined, chat_template_kwargs: { enable_thinking: p.think } };
@@ -137,10 +153,12 @@ api.errors = {
 };
 const cases: any[] = [];
 for (const p of prompts) {
+  const b0 = lastReqNo();
   const s = await sse(`${base}${route(p)}`, reqBody(p, true));
-  const ls = lastReq();
+  const ls = await reqLog(b0);
+  const b1 = Number(/^serve-req (\d+)/.exec(ls.line)![1]);
   const n = await post(`${base}${route(p)}`, reqBody(p, false));
-  const ln = lastReq();
+  const ln = await reqLog(b1);
   cases.push({ name: p.name, kind: p.prompt !== undefined ? "completion" : "chat", prompt: p.prompt, think: p.think, maxTokens: p.max, messages: p.messages, stream: s, nonStream: n, serverLog: { stream: ls, nonStream: ln } });
 }
 raw.api = api; raw.cases = cases;
@@ -149,8 +167,9 @@ raw.api = api; raw.cases = cases;
 const bench: any = { engine: [], llama: [] };
 const bp = { ...prompts[0], max: 128 };
 for (let r = 0; r < rounds; r++) {
+  const b = lastReqNo();
   const s = await sse(`${base}/v1/chat/completions`, reqBody(bp, true));
-  bench.engine.push({ round: r + 1, loadavg: loadavg(), clientTtftMs: s.clientTtftMs, clientTotalMs: s.clientTotalMs, timings: s.timings, usage: s.usage, finish: s.finish, serverLog: lastReq().line });
+  bench.engine.push({ round: r + 1, loadavg: loadavg(), clientTtftMs: s.clientTtftMs, clientTotalMs: s.clientTotalMs, timings: s.timings, usage: s.usage, finish: s.finish, serverLog: (await reqLog(b)).line });
 }
 srv.kill("SIGTERM");
 await sleep(1500);
