@@ -50,7 +50,7 @@ Each prompt is sent twice, once streamed (SSE) and once not streamed.
 | completion | `/v1/completions` | 7 | 24 | length | yes | yes | **yes** | yes | 24/24 |
 
 On `gate-chat`, llama.cpp's greedy reply departs from the engine's after 13 tokens, with the same prompt ids. The
-cause is not from the server: tokens equal the gate program's on all seven cases. A likely cause
+server is not the cause: its tokens equal the gate program's on all seven cases. A likely cause
 (hypothesis, not measured here) is the two engines' different kernels and rounding near a close top-2.
 
 Error replies (in `raw/results.json`, `api.errors`):
