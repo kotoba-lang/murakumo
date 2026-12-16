@@ -65,7 +65,7 @@
       "refutedCells": 0
     }
   ],
-  "asOf": "2026-12-16T05:50:00Z",
+  "asOf": "2026-12-16T06:30:00Z",
   "engines": [
     {
       "engineId": "murakumo-fleet-splash",
@@ -525,9 +525,9 @@
       "score": 3,
       "status": "observed",
       "evidenceKind": "repo-history",
-      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/eed7d9ac/.github/workflows/ci.yml",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/.github/workflows/ci.yml",
       "observedAt": "2026-12-16T05:50:00Z",
-      "note": "CI runs node tests for packaged node, fleet resilience and topology; tools/fleet-router/router.test.mts is not wired into CI."
+      "note": "CI runs node tests for packaged node, fleet resilience and topology, and (since #727) the fleet-router job: router.test.mts and supervisor.test.mts."
     },
     {
       "assessmentId": "murakumo-fleet-splash:mat-production",
@@ -723,9 +723,9 @@
       "score": 3,
       "status": "observed",
       "evidenceKind": "repo-history",
-      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/eed7d9ac/tools/fleet-router/router.test.mts",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/router.test.mts",
       "observedAt": "2026-12-16T05:50:00Z",
-      "note": "router.test.mts covers 7735HS ids, preflight and llama-server args; not in CI."
+      "note": "router.test.mts covers 7735HS ids, preflight and llama-server args; run by the CI fleet-router job since #727."
     },
     {
       "assessmentId": "murakumo-fleet-llamacpp:mat-production",
@@ -2106,29 +2106,29 @@
       "repoPath": "kotoba-lang/murakumo:tools/fleet-router/",
       "firstCommit": "f1ee8b28",
       "firstCommitAt": "2026-12-15T00:00:00Z",
-      "lastCommit": "1f0a5a93",
-      "lastCommitAt": "2026-12-15T00:00:00Z",
+      "lastCommit": "706a3dcf",
+      "lastCommitAt": "2026-12-16T06:30:00Z",
       "status": "active",
       "servesLiveFleet": true,
       "servesLiveFleetStatus": "observed",
-      "evidenceRef": "ssh dan-lan: dan-fleet-supervisor.mts imports ./router-service.mts, listens 127.0.0.1:18230; sha256 of router.mts, router-service.mts, kekkai-gate.mts, node-7735hs.mts equal to main",
-      "observedAt": "2026-12-16T05:50:00Z"
+      "evidenceRef": "node tools/fleet-router/deployed.mts verify: all 7 deployed files (supervisor, router, router-service, kekkai-gate, node-7735hs, fleet-dan-lan.json, LaunchAgent) equal 706a3dcf by sha256",
+      "observedAt": "2026-12-16T06:30:00Z"
     },
     {
       "variantId": "v-orca-gateway",
       "generationId": "g6-ts-fleet-router",
       "name": "Orca local gateway murakumo-qwen4-mcp",
-      "languageRuntime": "TypeScript .mts on Node 24 (unversioned)",
-      "repoPath": "21mbp:~/.orca/tools/murakumo-qwen4-mcp/http-mcp.mts",
-      "firstCommit": "none (not in git)",
-      "firstCommitAt": "2026-12-09T00:00:00Z",
-      "lastCommit": "none (not in git)",
-      "lastCommitAt": "2026-12-16T05:50:00Z",
+      "languageRuntime": "TypeScript .mts on Node 24",
+      "repoPath": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/",
+      "firstCommit": "89ddb777",
+      "firstCommitAt": "2026-12-16T06:30:00Z",
+      "lastCommit": "89ddb777",
+      "lastCommitAt": "2026-12-16T06:30:00Z",
       "status": "active",
       "servesLiveFleet": true,
       "servesLiveFleetStatus": "observed",
-      "evidenceRef": "GET 127.0.0.1:18236/health: service murakumo-qwen4-mcp-http 2.1.0, tunnel 18237 -> dan-lan:18230",
-      "observedAt": "2026-12-16T05:50:00Z"
+      "evidenceRef": "install.mts verify on 21mbp: http-mcp.mts ec8b5ff6, server.mts, call.mts, verify-stability.mts and the rendered LaunchAgent equal network-awai/cloud-murakumo@89ddb777 by sha256; GET 127.0.0.1:18236/health service murakumo-qwen4-mcp-http 2.1.0",
+      "observedAt": "2026-12-16T06:30:00Z"
     },
     {
       "variantId": "v-cloud-api-worker",
@@ -2223,6 +2223,36 @@
       "status": "accepted",
       "variantIds": [
         "v-kotoba-metal-engine"
+      ]
+    },
+    {
+      "decisionKey": "network-awai/cloud-murakumo:osdk/ontology.mts (MurakumoFleetNode)",
+      "title": "Fleet node identity is canonical in cloud-murakumo; app-murakumo FleetNode binds to it by nodeId (app-murakumo#5); engine-comparison models engines only",
+      "decidedAt": "2026-12-16T06:30:00Z",
+      "status": "accepted",
+      "variantIds": [
+        "v-cloud-monorepo",
+        "v-app-osdk"
+      ]
+    },
+    {
+      "decisionKey": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/README.md",
+      "title": "One public OpenAI /v1 front door (cloud-murakumo packages/api, api.murakumo.cloud); the dan-lan router is its private origin; the Orca gateway is a loopback client adapter kept in cloud-murakumo",
+      "decidedAt": "2026-12-16T06:30:00Z",
+      "status": "accepted",
+      "variantIds": [
+        "v-cloud-monorepo",
+        "v-ts-fleet-router",
+        "v-orca-gateway"
+      ]
+    },
+    {
+      "decisionKey": "kotoba-lang/murakumo:tools/fleet-router/README.md",
+      "title": "Fleet router code moves out of the engine repo to cloud-murakumo (positioning s-move-router); stays here until that move, deployed from main",
+      "decidedAt": "2026-12-16T06:30:00Z",
+      "status": "proposed",
+      "variantIds": [
+        "v-ts-fleet-router"
       ]
     },
     {
@@ -2325,6 +2355,24 @@
       "toVariantId": "v-ts-fleet-router",
       "reason": "Typed .mts router in the repo (AWAI-4366, ADR 0054 Phase A/B); deployed copy matches main by sha256.",
       "status": "observed"
+    },
+    {
+      "eventId": "r11",
+      "date": "2026-12-16T06:30:00Z",
+      "ref": "kotoba-lang/murakumo#727 (706a3dcf)",
+      "fromVariantId": "v-ts-fleet-router",
+      "toVariantId": "v-ts-fleet-router",
+      "reason": "dan-fleet-supervisor.mts, router config and LaunchAgent brought into git; LAN tunnel table moved to a host-local file; redeployed from main and checked by sha256.",
+      "status": "observed"
+    },
+    {
+      "eventId": "r12",
+      "date": "2026-12-16T06:30:00Z",
+      "ref": "network-awai/cloud-murakumo#375 (89ddb777)",
+      "fromVariantId": null,
+      "toVariantId": "v-orca-gateway",
+      "reason": "Orca local gateway brought into git next to the public fleet gateway; deployed copy equals the repo by sha256.",
+      "status": "observed"
     }
   ],
   "facts": [
@@ -2388,66 +2436,77 @@
       "category": "dead-code",
       "subject": "dan-lan .mjs routers",
       "docsClaim": "none",
-      "observedValue": "router-service.mjs, mac-mini-router.mjs and 6 .bak copies on dan-lan, not run by any process",
+      "observedValue": "router-service.mjs, mac-mini-router.mjs and 7 .bak copies still on dan-lan, run by no process; recorded with sha256 in tools/fleet-router/deployed.mts (deadFiles) and left in place because no byte copy is in git",
       "status": "observed",
       "evidenceKind": "live-probe",
-      "evidenceRef": "kotoba-lang/murakumo:bench/results/2026-12-16-murakumo-fleet-probe/README.md",
-      "observedAt": "2026-12-16T05:50:00Z"
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/deployed.mts",
+      "observedAt": "2026-12-16T06:30:00Z"
     },
     {
       "factId": "f-supervisor-unversioned",
       "category": "gap",
       "subject": "dan-fleet-supervisor.mts",
       "docsClaim": "none",
-      "observedValue": "Runs the live router but is not in kotoba-lang/murakumo; code search in owned orgs found no copy",
-      "status": "hypothesis",
+      "observedValue": "In git since #727 (tools/fleet-router/); the live dan-lan copy equals main by sha256 (a72ac9ee), redeployed with a rollback copy, 8 qwen4 lanes ready after restart",
+      "status": "resolved",
       "evidenceKind": "live-probe",
-      "evidenceRef": "kotoba-lang/murakumo:bench/results/2026-12-16-murakumo-fleet-probe/README.md",
-      "observedAt": "2026-12-16T05:50:00Z"
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/deployed.mts",
+      "observedAt": "2026-12-16T06:30:00Z"
     },
     {
       "factId": "f-gateway-unversioned",
       "category": "gap",
       "subject": "Orca gateway murakumo-qwen4-mcp",
       "docsClaim": "skill murakumo-qwen4-inference",
-      "observedValue": "Lives only in ~/.orca/tools with dated .bak copies; not in a repository",
-      "status": "hypothesis",
+      "observedValue": "In git since network-awai/cloud-murakumo#375 (packages/api/tools/orca-local-gateway/); deployed copy equals it by sha256 (http-mcp.mts ec8b5ff6), no restart needed",
+      "status": "resolved",
       "evidenceKind": "live-probe",
-      "evidenceRef": "kotoba-lang/murakumo:bench/results/2026-12-16-murakumo-fleet-probe/README.md",
-      "observedAt": "2026-12-16T05:50:00Z"
+      "evidenceRef": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/install.mts",
+      "observedAt": "2026-12-16T06:30:00Z"
     },
     {
       "factId": "f-ontology-dup",
       "category": "duplicated",
       "subject": "Murakumo fleet ontologies",
       "docsClaim": "each repo's osdk/",
-      "observedValue": "network-awai/app-murakumo osdk (FleetNode, InferenceCell), network-awai/cloud-murakumo osdk (MurakumoFleetNode) and this package model overlapping fleet objects",
-      "status": "observed",
+      "observedValue": "Canonical node identity: cloud-murakumo MurakumoFleetNode. app-murakumo FleetNode is the cluster-ops view bound by entityId = nodeId (app-murakumo#5); this package models engines, not nodes",
+      "status": "resolved",
       "evidenceKind": "repo-history",
-      "evidenceRef": "network-awai/app-murakumo#4; network-awai/cloud-murakumo#374",
-      "observedAt": "2026-12-16T05:50:00Z"
+      "evidenceRef": "network-awai/app-murakumo#5; network-awai/cloud-murakumo:osdk/ontology.mts",
+      "observedAt": "2026-12-16T06:30:00Z"
     },
     {
       "factId": "f-gateway-dup",
       "category": "duplicated",
       "subject": "OpenAI /v1 front doors",
       "docsClaim": "README Public API boundary",
-      "observedValue": "Three: cloud-murakumo packages/api fleet gateway (api.murakumo.cloud), the dan-lan TS router, the Orca local gateway",
-      "status": "observed",
-      "evidenceKind": "live-probe",
-      "evidenceRef": "kotoba-lang/murakumo:bench/results/2026-12-16-murakumo-fleet-probe/README.md",
-      "observedAt": "2026-12-16T05:50:00Z"
+      "observedValue": "One public front door: cloud-murakumo packages/api (api.murakumo.cloud). The dan-lan router is its private origin (bearer, tunnel only); the Orca gateway is a loopback client adapter, now in cloud-murakumo",
+      "status": "resolved",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/README.md",
+      "observedAt": "2026-12-16T06:30:00Z"
     },
     {
       "factId": "f-router-ci",
       "category": "gap",
       "subject": "Router tests in CI",
       "docsClaim": "PR #720 test plan",
-      "observedValue": "tools/fleet-router/router.test.mts is not run by .github/workflows/ci.yml",
-      "status": "observed",
+      "observedValue": "CI fleet-router job runs router.test.mts and supervisor.test.mts (#727, green)",
+      "status": "resolved",
       "evidenceKind": "repo-history",
-      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/eed7d9ac/.github/workflows/ci.yml",
-      "observedAt": "2026-12-16T05:50:00Z"
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/.github/workflows/ci.yml",
+      "observedAt": "2026-12-16T06:30:00Z"
+    },
+    {
+      "factId": "f-router-placement",
+      "category": "gap",
+      "subject": "Fleet router in the engine repo",
+      "docsClaim": "Positioning: fleet layer outside the engine",
+      "observedValue": "tools/fleet-router/ is still in kotoba-lang/murakumo; target owner network-awai/cloud-murakumo (proposed, not moved)",
+      "status": "hypothesis",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/README.md",
+      "observedAt": "2026-12-16T06:30:00Z"
     },
     {
       "factId": "f-speed-gap",
