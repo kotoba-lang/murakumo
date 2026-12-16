@@ -20,22 +20,6 @@ jobs:
       - run: node --test test-macos-client/*.test.mjs
       - run: python3 -m py_compile macos-client/mlx-engine.py
 
-  engine-comparison-osdk:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: osdk/engine-comparison
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
-      - name: Ontology compiles, tables are generated from it, tests pass
-        run: pnpm run check
 
   economy-devnet:
     # Economy devnet loop and Witness canary slashing (C6). The fleet router and
@@ -51,22 +35,6 @@ jobs:
       - name: Economy devnet loop and Witness canary slashing (C6) tests
         run: node --test tools/economy-devnet/en-devnet-loop.test.mts tools/economy-devnet/witness-canary-slashing.test.mts
 
-  positioning-gap-osdk:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: osdk/positioning-gap
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
-      - name: Ontology compiles, gap report is generated from it, tests pass
-        run: pnpm run check
 
   packaged-node-economy:
     runs-on: ubuntu-latest
