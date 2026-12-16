@@ -40,7 +40,7 @@ export const OBJECT_SPECS: ObjectSpec[] = [
     displayName: "Target Positioning",
     pluralDisplayName: "Target Positionings",
     description:
-      "The owner's ideal for what Murakumo is: role, reference product, language, toolchain, execution targets, and where the fleet layer goes.",
+      "The owner's ideal for what kusanagi (the engine split out of Murakumo) is: role, reference product, language, toolchain, execution targets, and where the fleet layer goes.",
     primaryKey: "positioningId",
     title: "name",
     properties: {
@@ -91,7 +91,7 @@ export const OBJECT_SPECS: ObjectSpec[] = [
     collection: "facts",
     displayName: "Current State Fact",
     pluralDisplayName: "Current State Facts",
-    description: "A statement about Murakumo or Amu today, with its evidence reference, observedAt and observed|hypothesis status.",
+    description: "A statement about kusanagi, Murakumo or Amu today, with its evidence reference, observedAt and observed|hypothesis status.",
     primaryKey: "factId",
     title: "subject",
     properties: { factId: s(), subject: s(), observedValue: s(), status: s(), evidenceKind: s(), evidenceRef: s(), observedAt: t() },
@@ -122,7 +122,7 @@ export const OBJECT_SPECS: ObjectSpec[] = [
     displayName: "Execution Target",
     pluralDisplayName: "Execution Targets",
     description:
-      "A hardware or Wasm target: what Amu supports there, what the Murakumo engine runs there, and whether an owned device verified it.",
+      "A hardware or Wasm target: what Amu supports there, what the kusanagi engine runs there, and whether an owned device verified it.",
     primaryKey: "targetId",
     title: "name",
     properties: {
@@ -148,11 +148,12 @@ export const OBJECT_SPECS: ObjectSpec[] = [
     collection: "components",
     displayName: "Component",
     pluralDisplayName: "Components",
-    description: "A current part of Murakumo and what happens to it under the target positioning: keep, move (where) or retire.",
+    description: "A current part of Murakumo, the product it belongs to after the split (kusanagi, murakumo, yamata), and what happens to it: keep, move (where) or retire.",
     primaryKey: "componentId",
     title: "name",
     properties: {
       componentId: s(),
+      productId: s(),
       name: s(),
       repoPath: s(),
       languageRuntime: s(),
@@ -183,6 +184,71 @@ export const OBJECT_SPECS: ObjectSpec[] = [
       acceptance: s(),
     },
   },
+  {
+    apiName: "Product",
+    collection: "products",
+    displayName: "Product",
+    pluralDisplayName: "Products",
+    description:
+      "One of the three products Murakumo was split into on 2026-12-16: kusanagi (the engine), murakumo (the network), yamata (the router), with the naming origin and canonical repositories.",
+    primaryKey: "productId",
+    title: "name",
+    properties: {
+      productId: s(),
+      name: s(),
+      namesake: s(),
+      namingOrigin: s(),
+      role: s(),
+      repos: sa(),
+      surfaces: sa(),
+      ownerDirectiveRef: s(),
+      decidedAt: t(),
+      status: s(),
+    },
+  },
+  {
+    apiName: "RepoPlanStep",
+    collection: "repoPlan",
+    displayName: "Repo Plan Step",
+    pluralDisplayName: "Repo Plan Steps",
+    description: "An ordered step of the repository split, with its gate, its reversibility and how to roll it back.",
+    primaryKey: "planStepId",
+    title: "title",
+    properties: {
+      planStepId: s(),
+      ordinal: i(),
+      title: s(),
+      repo: s(),
+      action: s(),
+      dependsOn: sa(),
+      reversibility: s(),
+      rollback: s(),
+      gate: s(),
+      requiresOwner: b(),
+      status: s(),
+      evidenceRef: s(),
+    },
+  },
+  {
+    apiName: "RepoDecision",
+    collection: "repoDecisions",
+    displayName: "Repo Decision",
+    pluralDisplayName: "Repo Decisions",
+    description: "A placement or naming choice made for the split, the alternatives, and the evidence it rests on.",
+    primaryKey: "decisionId",
+    title: "subject",
+    properties: {
+      decisionId: s(),
+      subject: s(),
+      chosen: s(),
+      alternatives: sa(),
+      evidence: sa(),
+      reason: s(),
+      evidenceStatus: s(),
+      status: s(),
+      decidedAt: t(),
+    },
+  },
 ];
 
 /** Foreign keys: [linkName, fromObject, property, toObject]. Checked by the test, declared as links in ontology.mts. */
@@ -191,6 +257,7 @@ export const LINK_SPECS: [string, string, string, string][] = [
   ["assessmentRequirement", "GapAssessment", "requirementId", "PositioningRequirement"],
   ["targetRequirement", "ExecutionTarget", "requirementId", "PositioningRequirement"],
   ["componentStep", "Component", "migrationStepId", "MigrationStep"],
+  ["componentProduct", "Component", "productId", "Product"],
 ];
 
 /** Array-valued references: [fromObject, property, toObject]. Checked by the test. */
@@ -199,4 +266,5 @@ export const MULTI_REF_SPECS: [string, string, string][] = [
   ["GapAssessment", "factIds", "CurrentStateFact"],
   ["GapAssessment", "blockingStepIds", "MigrationStep"],
   ["MigrationStep", "dependsOn", "MigrationStep"],
+  ["RepoPlanStep", "dependsOn", "RepoPlanStep"],
 ];

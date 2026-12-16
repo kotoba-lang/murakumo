@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { positioningData as data } from "./data.mts";
-import { AREAS, GAP_SCORE, chainTo, computeGap, criticalPath, renderJson, renderMarkdown } from "./functions.mts";
+import { AREAS, GAP_SCORE, PRODUCTS, REVERSIBILITY, chainTo, computeGap, criticalPath, renderJson, renderMarkdown, splitSummary } from "./functions.mts";
 import { LINK_SPECS, MULTI_REF_SPECS, OBJECT_SPECS, type ObjectSpec } from "./schema.mts";
 import type { MigrationStep } from "./types.mts";
 
@@ -91,7 +91,66 @@ describe("ontology objects", () => {
   it("record the fleet placement decision", () => {
     assert.equal(data.positioning.length, 1);
     assert.match(data.positioning[0].fleetPlacement, /cloud-murakumo/);
+    assert.match(data.positioning[0].fleetPlacement, /app-itonami-yamata/);
     assert.equal(data.positioning[0].referenceProduct, "Ollama");
+  });
+});
+
+describe("product split", () => {
+  it("has exactly kusanagi, murakumo and yamata, each with a naming origin and a repository", () => {
+    assert.deepEqual(data.products.map((p) => p.productId), PRODUCTS);
+    for (const p of data.products) {
+      assert.ok(p.repos.length > 0 && p.namingOrigin.length > 0, p.productId);
+      assert.match(p.ownerDirectiveRef, /item 1185/);
+    }
+    assert.match(data.products.find((p) => p.productId === "kusanagi")!.namesake, /草薙剣/);
+    assert.match(data.products.find((p) => p.productId === "murakumo")!.namesake, /天叢雲剣/);
+    assert.match(data.products.find((p) => p.productId === "yamata")!.namesake, /八岐大蛇/);
+  });
+
+  it("puts every component in one product, the engine in kusanagi and the router in yamata", () => {
+    const by = new Map(data.components.map((c) => [c.componentId, c.productId]));
+    for (const c of data.components) assert.ok(PRODUCTS.includes(c.productId), c.componentId);
+    for (const id of ["c-kotoba-engine", "c-bench", "c-hand-msl", "c-engine-docs", "c-osdk-ontologies"]) assert.equal(by.get(id), "kusanagi", id);
+    for (const id of ["c-cljk-control-plane", "c-decision-oracles", "c-infer-edn", "c-adrs", "c-cloud-fleet-ontology", "c-app-osdk"]) assert.equal(by.get(id), "murakumo", id);
+    for (const id of ["c-ts-router", "c-dan-supervisor"]) assert.equal(by.get(id), "yamata", id);
+    const split = splitSummary(data);
+    assert.equal(PRODUCTS.reduce((a, p) => a + split.componentsByProduct[p], 0), data.components.length);
+  });
+
+  it("keeps requirement ids stable across the rename", () => {
+    for (const r of data.requirements) assert.equal(r.positioningId, "kusanagi-2026-12", r.requirementId);
+    for (const id of ["r-role-engine", "r-role-fleet-layer", "r-api-openai", "r-mm-cli", "r-pkg-release"]) assert.ok(data.requirements.some((r) => r.requirementId === id), id);
+  });
+
+  it("gives every plan step a reversibility and a rollback, and gates irreversible steps on the owner", () => {
+    for (const s of data.repoPlan) {
+      assert.ok(REVERSIBILITY.includes(s.reversibility), s.planStepId);
+      if (s.reversibility === "irreversible") assert.equal(s.requiresOwner, true, s.planStepId);
+      else assert.notEqual(s.rollback, "none", s.planStepId);
+    }
+    const ord = new Map(data.repoPlan.map((s) => [s.planStepId, s.ordinal]));
+    for (const s of data.repoPlan) for (const d of s.dependsOn) assert.ok(ord.get(d)! < s.ordinal, `${d} before ${s.planStepId}`);
+  });
+
+  it("gates the engine move on the E4 worker's PR", () => {
+    const mv = data.repoPlan.find((s) => s.planStepId === "rp-move-engine")!;
+    assert.match(mv.gate, /item 1182/);
+    assert.ok(!splitSummary(data).runnableNow.includes("rp-move-engine") || mv.status !== "gated");
+  });
+
+  it("refuses an irreversible step without an owner gate", () => {
+    const bad = structuredClone(data);
+    bad.repoPlan[0].reversibility = "irreversible";
+    bad.repoPlan[0].requiresOwner = false;
+    assert.throws(() => splitSummary(bad), /irreversible/);
+  });
+
+  it("records why the control plane stays in kotoba-lang/murakumo", () => {
+    const dcp = data.repoDecisions.find((x) => x.decisionId === "d-control-plane-home")!;
+    assert.equal(dcp.evidenceStatus, "observed");
+    assert.ok(dcp.evidence.includes("f-cloud-consumes-murakumo"));
+    assert.equal(data.components.find((c) => c.componentId === "c-cljk-control-plane")!.disposition, "keep");
   });
 });
 
