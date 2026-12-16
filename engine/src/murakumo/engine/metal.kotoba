@@ -6,7 +6,59 @@
 ;;   3 parameter scratch (160 bytes: parameters at 0..95, grid at 96, group at 128)  4 command queue
 ;;   5 weights buffer W (binding 0)  6 arena buffer A (binding 1)  7 A contents  8 setBuffer:offset:atIndex:
 ;;   9 timing accumulators (encode ns ticks, gpu-wait ticks)  10 mach_absolute_time
+;;   11 a 16-word parameter vector and 12 a 28-word matvec-group vector, both reused (stored as handles, so a token
+;;   allocates no vector for its dispatch parameters: the vector heap is never reclaimed, and a server runs forever)
 ;; Pipelines live in their own vector, indexed by the kernel ids of the kernel library.
+;; R (murakumo.engine.base): 0 objc_msgSend 1 sel_registerName 2 objc_getClass 3 malloc; a loaded model also caches
+;; the selectors every token sends (b/sel allocates a C string and a vector on each call):
+;;   4 memoryBarrierWithScope:  5 commandBuffer  6 computeCommandEncoderWithDispatchType:  7 endEncoding  8 commit
+;;   9 waitUntilCompleted  10 status
+
+;; selector k of R when R caches it, otherwise registered now
+(defn sx [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 k :i64 name :string] :i64
+  (if (> (vector-count R) k) (vector-at R k) (b/sel f R name)))
+
+;; the R of a loaded model: R0's four entries and the cached selectors
+(defn cached-r [f [:fn [[:i64 :i64 :i64] :i64]] R0 :vector-i64] :vector-i64
+  (vector-i64 (vector-at R0 0) (vector-at R0 1) (vector-at R0 2) (vector-at R0 3)
+              (b/sel f R0 "memoryBarrierWithScope:") (b/sel f R0 "commandBuffer")
+              (b/sel f R0 "computeCommandEncoderWithDispatchType:") (b/sel f R0 "endEncoding") (b/sel f R0 "commit")
+              (b/sel f R0 "waitUntilCompleted") (b/sel f R0 "status")))
+
+;; objc_msgSend with selector k of R
+(defn msgx [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 self :i64 k :i64 name :string a :i64 b :i64 c :i64] :i64
+  (b/cc f (vector-at R 0) self (sx f R k name) a b c))
+
+;; the reused parameter vector (X 11): a .. h into words 0 .. 7 and zeros into 8 .. 15
+(defn pa [X :vector-i64 a :i64 b :i64 c :i64 d :i64 e :i64 g :i64 h :i64 i :i64] :vector-i64
+  (let [S (__r6-as :vector-i64 (vector-at X 11))
+        u0 (vector-assoc! S 0 a) u1 (vector-assoc! S 1 b) u2 (vector-assoc! S 2 c) u3 (vector-assoc! S 3 d)
+        u4 (vector-assoc! S 4 e) u5 (vector-assoc! S 5 g) u6 (vector-assoc! S 6 h) u7 (vector-assoc! S 7 i)
+        z (loop [k 8] (if (= k 16) 0 (let [w (vector-assoc! S k 0)] (recur (+ k 1)))))]
+    S))
+
+;; words 8 .. 15 of the reused parameter vector (after pa)
+(defn pb [X :vector-i64 a :i64 b :i64 c :i64 d :i64 e :i64 g :i64 h :i64 i :i64] :vector-i64
+  (let [S (__r6-as :vector-i64 (vector-at X 11))
+        u0 (vector-assoc! S 8 a) u1 (vector-assoc! S 9 b) u2 (vector-assoc! S 10 c) u3 (vector-assoc! S 11 d)
+        u4 (vector-assoc! S 12 e) u5 (vector-assoc! S 13 g) u6 (vector-assoc! S 14 h) u7 (vector-assoc! S 15 i)]
+    S))
+
+;; v padded with zeros to 16 words: v itself when it has 16, else copied into the reused vector
+(defn pad16 [X :vector-i64 v :vector-i64] :vector-i64
+  (if (= (vector-count v) 16) v
+    (let [S (__r6-as :vector-i64 (vector-at X 11))
+          u (loop [i 0] (if (= i 16) 0 (let [w (vector-assoc! S i (if (< i (vector-count v)) (vector-at v i) 0))] (recur (+ i 1)))))]
+      S)))
+
+;; the reused matvec-group vector (X 12): matvec k's spec (weight off, dtype, rows, cols, x off, y off, add)
+(defn gs! [X :vector-i64 k :i64 w :i64 dt :i64 rows :i64 cols :i64 xo :i64 yo :i64 add :i64] :vector-i64
+  (let [G (__r6-as :vector-i64 (vector-at X 12))
+        o (* 7 k)
+        u0 (vector-assoc! G o w) u1 (vector-assoc! G (+ o 1) dt) u2 (vector-assoc! G (+ o 2) rows)
+        u3 (vector-assoc! G (+ o 3) cols) u4 (vector-assoc! G (+ o 4) xo) u5 (vector-assoc! G (+ o 5) yo)
+        u6 (vector-assoc! G (+ o 6) add)]
+    G))
 
 ;; trap with the NSError's description on stderr
 (defn refuse [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 err :i64] :i64
@@ -64,8 +116,8 @@
 
 ;; end encoding and commit; adds the encode time since t0 (ticks) to the accumulator
 (defn commit! [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 X :vector-i64 ce :vector-i64 t0 :i64] :i64
-  (let [z0 (b/msg f R (vector-at ce 1) "endEncoding" 0 0 0)
-        z1 (b/msg f R (vector-at ce 0) "commit" 0 0 0)
+  (let [z0 (msgx f R (vector-at ce 1) 7 "endEncoding" 0 0 0)
+        z1 (msgx f R (vector-at ce 0) 8 "commit" 0 0 0)
         t1 (b/cc f (vector-at X 10) 0 0 0 0 0)
         acc (vector-at X 9)
         k0 (b/poke f acc (+ (b/peek f acc) (- t1 t0)))]
@@ -74,11 +126,11 @@
 ;; wait for a command buffer, trapping with its error unless it completed; adds the wait to the accumulator
 (defn wait! [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 X :vector-i64 cb :i64] :i64
   (let [t0 (b/cc f (vector-at X 10) 0 0 0 0 0)
-        z (b/msg f R cb "waitUntilCompleted" 0 0 0)
+        z (msgx f R cb 9 "waitUntilCompleted" 0 0 0)
         t1 (b/cc f (vector-at X 10) 0 0 0 0 0)
         acc (+ (vector-at X 9) 8)
         k (b/poke f acc (+ (b/peek f acc) (- t1 t0)))
-        st (b/msg f R cb "status" 0 0 0)]
+        st (msgx f R cb 10 "status" 0 0 0)]
     (if (= st 4) 0 (refuse f R (b/msg f R cb "error" 0 0 0)))))
 
 (defn ticks-ns [f [:fn [[:i64 :i64 :i64] :i64]] t :i64] :i64
@@ -95,12 +147,12 @@
 ;; barrier! separates them) with W and A bound; returns [cb en]
 (defn open-enc-c [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 X :vector-i64] :vector-i64
   (let [ms (vector-at R 0)
-        cb (b/msg f R (vector-at X 4) "commandBuffer" 0 0 0)
-        en (b/msg f R cb "computeCommandEncoderWithDispatchType:" 1 0 0)
+        cb (msgx f R (vector-at X 4) 5 "commandBuffer" 0 0 0)
+        en (msgx f R cb 6 "computeCommandEncoderWithDispatchType:" 1 0 0)
         b0 (b/cc f ms en (vector-at X 8) (vector-at X 5) 0 0)
         b1 (b/cc f ms en (vector-at X 8) (vector-at X 6) 0 1)]
     (vector-i64 cb en)))
 
 ;; every dispatch after this sees the buffer writes of every dispatch before it (memoryBarrierWithScope: buffers)
 (defn barrier! [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 en :i64] :i64
-  (b/msg f R en "memoryBarrierWithScope:" 1 0 0))
+  (msgx f R en 4 "memoryBarrierWithScope:" 1 0 0))

@@ -65,11 +65,11 @@
     o))
 
 (defn- d [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 en :i64 X :vector-i64 PL :vector-i64 kid :i64 pv :vector-i64 gx :i64 tx :i64] :i64
-  (m/disp f R en X PL kid (p16 pv) gx tx))
+  (m/disp f R en X PL kid (m/pad16 X pv) gx tx))
 
 ;; d over a grid of gx x gy threadgroups (gy: the tokens of a pass)
 (defn- dy [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 en :i64 X :vector-i64 PL :vector-i64 kid :i64 pv :vector-i64 gx :i64 gy :i64 tx :i64] :i64
-  (m/disp-y f R en X PL kid (p16 pv) gx gy tx))
+  (m/disp-y f R en X PL kid (m/pad16 X pv) gx gy tx))
 
 ;; Y (rows) = W X (cols) for the n tokens of the pass with the kernel for dtype dt; add 1 adds into Y
 ;; Threadgroups of 4 simdgroups, each simdgroup 4 rows over the whole row (no threadgroup reduction); Q8_0 and Q6_K
@@ -78,9 +78,10 @@
 ;; threadgroup, up to 16 tokens).
 (defn- mv [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 en :i64 X :vector-i64 PL :vector-i64 woff :i64 dt :i64 rows :i64 cols :i64 xo :i64 yo :i64 add :i64 n :i64] :i64
   (if (> n 2)
-    (d f R en X PL (k/k-mm dt n) (vector-i64 woff rows cols n (if (= add 1) 2 0) xo yo (ts) 1 0) (quot (+ rows 63) 64) 128)
+    (let [s (m/pa X woff rows cols n (if (= add 1) 2 0) xo yo (ts))]
+      (d f R en X PL (k/k-mm dt n) (m/pb X 1 0 0 0 0 0 0 0) (quot (+ rows 63) 64) 128))
     (let [ks (if (or (= dt 12) (= dt 13) (<= cols 3072)) 1 2) rpt (* 4 (quot 4 ks))]
-      (d f R en X PL (if (= n 1) (k/k-mv dt) (k/k-mv2 dt)) (vector-i64 woff rows cols ks (if (= add 1) 2 0) xo yo (ts)) (quot (+ rows (- rpt 1)) rpt) 128))))
+      (d f R en X PL (if (= n 1) (k/k-mv dt) (k/k-mv2 dt)) (m/pa X woff rows cols ks (if (= add 1) 2 0) xo yo (ts)) (quot (+ rows (- rpt 1)) rpt) 128))))
 
 ;; a barrier in a concurrent encoder
 (defn- bar [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 en :i64] :i64 (m/barrier! f R en))
@@ -95,12 +96,17 @@
 ;; 7 k ..), then a barrier. Over two tokens each matvec is split along k into partial region k (oPS) and the partials
 ;; are added up after the barrier (then another barrier).
 (defn- grp! [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 en :i64 X :vector-i64 PL :vector-i64 sp :vector-i64 n :i64] :i64
-  (let [nm (quot (vector-count sp) 7)
+  (grp-n! f R en X PL sp (quot (vector-count sp) 7) n))
+
+;; grp! over the first nm specs of sp (the reused group vector X 12, filled by m/gs!)
+(defn- grp-n! [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 en :i64 X :vector-i64 PL :vector-i64 sp :vector-i64 nm :i64 n :i64] :i64
+  (let [
         a (loop [i 0] (if (= i nm) 0
             (let [o (* 7 i) dt (vector-at sp (+ o 1)) rows (vector-at sp (+ o 2)) cols (vector-at sp (+ o 3)) ks (ksplit rows cols)
                   ov (if (> (* ks (* 16 rows)) 327680) (let [w (b/wr-text f R "refused: k-split partials exceed their region\n")] (vector-at [0] 1)) 0)
                   u (if (and (> n 2) (> ks 1))
-                      (dy f R en X PL (k/k-mm dt n) (vector-i64 (vector-at sp o) rows cols n 0 (vector-at sp (+ o 4)) 0 (ts) ks (+ (oPS) (* i 327680))) (quot (+ rows 63) 64) ks 128)
+                      (let [s (m/pa X (vector-at sp o) rows cols n 0 (vector-at sp (+ o 4)) 0 (ts))]
+                        (dy f R en X PL (k/k-mm dt n) (m/pb X ks (+ (oPS) (* i 327680)) 0 0 0 0 0 0) (quot (+ rows 63) 64) ks 128))
                       (mv f R en X PL (vector-at sp o) dt rows cols (vector-at sp (+ o 4)) (vector-at sp (+ o 5)) (vector-at sp (+ o 6)) n))]
               (recur (+ i 1)))))
         b (bar f R en)]
@@ -108,14 +114,15 @@
       (let [c (loop [i 0] (if (= i nm) 0
                 (let [o (* 7 i) rows (vector-at sp (+ o 2)) ks (ksplit rows (vector-at sp (+ o 3)))
                       u (if (> ks 1)
-                          (dy f R en X PL (k/k-mmr) (vector-i64 0 rows 0 n (if (= (vector-at sp (+ o 6)) 1) 2 0) 0 (vector-at sp (+ o 5)) (ts) ks (+ (oPS) (* i 327680))) (quot (+ rows 255) 256) n 256)
+                          (let [s (m/pa X 0 rows 0 n (if (= (vector-at sp (+ o 6)) 1) 2 0) 0 (vector-at sp (+ o 5)) (ts))]
+                            (dy f R en X PL (k/k-mmr) (m/pb X ks (+ (oPS) (* i 327680)) 0 0 0 0 0 0) (quot (+ rows 255) 256) n 256))
                           0)]
                   (recur (+ i 1)))))]
         (bar f R en)))))
 
 ;; RMSNorm of each token's row
 (defn- rms [f [:fn [[:i64 :i64 :i64] :i64]] R :vector-i64 en :i64 X :vector-i64 PL :vector-i64 w :i64 xo :i64 yo :i64 eps :i64 n :i64] :i64
-  (dy f R en X PL (k/k-rms1) (vector-i64 w (ts) 2560 0 0 xo yo eps) 1 n 1024))
+  (dy f R en X PL (k/k-rms1) (m/pa X w (ts) 2560 0 0 xo yo eps) 1 n 1024))
 
 ;; cap 1 copies the residual rows after layers 1, 5, .., 29 into oCT (the DFlash drafter's input); sv 1 makes the
 ;; multi-token delta net save its inputs for replay (oSV)
@@ -127,45 +134,49 @@
         r1 (rms f R en X PL (vector-at P (pr/ps l 0)) (oX) (oH) eps n)
         b1 (bar f R en)
         body (if (= (vector-at P (pr/ps l 2)) 0)
-               (let [b2 (grp! f R en X PL (vector-i64 (vector-at P (pr/ps l 10)) (vector-at P (pr/ps l 11)) 8192 2560 (oH) (oQ) 0
-                                                     (vector-at P (pr/ps l 12)) (vector-at P (pr/ps l 13)) 4096 2560 (oH) (oZ) 0
-                                                     (vector-at P (pr/ps l 14)) (vector-at P (pr/ps l 15)) 32 2560 (oH) (oAB) 0
-                                                     (vector-at P (pr/ps l 16)) (vector-at P (pr/ps l 17)) 32 2560 (oH) (+ (oAB) 32) 0) n)
+               (let [g0 (m/gs! X 0 (vector-at P (pr/ps l 10)) (vector-at P (pr/ps l 11)) 8192 2560 (oH) (oQ) 0)
+                     g1 (m/gs! X 1 (vector-at P (pr/ps l 12)) (vector-at P (pr/ps l 13)) 4096 2560 (oH) (oZ) 0)
+                     g2 (m/gs! X 2 (vector-at P (pr/ps l 14)) (vector-at P (pr/ps l 15)) 32 2560 (oH) (oAB) 0)
+                     g3 (m/gs! X 3 (vector-at P (pr/ps l 16)) (vector-at P (pr/ps l 17)) 32 2560 (oH) (+ (oAB) 32) 0)
+                     b2 (grp-n! f R en X PL g3 4 n)
                      ;; one or two tokens: token j reads state slot slot + j and writes slot + j + 1, after token j - 1's
                      ;; write; more: every token in one dispatch, reading slot and writing slot + 1 after the last
                      dn (if (> n 2)
-                          (d f R en X PL (k/k-dnfn) (vector-i64 (vector-at P (pr/ps l 19)) (vector-at P (pr/ps l 20)) (vector-at P (pr/ps l 18)) (oAB)
-                                                                  (+ (oSSM slot) (* ord 524288)) (oY) (+ (oCONV slot) (* ord 24576)) (+ (oCONV (rem (+ slot 1) 3)) (* ord 24576))
-                                                                  (vector-at P (pr/ps l 21)) (oZ) eps (oQ) (+ (oSSM (rem (+ slot 1) 3)) (* ord 524288)) (ts) n (if (= sv 1) (+ (oSV) (* ord 263168)) 0)) 32 512)
+                          (let [s (m/pa X (vector-at P (pr/ps l 19)) (vector-at P (pr/ps l 20)) (vector-at P (pr/ps l 18)) (oAB)
+                                         (+ (oSSM slot) (* ord 524288)) (oY) (+ (oCONV slot) (* ord 24576)) (+ (oCONV (rem (+ slot 1) 3)) (* ord 24576)))]
+                            (d f R en X PL (k/k-dnfn) (m/pb X (vector-at P (pr/ps l 21)) (oZ) eps (oQ) (+ (oSSM (rem (+ slot 1) 3)) (* ord 524288)) (ts) n (if (= sv 1) (+ (oSV) (* ord 263168)) 0)) 32 512))
                          (loop [j 0]
                           (if (= j n) 0
                             (let [sr (rem (+ slot j) 3) sw (rem (+ slot (+ j 1)) 3) o (* j (ts))
                                   bj (if (> j 0) (bar f R en) 0)
-                                  u (d f R en X PL (k/k-dnf) (vector-i64 (vector-at P (pr/ps l 19)) (vector-at P (pr/ps l 20)) (vector-at P (pr/ps l 18)) (+ (oAB) o)
-                                                                       (+ (oSSM sr) (* ord 524288)) (+ (oY) o) (+ (oCONV sr) (* ord 24576)) (+ (oCONV sw) (* ord 24576))
-                                                                       (vector-at P (pr/ps l 21)) (+ (oZ) o) eps (+ (oQ) o) (+ (oSSM sw) (* ord 524288))) 32 1024)]
+                                  s (m/pa X (vector-at P (pr/ps l 19)) (vector-at P (pr/ps l 20)) (vector-at P (pr/ps l 18)) (+ (oAB) o)
+                                           (+ (oSSM sr) (* ord 524288)) (+ (oY) o) (+ (oCONV sr) (* ord 24576)) (+ (oCONV sw) (* ord 24576)))
+                                  u (d f R en X PL (k/k-dnf) (m/pb X (vector-at P (pr/ps l 21)) (+ (oZ) o) eps (+ (oQ) o) (+ (oSSM sw) (* ord 524288)) 0 0 0) 32 1024)]
                               (recur (+ j 1))))))
                      b3 (bar f R en)]
-                 (grp! f R en X PL (vector-i64 (vector-at P (pr/ps l 22)) (vector-at P (pr/ps l 23)) 2560 4096 (oY) (oX) 1) n))
+                 (grp-n! f R en X PL (m/gs! X 0 (vector-at P (pr/ps l 22)) (vector-at P (pr/ps l 23)) 2560 4096 (oY) (oX) 1) 1 n))
                (let [kc (+ (oKC) (* ord (* (tmax) 1024)))
                      vc (+ (oVC) (* ord (* (tmax) 1024)))
-                     b2 (grp! f R en X PL (vector-i64 (vector-at P (pr/ps l 10)) (vector-at P (pr/ps l 11)) 8192 2560 (oH) (oQ) 0
-                                                     (vector-at P (pr/ps l 12)) (vector-at P (pr/ps l 13)) 1024 2560 (oH) (oK) 0
-                                                     (vector-at P (pr/ps l 14)) (vector-at P (pr/ps l 15)) 1024 2560 (oH) (oV) 0) n)
-                     qk (dy f R en X PL (k/k-qkr) (vector-i64 (vector-at P (pr/ps l 16)) (vector-at P (pr/ps l 17)) pos (oQ) (oK) (oV) kc vc base eps (ts)) 20 n 32)
+                     g0 (m/gs! X 0 (vector-at P (pr/ps l 10)) (vector-at P (pr/ps l 11)) 8192 2560 (oH) (oQ) 0)
+                     g1 (m/gs! X 1 (vector-at P (pr/ps l 12)) (vector-at P (pr/ps l 13)) 1024 2560 (oH) (oK) 0)
+                     g2 (m/gs! X 2 (vector-at P (pr/ps l 14)) (vector-at P (pr/ps l 15)) 1024 2560 (oH) (oV) 0)
+                     b2 (grp-n! f R en X PL g2 3 n)
+                     s (m/pa X (vector-at P (pr/ps l 16)) (vector-at P (pr/ps l 17)) pos (oQ) (oK) (oV) kc vc)
+                     qk (dy f R en X PL (k/k-qkr) (m/pb X base eps (ts) 0 0 0 0 0) 20 n 32)
                      b3 (bar f R en)
-                     at (dy f R en X PL (k/k-attd) (vector-i64 0 (ts) (+ pos 1) (oQ) 0 (oY) kc vc) 16 n 256)
+                     at (dy f R en X PL (k/k-attd) (m/pa X 0 (ts) (+ pos 1) (oQ) 0 (oY) kc vc) 16 n 256)
                      b4 (bar f R en)]
-                 (grp! f R en X PL (vector-i64 (vector-at P (pr/ps l 22)) (vector-at P (pr/ps l 23)) 2560 4096 (oY) (oX) 1) n)))
+                 (grp-n! f R en X PL (m/gs! X 0 (vector-at P (pr/ps l 22)) (vector-at P (pr/ps l 23)) 2560 4096 (oY) (oX) 1) 1 n)))
         r2 (rms f R en X PL (vector-at P (pr/ps l 1)) (oX) (oH) eps n)
         b7 (bar f R en)
-        b8 (grp! f R en X PL (vector-i64 (vector-at P (pr/ps l 4)) (vector-at P (pr/ps l 5)) 9216 2560 (oH) (oFG) 0
-                                        (vector-at P (pr/ps l 6)) (vector-at P (pr/ps l 7)) 9216 2560 (oH) (oFU) 0) n)
-        sw (dy f R en X PL (k/k-swiglu) (vector-i64 0 (ts) 9216 0 (oFU) (oFG) (oG2) 0) 36 n 256)
+        g4 (m/gs! X 0 (vector-at P (pr/ps l 4)) (vector-at P (pr/ps l 5)) 9216 2560 (oH) (oFG) 0)
+        g5 (m/gs! X 1 (vector-at P (pr/ps l 6)) (vector-at P (pr/ps l 7)) 9216 2560 (oH) (oFU) 0)
+        b8 (grp-n! f R en X PL g5 2 n)
+        sw (dy f R en X PL (k/k-swiglu) (m/pa X 0 (ts) 9216 0 (oFU) (oFG) (oG2) 0) 36 n 256)
         b9 (bar f R en)
-        dn2 (grp! f R en X PL (vector-i64 (vector-at P (pr/ps l 8)) (vector-at P (pr/ps l 9)) 2560 9216 (oG2) (oX) 1) n)]
+        dn2 (grp-n! f R en X PL (m/gs! X 0 (vector-at P (pr/ps l 8)) (vector-at P (pr/ps l 9)) 2560 9216 (oG2) (oX) 1) 1 n)]
     (if (and (= cap 1) (= (rem l 4) 1))
-      (dy f R en X PL (k/k-cpy) (vector-i64 0 (ts) 2560 0 (ts) (oX) (+ (oCT) (* (quot l 4) 2560)) 0) 10 n 256)
+      (dy f R en X PL (k/k-cpy) (m/pa X 0 (ts) 2560 0 (ts) (oX) (+ (oCT) (* (quot l 4) 2560)) 0) 10 n 256)
       0)))
 
 ;; n tokens (at positions pos ..) through the model into the open encoder en: token j is toks j, or when that is
@@ -177,7 +188,7 @@
   (let [g (pr/gbase)
         e0 (loop [j 0] (if (= j n) 0
              (let [tk (vector-at toks j)
-                   u (d f R en X PL (k/k-emb (vector-at P (+ g 1))) (vector-i64 (vector-at P g) (if (< tk 0) 0 tk) 2560 (if (< tk 0) 1 0) (+ (oTOK) (- -1 tk)) 0 (+ (oX) (* j (ts))) 0) 10 256)]
+                   u (d f R en X PL (k/k-emb (vector-at P (+ g 1))) (m/pa X (vector-at P g) (if (< tk 0) 0 tk) 2560 (if (< tk 0) 1 0) (+ (oTOK) (- -1 tk)) 0 (+ (oX) (* j (ts))) 0) 10 256)]
                (recur (+ j 1)))))
         eb (bar f R en)
         ly (loop [l 0] (if (= l nl) 0 (let [u (layer! f R en X PL P l pos n slot cap sv)] (recur (+ l 1)))))
@@ -186,7 +197,7 @@
         nh (- n h0)
         hd (if (= nh 0) 0 (mv f R en X PL (vector-at P g) (vector-at P (+ g 1)) (pr/q35-vocab) 2560 (+ (oH) (* h0 (ts))) (+ (oLG) (* h0 (ts))) 0 nh))
         hb (bar f R en)
-        am (if (= nh 0) 0 (dy f R en X PL (k/k-argmax) (vector-i64 0 (ts) (pr/q35-vocab) 0 (+ pos h0) (+ (oLG) (* h0 (ts))) (+ (oTOK) h0) (oLOG)) 1 nh 1024))]
+        am (if (= nh 0) 0 (dy f R en X PL (k/k-argmax) (m/pa X 0 (ts) (pr/q35-vocab) 0 (+ pos h0) (+ (oLG) (* h0 (ts))) (+ (oTOK) h0) (oLOG)) 1 nh 1024))]
     (bar f R en)))
 
 ;; step-body! in its own command buffer (committed)
@@ -630,15 +641,30 @@
         t2 (b/cc f now 0 0 0 0 0)]
     (vector-i64 t0 t1 t2 (vector-at g 0) (vector-at g 1))))
 
-;; load the pinned file, build the profile, run the prompt ids and steps greedy tokens: spec 0 plain, 1 drafted by
-;; the MTP head file mpath, 2 drafted by the DFlash drafter file mpath in blocks of bs (3 .. 16) (either pinned by
-;; mexpect); prints `greedy ...`
-;; and `q35-ns ...` on stderr (drafted also `q35-spec cycles ... accepted ...`)
-(defn run [f [:fn [[:i64 :i64 :i64] :i64]] path :string expect :string ids :vector-i64 steps :i64 nl :i64 mpath :string mexpect :string spec :i64 bs :i64] :i64
+;; ---- the loaded model as one vector H (so a server loads once and generates many times) ----
+;;   0 device  1 mach_absolute_time  2/3 R start/count  4/5 X start/count  6/7 PL start/count  8/9 P start/count
+;;   10/11 KI start/count  12 the header buffer (GGUF KVs and tensor infos, up to 64 MiB)  13 its length  14 KV count
+;;   15 tensor-info count; then R, X, PL, P and KI from word 16
+(defn h-slice [H :vector-i64 s :i64 n :i64] :vector-i64
+  (let [o (vector-alloc n)
+        u (loop [i 0] (if (= i n) 0 (let [w (vector-assoc! o i (vector-at H (+ s i)))] (recur (+ i 1)))))]
+    o))
+(defn h-R [H :vector-i64] :vector-i64 (h-slice H (vector-at H 2) (vector-at H 3)))
+(defn h-X [H :vector-i64] :vector-i64 (h-slice H (vector-at H 4) (vector-at H 5)))
+(defn h-PL [H :vector-i64] :vector-i64 (h-slice H (vector-at H 6) (vector-at H 7)))
+(defn h-P [H :vector-i64] :vector-i64 (h-slice H (vector-at H 8) (vector-at H 9)))
+(defn h-KI [H :vector-i64] :vector-i64 (h-slice H (vector-at H 10) (vector-at H 11)))
+
+(defn- h-put! [H :vector-i64 s :i64 v :vector-i64] :i64
+  (loop [i 0] (if (= i (vector-count v)) 0 (let [w (vector-assoc! H (+ s i) (vector-at v i))] (recur (+ i 1))))))
+
+;; open the pinned file (digest first), build the profile, upload the weights, compile the kernels; returns H
+(defn load [f [:fn [[:i64 :i64 :i64] :i64]] path :string expect :string] :vector-i64
   (let [dlopen (b/sym f "dlopen")
         h1 (b/open-framework f dlopen "/System/Library/Frameworks/Foundation.framework/Foundation")
         h2 (b/open-framework f dlopen "/System/Library/Frameworks/Metal.framework/Metal")
-        R (vector-i64 (b/sym f "objc_msgSend") (b/sym f "sel_registerName") (b/sym f "objc_getClass") (b/sym f "malloc"))
+        R0 (vector-i64 (b/sym f "objc_msgSend") (b/sym f "sel_registerName") (b/sym f "objc_getClass") (b/sym f "malloc"))
+        R (m/cached-r f R0)
         now (b/sym f "mach_absolute_time")
         device (b/cc f (b/sym f "MTLCreateSystemDefaultDevice") 0 0 0 0 0)
         dev (if (= device 0) (vector-at [0] 1) device)
@@ -693,7 +719,38 @@
         X (vector-i64 (b/sel f R "setComputePipelineState:") (b/sel f R "setBytes:length:atIndex:")
                       (b/sel f R "dispatchThreadgroups:threadsPerThreadgroup:")
                       (b/cc f (vector-at R 3) 160 0 0 0 0) queue W A (b/msg f R A "contents" 0 0 0)
-                      (b/sel f R "setBuffer:offset:atIndex:") acc now)
+                      (b/sel f R "setBuffer:offset:atIndex:") acc now
+                      (__r6-as :i64 (vector-alloc 16)) (__r6-as :i64 (vector-alloc 28)))
+        segs (vector-i64 (vector-count R) (vector-count X) (vector-count PL) (vector-count P) (vector-count KI))
+        H (vector-alloc (+ 16 (+ (vector-at segs 0) (+ (vector-at segs 1) (+ (vector-at segs 2) (+ (vector-at segs 3) (vector-at segs 4)))))))
+        hh0 (vector-assoc! H 0 dev)
+        hh1 (vector-assoc! H 1 now)
+        hh2 (loop [k 0 o 16] (if (= k 5) 0
+              (let [w0 (vector-assoc! H (+ 2 (* 2 k)) o) w1 (vector-assoc! H (+ 3 (* 2 k)) (vector-at segs k))] (recur (+ k 1) (+ o (vector-at segs k))))))
+        hh3 (h-put! H (vector-at H 2) R)
+        hh4 (h-put! H (vector-at H 4) X)
+        hh5 (h-put! H (vector-at H 6) PL)
+        hh6 (h-put! H (vector-at H 8) P)
+        hh7 (h-put! H (vector-at H 10) KI)
+        hh8 (vector-assoc! H 12 fbuf)
+        hh9 (vector-assoc! H 13 hb)
+        hh10 (vector-assoc! H 14 nk)
+        hh11 (vector-assoc! H 15 nt)]
+    H))
+
+;; load the pinned file, build the profile, run the prompt ids and steps greedy tokens: spec 0 plain, 1 drafted by
+;; the MTP head file mpath, 2 drafted by the DFlash drafter file mpath in blocks of bs (3 .. 16) (either pinned by
+;; mexpect); prints `greedy ...`
+;; and `q35-ns ...` on stderr (drafted also `q35-spec cycles ... accepted ...`)
+(defn run [f [:fn [[:i64 :i64 :i64] :i64]] path :string expect :string ids :vector-i64 steps :i64 nl :i64 mpath :string mexpect :string spec :i64 bs :i64] :i64
+  (let [H (load f path expect)
+        dev (vector-at H 0)
+        now (vector-at H 1)
+        R (h-R H)
+        X (h-X H)
+        PL (h-PL H)
+        P (h-P H)
+        acc (vector-at X 9)
         np (vector-count ids)
         u9 (if (> (+ np steps) (tmax)) (let [w (b/wr-text f R "refused: prompt and steps exceed the KV cache\n")] (vector-at [0] 1)) 0)
         u11 (if (and (= spec 2) (or (< bs 3) (> bs 16))) (let [w (b/wr-text f R "refused: DFlash block size outside 3 .. 16\n")] (vector-at [0] 1)) 0)

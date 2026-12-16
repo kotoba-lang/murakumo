@@ -17,6 +17,9 @@ engine/src/murakumo/engine/
   kernels.kotoba     the kernel library: one MSL source and the pipeline order (kernel ids)
   kernels/*.kotoba   MSL text by concern (quant matvec per dtype, norms, attention, delta net, head)
   model/<arch>.kotoba  the per-architecture step encoder: walks the profile's layers, picks kernels from the plan
+  ucd.kotoba         Unicode letter / mark / number / space ranges for the tokenizer (generated, engine/tools/gen-ucd.mts)
+  srv/*.kotoba       the /v1 server (E4): sockets and HTTP, JSON reader, byte-level BPE tokenizer, chat template
+engine/serve.kotoba  the server entry (kusanagi-serve, docs/engine-serve.md)
 bench/kernels/<arch>-metal/  entry programs (templates with the path, digest and prompt) and their gates
 ```
 

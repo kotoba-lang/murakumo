@@ -1,0 +1,271 @@
+(ns murakumo.engine.srv.tok
+  (:require [murakumo.engine.base :as b]
+            [murakumo.engine.ucd :as ucd]
+            [murakumo.engine.srv.buf :as u]))
+
+;; The model's own tokenizer, read from the GGUF (tokenizer.ggml.tokens, .merges, .token_type): byte-level BPE as
+;; Qwen3.5 ships it (tokenizer.json: Split on the regex below, ByteLevel without prefix space, BPE without
+;; ignore_merges, NFC normalizer). Special tokens (types 3 control and 4 user-defined) are matched in the text first,
+;; as llama.cpp tokenizes a rendered chat template. The pre-tokenizer regex
+;;   (?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+
+;; is written out as a scanner over codepoints (classes from murakumo.engine.ucd).
+;; Not done: NFC normalization (text that is not already NFC tokenizes differently from the reference).
+;;
+;; T (one vector of words; vectors are handles):
+;;   0 vocabulary size  1 header buffer (token strings live there)  2 string offsets  3 string lengths  4 token types
+;;   5 vocabulary hash (id + 1 per slot)  6 merge keys  7 merge values (rank x 2^18 + merged id)  8 byte -> id
+;;   9 codepoint -> byte + 1 (the byte-level alphabet, decode)  10 special ids  11 special count  12 eos id
+;;   13 <|im_end|>  14 <|endoftext|>  15 <think>  16 </think>  17 scratch (1 KiB)  18 merges  19 first bytes of specials
+
+(defn- tv [T :vector-i64 k :i64] :vector-i64 (__r6-as :vector-i64 (vector-at T k)))
+(defn- hbits [] :i64 19)
+(defn- hmask [] :i64 524287)
+
+(defn- fnv [f [:fn [[:i64 :i64 :i64] :i64]] p :i64 n :i64] :i64
+  (loop [i 0 h -3750763034362895579]
+    (if (= i n) (bit-and (bit-xor h (u64-shift-right h 29)) (hmask))
+      (recur (+ i 1) (* (bit-xor h (u/by f (+ p i))) 1099511628211)))))
+
+;; the id of the n bytes at p, or -1
+(defn lookup [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 T :vector-i64 p :i64 n :i64] :i64
+  (let [VH (tv T 5) TO (tv T 2) TL (tv T 3) base (vector-at T 1)]
+    (loop [h (fnv f p n) probes 0]
+      (let [e (vector-at VH h)]
+        (cond
+          (or (= e 0) (> probes 524288)) -1
+          (and (= (vector-at TL (- e 1)) n) (= (u/meq f S (+ base (vector-at TO (- e 1))) p n) 1)) (- e 1)
+          :else (recur (bit-and (+ h 1) (hmask)) (+ probes 1)))))))
+
+(defn- pair-slot [a :i64 bb :i64] :i64
+  (bit-and (u64-shift-right (* (+ (* a 262144) bb) -7046029254386353131) 45) (hmask)))
+;; rank x 2^18 + merged id of the pair (a, bb), or -1
+(defn pair [T :vector-i64 a :i64 bb :i64] :i64
+  (let [MK (tv T 6) MV (tv T 7) key (+ (+ (* a 262144) bb) 1)]
+    (loop [h (pair-slot a bb)]
+      (let [e (vector-at MK h)]
+        (cond (= e 0) -1 (= e key) (vector-at MV h) :else (recur (bit-and (+ h 1) (hmask))))))))
+
+;; the KV named key: its value start in the header buffer, or -1
+(defn- kv-at [f [:fn [[:i64 :i64 :i64] :i64]] p :i64 KI :vector-i64 nk :i64 key :string] :i64
+  (loop [k 0]
+    (if (= k nk) -1
+      (if (= (b/name-eq f (+ p (vector-at KI (* 4 k))) (vector-at KI (+ (* 4 k) 1)) key) 1) (vector-at KI (+ (* 4 k) 3)) (recur (+ k 1))))))
+
+;; GPT-2's byte-level alphabet: byte -> codepoint
+(defn- byte-cp [x :i64] :i64
+  (if (or (and (>= x 33) (<= x 126)) (and (>= x 161) (<= x 172)) (and (>= x 174) (<= x 255))) x
+    (+ 256 (loop [y 0 c 0] (if (= y x) c (recur (+ y 1) (if (or (and (>= y 33) (<= y 126)) (and (>= y 161) (<= y 172)) (and (>= y 174) (<= y 255))) c (+ c 1))))))))
+
+;; build T from the loaded header buffer p (KVs indexed by KI); refuses a file without a BPE vocabulary
+(defn build [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 R :vector-i64 p :i64 KI :vector-i64 nk :i64] :vector-i64
+  (let [T (vector-alloc 24)
+        tk (kv-at f p KI nk "tokenizer.ggml.tokens")
+        mg (kv-at f p KI nk "tokenizer.ggml.merges")
+        ty (kv-at f p KI nk "tokenizer.ggml.token_type")
+        eo (kv-at f p KI nk "tokenizer.ggml.eos_token_id")
+        md (kv-at f p KI nk "tokenizer.ggml.model")
+        u0 (if (or (< tk 0) (< mg 0) (< ty 0) (< md 0)) (let [w (b/wr-text f R "refused: the file has no tokenizer\n")] (vector-at [0] 1)) 0)
+        u1 (if (= (b/name-eq f (+ p (+ md 8)) (b/peek f (+ p md)) "gpt2") 1) 0 (let [w (b/wr-text f R "refused: the tokenizer is not byte-level BPE (gpt2)\n")] (vector-at [0] 1)))
+        nv (b/peek f (+ p (+ tk 4)))
+        TO (vector-alloc nv) TL (vector-alloc nv) TY (vector-alloc nv)
+        VH (vector-alloc 524288) MK (vector-alloc 524288) MV (vector-alloc 524288)
+        a0 (vector-assoc! T 0 nv) a1 (vector-assoc! T 1 p)
+        a2 (vector-assoc! T 2 (__r6-as :i64 TO)) a3 (vector-assoc! T 3 (__r6-as :i64 TL)) a4 (vector-assoc! T 4 (__r6-as :i64 TY))
+        a5 (vector-assoc! T 5 (__r6-as :i64 VH)) a6 (vector-assoc! T 6 (__r6-as :i64 MK)) a7 (vector-assoc! T 7 (__r6-as :i64 MV))
+        ;; token strings: u64 length + bytes each, from tk + 12
+        st (loop [i 0 o (+ tk 12)]
+             (if (= i nv) 0
+               (let [n (b/peek f (+ p o))
+                     w0 (vector-assoc! TO i (+ o 8)) w1 (vector-assoc! TL i n)
+                     h (loop [s (fnv f (+ p (+ o 8)) n)] (if (= (vector-at VH s) 0) s (recur (bit-and (+ s 1) (hmask)))))
+                     w2 (if (< (lookup f S T (+ p (+ o 8)) n) 0) (vector-assoc! VH h (+ i 1)) VH)]
+                 (recur (+ i 1) (+ (+ o 8) n)))))
+        tt (loop [i 0] (if (= i nv) 0 (let [w (vector-assoc! TY i (bit-and (b/peek f (+ p (+ (+ ty 12) (* 4 i)))) 4294967295))] (recur (+ i 1)))))
+        scr (b/cc f (u/g S (u/k-malloc)) 1040 0 0 0 0)
+        a17 (vector-assoc! T 17 scr)
+        nm (b/peek f (+ p (+ mg 4)))
+        a18 (vector-assoc! T 18 nm)
+        ;; merges "A B": rank r joins A and B into AB
+        ml (loop [r 0 o (+ mg 12)]
+             (if (= r nm) 0
+               (let [n (b/peek f (+ p o))
+                     q (+ p (+ o 8))
+                     sp (loop [i 0] (if (or (= i n) (= (u/by f (+ q i)) 32)) i (recur (+ i 1))))
+                     ia (lookup f S T q sp)
+                     ib (lookup f S T (+ q (+ sp 1)) (- n (+ sp 1)))
+                     c0 (u/mcpy f S scr q sp)
+                     c1 (u/mcpy f S (+ scr sp) (+ q (+ sp 1)) (- n (+ sp 1)))
+                     iab (if (> (- n 1) 1024) -1 (lookup f S T scr (- n 1)))
+                     w (if (or (< ia 0) (< ib 0) (< iab 0) (= sp n)) 0
+                         (let [key (+ (+ (* ia 262144) ib) 1)
+                               h (loop [s (pair-slot ia ib)] (if (or (= (vector-at MK s) 0) (= (vector-at MK s) key)) s (recur (bit-and (+ s 1) (hmask)))))]
+                           (if (= (vector-at MK h) key) 0
+                             (let [x0 (vector-assoc! MK h key) x1 (vector-assoc! MV h (+ (* r 262144) iab))] 0))))]
+                 (recur (+ r 1) (+ (+ o 8) n)))))
+        BID (vector-alloc 256) CPB (vector-alloc 512)
+        bl (loop [x 0]
+             (if (= x 256) 0
+               (let [cp (byte-cp x)
+                     n (if (< cp 128) (let [z (u/sb! f scr cp)] 1)
+                         (let [z0 (u/sb! f scr (bit-or 192 (i64-shift-right cp 6))) z1 (u/sb! f (+ scr 1) (bit-or 128 (bit-and cp 63)))] 2))
+                     id (lookup f S T scr n)
+                     u (if (< id 0) (let [w (b/wr-text f R "refused: the vocabulary lacks a byte-level symbol\n")] (vector-at [0] 1)) 0)
+                     w0 (vector-assoc! BID x id) w1 (vector-assoc! CPB cp (+ x 1))]
+                 (recur (+ x 1)))))
+        a8 (vector-assoc! T 8 (__r6-as :i64 BID)) a9 (vector-assoc! T 9 (__r6-as :i64 CPB))
+        ns0 (loop [i 0 c 0] (if (= i nv) c (recur (+ i 1) (if (or (= (vector-at TY i) 3) (= (vector-at TY i) 4)) (+ c 1) c))))
+        SP (vector-alloc (+ ns0 1)) SPF (vector-alloc 256)
+        sl (loop [i 0 c 0]
+             (if (= i nv) 0
+               (if (and (or (= (vector-at TY i) 3) (= (vector-at TY i) 4)) (> (vector-at TL i) 0))
+                 (let [w (vector-assoc! SP c i) w1 (vector-assoc! SPF (u/by f (+ p (vector-at TO i))) 1)] (recur (+ i 1) (+ c 1)))
+                 (recur (+ i 1) c))))
+        a10 (vector-assoc! T 10 (__r6-as :i64 SP)) a11 (vector-assoc! T 11 ns0) a19 (vector-assoc! T 19 (__r6-as :i64 SPF))
+        a12 (vector-assoc! T 12 (if (< eo 0) -1 (bit-and (b/peek f (+ p eo)) 4294967295)))
+        ;; the chat template's markers, found by text
+        a13 (vector-assoc! T 13 (lookup-text f S T "<|im_end|>"))
+        a14 (vector-assoc! T 14 (lookup-text f S T "<|endoftext|>"))
+        a15 (vector-assoc! T 15 (lookup-text f S T "<think>"))
+        a16 (vector-assoc! T 16 (lookup-text f S T "</think>"))]
+    T))
+
+;; the id of a text (startup only: the literal allocates)
+(defn- lookup-text [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 T :vector-i64 s :string] :i64
+  (let [v (vector-i64-from-bytes (string-to-utf8 s)) n (vector-count v) scr (vector-at T 17)
+        w (loop [i 0] (if (= i n) 0 (let [z (u/sb! f (+ scr i) (vector-at v i))] (recur (+ i 1)))))]
+    (lookup f S T scr n)))
+
+(defn eos? [T :vector-i64 id :i64] :i64
+  (if (or (= id (vector-at T 12)) (= id (vector-at T 13)) (= id (vector-at T 14))) 1 0))
+(defn think-open [T :vector-i64] :i64 (vector-at T 15))
+(defn think-close [T :vector-i64] :i64 (vector-at T 16))
+
+;; ---- encode -----------------------------------------------------------------------------------------------
+;; the class of codepoint c: 1 letter 2 mark 3 number 4 white space 0 other
+(defn ccls [S :vector-i64 c :i64] :i64
+  (cond
+    (< c 128) (cond (or (and (>= c 65) (<= c 90)) (and (>= c 97) (<= c 122))) 1
+                    (and (>= c 48) (<= c 57)) 3
+                    (or (and (>= c 9) (<= c 13)) (= c 32)) 4
+                    :else 0)
+    :else (let [U (u/vh S (u/k-ucd)) n (quot (vector-count U) 3)]
+            (loop [lo 0 hi n]
+              (if (>= lo hi) 0
+                (let [m (quot (+ lo hi) 2) a (vector-at U (* 3 m)) z (vector-at U (+ (* 3 m) 1))]
+                  (cond (< c a) (recur lo m) (> c z) (recur (+ m 1) hi) :else (vector-at U (+ (* 3 m) 2)))))))))
+
+;; BPE over the n bytes at p, appended to IDS from count c (at most cap): the new count, or -1 when full
+(defn- bpe! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 T :vector-i64 p :i64 n :i64 IDS :vector-i64 c :i64 cap :i64] :i64
+  (let [SY (u/vh S (u/k-sym)) BID (tv T 8)
+        n0 (if (> n (vector-count SY)) (vector-count SY) n)
+        z (loop [i 0] (if (= i n0) 0 (let [w (vector-assoc! SY i (vector-at BID (u/by f (+ p i))))] (recur (+ i 1)))))
+        m (loop [m n0]
+            (if (< m 2) m
+              (let [best (loop [k 0 br -1 bk -1]
+                           (if (>= k (- m 1)) bk
+                             (let [v (pair T (vector-at SY k) (vector-at SY (+ k 1)))
+                                   r (if (< v 0) -1 (u64-shift-right v 18))]
+                               (if (and (>= r 0) (or (< br 0) (< r br))) (recur (+ k 1) r k) (recur (+ k 1) br bk)))))]
+                (if (< best 0) m
+                  (let [v (pair T (vector-at SY best) (vector-at SY (+ best 1)))
+                        w (vector-assoc! SY best (bit-and v 262143))
+                        sh (loop [k (+ best 1)] (if (>= k (- m 1)) 0 (let [x (vector-assoc! SY k (vector-at SY (+ k 1)))] (recur (+ k 1)))))]
+                    (recur (- m 1)))))))]
+    (if (> (+ c m) cap) -1
+      (loop [i 0 cc c] (if (= i m) cc (let [w (vector-assoc! IDS cc (vector-at SY i))] (recur (+ i 1) (+ cc 1))))))))
+
+(defn- nl? [c :i64] :i64 (if (or (= c 10) (= c 13)) 1 0))
+(defn- lm? [k :i64] :i64 (if (or (= k 1) (= k 2)) 1 0))
+
+;; the end (codepoint index) of the pre-token starting at i of the m codepoints in CP
+(defn- piece-end [S :vector-i64 CP :vector-i64 m :i64 i :i64] :i64
+  (let [c (vector-at CP i) k (ccls S c)
+        c1 (if (< (+ i 1) m) (vector-at CP (+ i 1)) -1)
+        l1 (if (and (>= c1 65) (<= c1 90)) (+ c1 32) c1)
+        c2 (if (< (+ i 2) m) (vector-at CP (+ i 2)) -1)
+        l2 (if (and (>= c2 65) (<= c2 90)) (+ c2 32) c2)
+        k1 (if (< c1 0) -1 (ccls S c1))]
+    (cond
+      (and (= c 39) (or (= l1 115) (= l1 116) (= l1 109) (= l1 100))) (+ i 2)
+      (and (= c 39) (or (and (= l1 114) (= l2 101)) (and (= l1 118) (= l2 101)) (and (= l1 108) (= l2 108)))) (+ i 3)
+      (and (= (nl? c) 0) (not (= k 1)) (not (= k 3)) (= (lm? k1) 1))
+      (loop [j (+ i 1)] (if (and (< j m) (= (lm? (ccls S (vector-at CP j))) 1)) (recur (+ j 1)) j))
+      (= (lm? k) 1) (loop [j i] (if (and (< j m) (= (lm? (ccls S (vector-at CP j))) 1)) (recur (+ j 1)) j))
+      (= k 3) (+ i 1)
+      (or (= k 0) (and (= c 32) (= k1 0)))
+      (let [j0 (if (= c 32) (+ i 1) i)
+            j1 (loop [j j0] (if (and (< j m) (= (ccls S (vector-at CP j)) 0)) (recur (+ j 1)) j))]
+        (loop [j j1] (if (and (< j m) (= (nl? (vector-at CP j)) 1)) (recur (+ j 1)) j)))
+      :else
+      (let [e (loop [j i] (if (and (< j m) (= (ccls S (vector-at CP j)) 4)) (recur (+ j 1)) j))
+            q (loop [j (- e 1)] (if (< j i) -1 (if (= (nl? (vector-at CP j)) 1) j (recur (- j 1)))))]
+        (cond (>= q 0) (+ q 1) (= e m) e (>= (- e i) 2) (- e 1) :else e)))))
+
+;; the codepoint at p + o (of n bytes): [cp, length]; an invalid byte is one codepoint of class 0
+(defn utf8-at [f [:fn [[:i64 :i64 :i64] :i64]] p :i64 o :i64 n :i64] :i64
+  (let [c (u/by f (+ p o))
+        need (cond (< c 128) 1 (= (bit-and c 224) 192) 2 (= (bit-and c 240) 224) 3 (= (bit-and c 248) 240) 4 :else 0)
+        ok (if (or (= need 0) (> (+ o need) n)) 0
+             (loop [k 1] (if (= k need) 1 (if (= (bit-and (u/by f (+ p (+ o k))) 192) 128) (recur (+ k 1)) 0))))]
+    (if (= ok 0) (+ (* 1114112 1) 1114111)
+      (let [cp (cond (= need 1) c
+                     (= need 2) (bit-or (i64-shift-left (bit-and c 31) 6) (bit-and (u/by f (+ p (+ o 1))) 63))
+                     (= need 3) (bit-or (bit-or (i64-shift-left (bit-and c 15) 12) (i64-shift-left (bit-and (u/by f (+ p (+ o 1))) 63) 6)) (bit-and (u/by f (+ p (+ o 2))) 63))
+                     :else (bit-or (bit-or (i64-shift-left (bit-and c 7) 18) (i64-shift-left (bit-and (u/by f (+ p (+ o 1))) 63) 12))
+                                   (bit-or (i64-shift-left (bit-and (u/by f (+ p (+ o 2))) 63) 6) (bit-and (u/by f (+ p (+ o 3))) 63))))]
+        (+ (* need 1114112) cp)))))
+
+;; pre-tokenize and BPE the n bytes at p (no special tokens in them), appending to IDS: the new count or -1
+(defn- segment! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 T :vector-i64 p :i64 n :i64 IDS :vector-i64 c0 :i64 cap :i64] :i64
+  (let [CP (u/vh S (u/k-cp)) BO (u/vh S (u/k-bo))
+        m (loop [o 0 k 0]
+            (if (or (>= o n) (>= k (- (vector-count CP) 1))) (let [w (vector-assoc! BO k o)] k)
+              (let [x (utf8-at f p o n) len (quot x 1114112) cp (rem x 1114112)
+                    w0 (vector-assoc! CP k (if (= len 1) (if (= cp 1114111) 65533 cp) cp))
+                    w1 (vector-assoc! BO k o)]
+                (recur (+ o (if (= cp 1114111) 1 len)) (+ k 1)))))]
+    (loop [i 0 c c0]
+      (if (or (>= i m) (< c 0)) c
+        (let [e (piece-end S CP m i)]
+          (recur e (bpe! f S T (+ p (vector-at BO i)) (- (vector-at BO e) (vector-at BO i)) IDS c cap)))))))
+
+;; the longest special token at p + i (of n bytes): its id, or -1
+(defn- special-at [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 T :vector-i64 p :i64 i :i64 n :i64] :i64
+  (if (= (vector-at (tv T 19) (u/by f (+ p i))) 0) -1
+    (let [SP (tv T 10) TO (tv T 2) TL (tv T 3) base (vector-at T 1)]
+      (loop [k 0 best -1 bl 0]
+        (if (= k (vector-at T 11)) best
+          (let [id (vector-at SP k) l (vector-at TL id)]
+            (if (and (> l bl) (<= (+ i l) n) (= (u/meq f S (+ p i) (+ base (vector-at TO id)) l) 1))
+              (recur (+ k 1) id l) (recur (+ k 1) best bl))))))))
+
+;; the ids of the n bytes at p into IDS (at most cap): the count, or -1 when they do not fit
+(defn encode! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 T :vector-i64 p :i64 n :i64 IDS :vector-i64 cap :i64] :i64
+  (loop [i 0 s 0 c 0]
+    (cond
+      (< c 0) -1
+      (>= i n) (if (> n s) (segment! f S T (+ p s) (- n s) IDS c cap) c)
+      :else
+      (let [sp (special-at f S T p i n)]
+        (if (< sp 0) (recur (+ i 1) s c)
+          (let [c1 (if (> i s) (segment! f S T (+ p s) (- i s) IDS c cap) c)]
+            (if (or (< c1 0) (>= c1 cap)) -1
+              (let [w (vector-assoc! IDS c1 sp)]
+                (recur (+ i (vector-at (tv T 3) sp)) (+ i (vector-at (tv T 3) sp)) (+ c1 1))))))))))
+
+;; ---- decode -----------------------------------------------------------------------------------------------
+;; the bytes of token id into dst (at most 1024): control tokens give none, normal tokens map their byte-level
+;; alphabet back to bytes, other tokens (user-defined) are their text
+(defn detok! [f [:fn [[:i64 :i64 :i64] :i64]] S :vector-i64 T :vector-i64 id :i64 dst :i64] :i64
+  (if (or (< id 0) (>= id (vector-at T 0))) 0
+    (let [ty (vector-at (tv T 4) id) o (+ (vector-at T 1) (vector-at (tv T 2) id)) n (vector-at (tv T 3) id)]
+      (cond
+        (= ty 3) 0
+        (= ty 1) (let [CPB (tv T 9)]
+                   (loop [i 0 k 0]
+                     (if (or (>= i n) (>= k 1024)) k
+                       (let [x (utf8-at f o i n) len (quot x 1114112) cp (rem x 1114112)
+                             bv (if (< cp 512) (vector-at CPB cp) 0)
+                             w (if (> bv 0) (u/sb! f (+ dst k) (- bv 1)) 0)]
+                         (recur (+ i (if (= cp 1114111) 1 len)) (if (> bv 0) (+ k 1) k))))))
+        :else (let [m (if (> n 1024) 1024 n) w (u/mcpy f S dst o m)] m)))))
