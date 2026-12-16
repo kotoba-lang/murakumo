@@ -115,8 +115,29 @@ export interface ExecutionTarget {
 
 export type Disposition = "keep" | "move" | "retire";
 
+/** The three products the owner split Murakumo into on 2026-12-16. */
+export type ProductId = "kusanagi" | "murakumo" | "yamata";
+
+export interface Product {
+  productId: ProductId;
+  name: string;
+  /** The sword or serpent the name comes from, in kanji and reading. */
+  namesake: string;
+  namingOrigin: string;
+  role: string;
+  /** Canonical repositories, org/repo. */
+  repos: string[];
+  /** Public surfaces (hosts, binaries) the product owns. */
+  surfaces: string[];
+  ownerDirectiveRef: string;
+  decidedAt: string;
+  status: "accepted";
+}
+
 export interface Component {
   componentId: string;
+  /** The product this component belongs to after the split. */
+  productId: ProductId;
   name: string;
   repoPath: string;
   languageRuntime: string;
@@ -140,6 +161,40 @@ export interface MigrationStep {
   acceptance: string;
 }
 
+export type Reversibility = "reversible" | "reversible-with-cost" | "irreversible";
+export type RepoPlanAction = "decide" | "create-repo" | "move-with-history" | "pointer" | "register-ci" | "readme" | "retarget-refs" | "verify-live" | "tracking";
+
+/** One step of the repository split, with how to undo it. */
+export interface RepoPlanStep {
+  planStepId: string;
+  ordinal: number;
+  title: string;
+  repo: string;
+  action: RepoPlanAction;
+  dependsOn: string[];
+  reversibility: Reversibility;
+  /** How to undo the step; "none" only when irreversible. */
+  rollback: string;
+  /** What must hold before the step may run (for example: another worker's PR merged). */
+  gate: string;
+  requiresOwner: boolean;
+  status: "done" | "in-progress" | "gated" | "not-started";
+  evidenceRef: string;
+}
+
+/** A placement or naming choice in the split, with the evidence it rests on. */
+export interface RepoDecision {
+  decisionId: string;
+  subject: string;
+  chosen: string;
+  alternatives: string[];
+  evidence: string[];
+  reason: string;
+  evidenceStatus: EvidenceStatus;
+  status: "accepted" | "proposed";
+  decidedAt: string;
+}
+
 export interface PositioningData {
   asOf: string;
   positioning: TargetPositioning[];
@@ -150,4 +205,7 @@ export interface PositioningData {
   targets: ExecutionTarget[];
   components: Component[];
   steps: MigrationStep[];
+  products: Product[];
+  repoPlan: RepoPlanStep[];
+  repoDecisions: RepoDecision[];
 }

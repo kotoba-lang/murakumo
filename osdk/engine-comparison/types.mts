@@ -100,9 +100,13 @@ export interface MurakumoGeneration {
   summary: string;
 }
 
+/** The product a variant belongs to after the 2026-12-16 split (kotoba-lang/murakumo osdk/positioning-gap Product). */
+export type ProductId = "kusanagi" | "murakumo" | "yamata";
+
 export interface ImplementationVariant {
   variantId: string;
   generationId: string;
+  productId: ProductId;
   name: string;
   languageRuntime: string;
   /** `repo:path`, never a number. */
