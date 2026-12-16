@@ -490,7 +490,8 @@ export async function runLiveDevnetClosedLoop(options: {
         authorization: `Bearer ${options.token}`,
         "content-type": "application/json",
         "x-murakumo-tier": "agent-batch",
-        "x-murakumo-prefix-key": `en-devnet-${domainId}`,
+        // Router-owned name (yamata, network-awai/app-itonami-yamata names.mts).
+        "x-yamata-prefix-key": `en-devnet-${domainId}`,
       },
       body: JSON.stringify({
         model,
@@ -511,7 +512,8 @@ export async function runLiveDevnetClosedLoop(options: {
     const hardwareClass = resp.headers.get("x-murakumo-hardware-class") ?? "";
     const tier = (resp.headers.get("x-murakumo-tier") ?? "") as "interactive" | "agent-batch";
     const kekkaiGateHeader = resp.headers.get("x-murakumo-kekkai-gate") ?? "";
-    const prefixAffinityHeader = resp.headers.get("x-murakumo-prefix-affinity") ?? "";
+    const prefixAffinityHeader =
+      resp.headers.get("x-yamata-prefix-affinity") ?? resp.headers.get("x-murakumo-prefix-affinity") ?? "";
 
     const bodyJson = (await resp.json()) as {
       model?: string;
@@ -628,8 +630,8 @@ if (isDirect) {
     const tokenFile = val("--token-file");
     const token = tokenFile
       ? readFileSync(tokenFile, "utf8").trim()
-      : (process.env.MURAKUMO_ROUTER_TOKEN ?? "");
-    if (!token) throw new Error("Missing --token-file or MURAKUMO_ROUTER_TOKEN");
+      : (process.env.YAMATA_ROUTER_TOKEN ?? process.env.MURAKUMO_ROUTER_TOKEN ?? "");
+    if (!token) throw new Error("Missing --token-file or YAMATA_ROUTER_TOKEN");
     const domainsRaw = (val("--domains") ?? "ARB-1,ARB-2,ARB-4").split(",") as Array<"ARB-1" | "ARB-2" | "ARB-4">;
     const outPath = val("--out");
     const result = await runLiveDevnetClosedLoop({ routerUrl, token, domains: domainsRaw });
