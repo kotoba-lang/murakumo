@@ -53,6 +53,23 @@ jobs:
       - name: Supervisor and deployed-file manifest tests
         run: node --test tools/fleet-router/supervisor.test.mts
 
+  positioning-gap-osdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: osdk/positioning-gap
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Ontology compiles, gap report is generated from it, tests pass
+        run: pnpm run check
+
   packaged-node-economy:
     runs-on: ubuntu-latest
     steps:

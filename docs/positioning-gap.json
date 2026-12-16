@@ -1,0 +1,2583 @@
+{
+  "schema": "murakumo.positioning-gap.v1",
+  "gap": {
+    "overallFitPct": 25,
+    "observedOnlyFitPct": 25.6,
+    "criticalMet": 2,
+    "criticalTotal": 7,
+    "statusCounts": {
+      "met": 4,
+      "partial": 5,
+      "missing": 13,
+      "conflicting": 5
+    },
+    "areas": [
+      {
+        "area": "role",
+        "requirements": 2,
+        "weight": 5,
+        "coveragePct": 0,
+        "counts": {
+          "met": 0,
+          "partial": 0,
+          "missing": 0,
+          "conflicting": 2
+        }
+      },
+      {
+        "area": "api",
+        "requirements": 2,
+        "weight": 4,
+        "coveragePct": 0,
+        "counts": {
+          "met": 0,
+          "partial": 0,
+          "missing": 2,
+          "conflicting": 0
+        }
+      },
+      {
+        "area": "model-mgmt",
+        "requirements": 6,
+        "weight": 10,
+        "coveragePct": 40,
+        "counts": {
+          "met": 1,
+          "partial": 3,
+          "missing": 2,
+          "conflicting": 0
+        }
+      },
+      {
+        "area": "language",
+        "requirements": 2,
+        "weight": 5,
+        "coveragePct": 20,
+        "counts": {
+          "met": 0,
+          "partial": 1,
+          "missing": 0,
+          "conflicting": 1
+        }
+      },
+      {
+        "area": "toolchain",
+        "requirements": 2,
+        "weight": 5,
+        "coveragePct": 80,
+        "counts": {
+          "met": 1,
+          "partial": 1,
+          "missing": 0,
+          "conflicting": 0
+        }
+      },
+      {
+        "area": "hw-target",
+        "requirements": 5,
+        "weight": 8,
+        "coveragePct": 25,
+        "counts": {
+          "met": 1,
+          "partial": 0,
+          "missing": 4,
+          "conflicting": 0
+        }
+      },
+      {
+        "area": "wasm-target",
+        "requirements": 3,
+        "weight": 4,
+        "coveragePct": 0,
+        "counts": {
+          "met": 0,
+          "partial": 0,
+          "missing": 3,
+          "conflicting": 0
+        }
+      },
+      {
+        "area": "ops",
+        "requirements": 3,
+        "weight": 4,
+        "coveragePct": 25,
+        "counts": {
+          "met": 1,
+          "partial": 0,
+          "missing": 0,
+          "conflicting": 2
+        }
+      },
+      {
+        "area": "packaging",
+        "requirements": 2,
+        "weight": 3,
+        "coveragePct": 0,
+        "counts": {
+          "met": 0,
+          "partial": 0,
+          "missing": 2,
+          "conflicting": 0
+        }
+      }
+    ],
+    "requirements": [
+      {
+        "requirementId": "r-role-engine",
+        "area": "role",
+        "title": "Engine first",
+        "status": "conflicting",
+        "gapScore": 1,
+        "weight": 3,
+        "critical": true,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-serve-v1",
+          "s-cli",
+          "s-readme"
+        ],
+        "earliestMetDay": 22
+      },
+      {
+        "requirementId": "r-role-fleet-layer",
+        "area": "role",
+        "title": "Fleet is a separate layer",
+        "status": "conflicting",
+        "gapScore": 1,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-move-router",
+          "s-move-control-plane"
+        ],
+        "earliestMetDay": 12
+      },
+      {
+        "requirementId": "r-api-openai",
+        "area": "api",
+        "title": "OpenAI-compatible /v1 from the engine",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 3,
+        "critical": true,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-serve-v1"
+        ],
+        "earliestMetDay": 10
+      },
+      {
+        "requirementId": "r-api-native",
+        "area": "api",
+        "title": "Ollama-style native API",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-native-api"
+        ],
+        "earliestMetDay": 14
+      },
+      {
+        "requirementId": "r-mm-cli",
+        "area": "model-mgmt",
+        "title": "pull / run / serve / list / ps / rm CLI",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 2,
+        "critical": true,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-cli"
+        ],
+        "earliestMetDay": 15
+      },
+      {
+        "requirementId": "r-mm-config",
+        "area": "model-mgmt",
+        "title": "Modelfile-like model config",
+        "status": "partial",
+        "gapScore": 0.5,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "hypothesis",
+        "blockingStepIds": [
+          "s-model-store"
+        ],
+        "earliestMetDay": 21
+      },
+      {
+        "requirementId": "r-mm-library",
+        "area": "model-mgmt",
+        "title": "Digest-pinned model library",
+        "status": "partial",
+        "gapScore": 0.5,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-model-store"
+        ],
+        "earliestMetDay": 21
+      },
+      {
+        "requirementId": "r-mm-gguf",
+        "area": "model-mgmt",
+        "title": "GGUF weights",
+        "status": "met",
+        "gapScore": 0,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [],
+        "earliestMetDay": 0
+      },
+      {
+        "requirementId": "r-mm-families",
+        "area": "model-mgmt",
+        "title": "Model families",
+        "status": "partial",
+        "gapScore": 0.5,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-families"
+        ],
+        "earliestMetDay": 35
+      },
+      {
+        "requirementId": "r-mm-offload",
+        "area": "model-mgmt",
+        "title": "Automatic GPU offload",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "hypothesis",
+        "blockingStepIds": [
+          "s-cpu",
+          "s-offload"
+        ],
+        "earliestMetDay": 36
+      },
+      {
+        "requirementId": "r-lang-kotoba",
+        "area": "language",
+        "title": "Engine written in Kotoba",
+        "status": "partial",
+        "gapScore": 0.5,
+        "weight": 2,
+        "critical": true,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-kernels-amu"
+        ],
+        "earliestMetDay": 20
+      },
+      {
+        "requirementId": "r-lang-no-ext-runtime",
+        "area": "language",
+        "title": "No external runtime on the engine path",
+        "status": "conflicting",
+        "gapScore": 1,
+        "weight": 3,
+        "critical": true,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-serve-v1",
+          "s-move-router",
+          "s-retire-external"
+        ],
+        "earliestMetDay": 14
+      },
+      {
+        "requirementId": "r-tc-amu-selfhost",
+        "area": "toolchain",
+        "title": "Built by Amu selfhost",
+        "status": "met",
+        "gapScore": 0,
+        "weight": 3,
+        "critical": true,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [],
+        "earliestMetDay": 0
+      },
+      {
+        "requirementId": "r-tc-kernels-amu",
+        "area": "toolchain",
+        "title": "GPU kernels from Amu",
+        "status": "partial",
+        "gapScore": 0.5,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "amu-msl-kir2",
+          "s-kernels-amu"
+        ],
+        "earliestMetDay": 20
+      },
+      {
+        "requirementId": "r-hw-metal",
+        "area": "hw-target",
+        "title": "Apple Metal",
+        "status": "met",
+        "gapScore": 0,
+        "weight": 2,
+        "critical": true,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [],
+        "earliestMetDay": 0
+      },
+      {
+        "requirementId": "r-hw-vulkan",
+        "area": "hw-target",
+        "title": "Vulkan (AMD / Intel / ARM)",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "amu-vulkan-exec",
+          "s-vulkan"
+        ],
+        "earliestMetDay": 30
+      },
+      {
+        "requirementId": "r-hw-cuda",
+        "area": "hw-target",
+        "title": "NVIDIA CUDA",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "amu-cuda",
+          "s-cuda"
+        ],
+        "earliestMetDay": 55
+      },
+      {
+        "requirementId": "r-hw-cpu",
+        "area": "hw-target",
+        "title": "CPU (aarch64, x86_64)",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-cpu"
+        ],
+        "earliestMetDay": 22
+      },
+      {
+        "requirementId": "r-hw-android",
+        "area": "hw-target",
+        "title": "Awai OS (Android)",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "amu-android",
+          "s-android"
+        ],
+        "earliestMetDay": 28
+      },
+      {
+        "requirementId": "r-wasm-browser",
+        "area": "wasm-target",
+        "title": "Browser Wasm + WebGPU",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "amu-wgsl",
+          "s-wasm-browser"
+        ],
+        "earliestMetDay": 32
+      },
+      {
+        "requirementId": "r-wasm-wasi",
+        "area": "wasm-target",
+        "title": "WASI component",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-wasm-wasi"
+        ],
+        "earliestMetDay": 27
+      },
+      {
+        "requirementId": "r-wasm-webview",
+        "area": "wasm-target",
+        "title": "Awai OS WebView",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-webview"
+        ],
+        "earliestMetDay": 35
+      },
+      {
+        "requirementId": "r-ops-install",
+        "area": "ops",
+        "title": "One-step install, local server",
+        "status": "conflicting",
+        "gapScore": 1,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-cli",
+          "s-readme",
+          "s-release"
+        ],
+        "earliestMetDay": 35
+      },
+      {
+        "requirementId": "r-ops-bench",
+        "area": "ops",
+        "title": "Speed only as published benchmarks",
+        "status": "met",
+        "gapScore": 0,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [],
+        "earliestMetDay": 0
+      },
+      {
+        "requirementId": "r-ops-policy",
+        "area": "ops",
+        "title": "Repository policy: zero .sh / .mjs",
+        "status": "conflicting",
+        "gapScore": 1,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-move-control-plane",
+          "s-retire-external"
+        ],
+        "earliestMetDay": 14
+      },
+      {
+        "requirementId": "r-pkg-release",
+        "area": "packaging",
+        "title": "Versioned, signed releases per target",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 2,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-release"
+        ],
+        "earliestMetDay": 35
+      },
+      {
+        "requirementId": "r-pkg-engine-artifact",
+        "area": "packaging",
+        "title": "Engine is its own artifact",
+        "status": "missing",
+        "gapScore": 1,
+        "weight": 1,
+        "critical": false,
+        "evidenceStatus": "observed",
+        "blockingStepIds": [
+          "s-move-control-plane",
+          "s-release"
+        ],
+        "earliestMetDay": 35
+      }
+    ],
+    "criticalPath": {
+      "order": [
+        "s-record",
+        "amu-msl-kir2",
+        "amu-vulkan-exec",
+        "amu-wgsl",
+        "amu-android",
+        "amu-cuda",
+        "s-serve-v1",
+        "s-native-api",
+        "s-cli",
+        "s-model-store",
+        "s-move-router",
+        "s-move-control-plane",
+        "s-retire-external",
+        "s-kernels-amu",
+        "s-cpu",
+        "s-families",
+        "s-vulkan",
+        "s-offload",
+        "s-android",
+        "s-cuda",
+        "s-wasm-wasi",
+        "s-wasm-browser",
+        "s-webview",
+        "s-readme",
+        "s-release"
+      ],
+      "path": [
+        "amu-vulkan-exec",
+        "amu-cuda",
+        "s-cuda"
+      ],
+      "lengthDays": 55,
+      "remainingEffortDays": 205,
+      "schedule": [
+        {
+          "stepId": "s-record",
+          "earliestStart": 0,
+          "earliestFinish": 0,
+          "slack": 19,
+          "critical": false,
+          "drivenBy": null
+        },
+        {
+          "stepId": "amu-msl-kir2",
+          "earliestStart": 0,
+          "earliestFinish": 8,
+          "slack": 21,
+          "critical": false,
+          "drivenBy": null
+        },
+        {
+          "stepId": "amu-vulkan-exec",
+          "earliestStart": 0,
+          "earliestFinish": 20,
+          "slack": 0,
+          "critical": true,
+          "drivenBy": null
+        },
+        {
+          "stepId": "amu-wgsl",
+          "earliestStart": 0,
+          "earliestFinish": 12,
+          "slack": 30,
+          "critical": false,
+          "drivenBy": null
+        },
+        {
+          "stepId": "amu-android",
+          "earliestStart": 0,
+          "earliestFinish": 10,
+          "slack": 36,
+          "critical": false,
+          "drivenBy": null
+        },
+        {
+          "stepId": "amu-cuda",
+          "earliestStart": 20,
+          "earliestFinish": 45,
+          "slack": 0,
+          "critical": true,
+          "drivenBy": "amu-vulkan-exec"
+        },
+        {
+          "stepId": "s-serve-v1",
+          "earliestStart": 0,
+          "earliestFinish": 10,
+          "slack": 19,
+          "critical": false,
+          "drivenBy": null
+        },
+        {
+          "stepId": "s-native-api",
+          "earliestStart": 10,
+          "earliestFinish": 14,
+          "slack": 41,
+          "critical": false,
+          "drivenBy": "s-serve-v1"
+        },
+        {
+          "stepId": "s-cli",
+          "earliestStart": 10,
+          "earliestFinish": 15,
+          "slack": 30,
+          "critical": false,
+          "drivenBy": "s-serve-v1"
+        },
+        {
+          "stepId": "s-model-store",
+          "earliestStart": 15,
+          "earliestFinish": 21,
+          "slack": 30,
+          "critical": false,
+          "drivenBy": "s-cli"
+        },
+        {
+          "stepId": "s-move-router",
+          "earliestStart": 0,
+          "earliestFinish": 4,
+          "slack": 38,
+          "critical": false,
+          "drivenBy": null
+        },
+        {
+          "stepId": "s-move-control-plane",
+          "earliestStart": 4,
+          "earliestFinish": 12,
+          "slack": 38,
+          "critical": false,
+          "drivenBy": "s-move-router"
+        },
+        {
+          "stepId": "s-retire-external",
+          "earliestStart": 12,
+          "earliestFinish": 14,
+          "slack": 38,
+          "critical": false,
+          "drivenBy": "s-move-control-plane"
+        },
+        {
+          "stepId": "s-kernels-amu",
+          "earliestStart": 10,
+          "earliestFinish": 20,
+          "slack": 19,
+          "critical": false,
+          "drivenBy": "s-serve-v1"
+        },
+        {
+          "stepId": "s-cpu",
+          "earliestStart": 10,
+          "earliestFinish": 22,
+          "slack": 20,
+          "critical": false,
+          "drivenBy": "s-serve-v1"
+        },
+        {
+          "stepId": "s-families",
+          "earliestStart": 20,
+          "earliestFinish": 35,
+          "slack": 20,
+          "critical": false,
+          "drivenBy": "s-kernels-amu"
+        },
+        {
+          "stepId": "s-vulkan",
+          "earliestStart": 20,
+          "earliestFinish": 30,
+          "slack": 19,
+          "critical": false,
+          "drivenBy": "amu-vulkan-exec"
+        },
+        {
+          "stepId": "s-offload",
+          "earliestStart": 30,
+          "earliestFinish": 36,
+          "slack": 19,
+          "critical": false,
+          "drivenBy": "s-vulkan"
+        },
+        {
+          "stepId": "s-android",
+          "earliestStart": 22,
+          "earliestFinish": 28,
+          "slack": 24,
+          "critical": false,
+          "drivenBy": "s-cpu"
+        },
+        {
+          "stepId": "s-cuda",
+          "earliestStart": 45,
+          "earliestFinish": 55,
+          "slack": 0,
+          "critical": true,
+          "drivenBy": "amu-cuda"
+        },
+        {
+          "stepId": "s-wasm-wasi",
+          "earliestStart": 22,
+          "earliestFinish": 27,
+          "slack": 28,
+          "critical": false,
+          "drivenBy": "s-cpu"
+        },
+        {
+          "stepId": "s-wasm-browser",
+          "earliestStart": 22,
+          "earliestFinish": 32,
+          "slack": 20,
+          "critical": false,
+          "drivenBy": "s-cpu"
+        },
+        {
+          "stepId": "s-webview",
+          "earliestStart": 32,
+          "earliestFinish": 35,
+          "slack": 20,
+          "critical": false,
+          "drivenBy": "s-wasm-browser"
+        },
+        {
+          "stepId": "s-readme",
+          "earliestStart": 21,
+          "earliestFinish": 22,
+          "slack": 30,
+          "critical": false,
+          "drivenBy": "s-model-store"
+        },
+        {
+          "stepId": "s-release",
+          "earliestStart": 32,
+          "earliestFinish": 35,
+          "slack": 20,
+          "critical": false,
+          "drivenBy": "s-wasm-browser"
+        }
+      ]
+    },
+    "releasePath": [
+      "s-serve-v1",
+      "s-cpu",
+      "s-wasm-browser",
+      "s-release"
+    ],
+    "releaseDay": 35
+  },
+  "asOf": "2026-12-16T06:15:00Z",
+  "positioning": [
+    {
+      "positioningId": "murakumo-2026-12",
+      "name": "Murakumo: an Ollama-like inference engine in Kotoba, built by Amu selfhost",
+      "statement": "Murakumo is first an inference engine for one machine, close to Ollama in use: pull a model, run it, serve it on a local OpenAI-compatible API, manage the models on disk. Its engine is Kotoba compiled by Amu selfhost, with no Node, TypeScript, C, Python or third-party engine on the engine path. It runs on every hardware backend Amu supports, and as Wasm emitted by Amu in the browser, under WASI and in the Awai OS WebView.",
+      "referenceProduct": "Ollama",
+      "referenceVersion": "v0.40.22 (2026-12-05)",
+      "ownerDirectiveRef": "owner direction 2026-12-16 (codex:murakumo-positioning-gap, item 1175): 'murakumo のポジショニングを改めて整理して, 基本的には 推論 engine, ollama に近い立場で, kotoba, amu selfhost が望ましい, また実行環境が amu 対応 hw に加えて amu 経由からの wasm も対応'",
+      "decidedAt": "2026-12-16T06:15:00Z",
+      "fleetPlacement": "The fleet router, control plane, node enrollment, economy and public gateway leave kotoba-lang/murakumo for network-awai/cloud-murakumo (which already runs the public fleet gateway). network-awai/app-murakumo keeps the cluster-ops OSDK ontology. Fleet nodes run the Murakumo engine as one backend among others; the engine never depends on the fleet.",
+      "fleetPlacementStatus": "proposed"
+    }
+  ],
+  "requirements": [
+    {
+      "requirementId": "r-role-engine",
+      "positioningId": "murakumo-2026-12",
+      "area": "role",
+      "title": "Engine first",
+      "ideal": "Murakumo's product is a single-node inference engine; running a model locally is the first thing it does.",
+      "acceptanceCriterion": "The README lead and Quick start install the engine and run a model with no external model server and no fleet enrollment.",
+      "weight": 3,
+      "critical": true,
+      "referenceFeatureIds": [
+        "ol-install"
+      ]
+    },
+    {
+      "requirementId": "r-role-fleet-layer",
+      "positioningId": "murakumo-2026-12",
+      "area": "role",
+      "title": "Fleet is a separate layer",
+      "ideal": "Fleet routing, control plane, enrollment and economy live outside the engine repository and the engine never imports them.",
+      "acceptanceCriterion": "kotoba-lang/murakumo contains no fleet router, control plane or node CLI, and network-awai/cloud-murakumo holds them.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-api-openai",
+      "positioningId": "murakumo-2026-12",
+      "area": "api",
+      "title": "OpenAI-compatible /v1 from the engine",
+      "ideal": "The engine binary itself serves /v1/chat/completions (streaming), /v1/completions, /v1/models and /v1/embeddings on localhost.",
+      "acceptanceCriterion": "curl localhost:<port>/v1/chat/completions with stream=true against the engine binary returns tokens equal to the engine's greedy oracle.",
+      "weight": 3,
+      "critical": true,
+      "referenceFeatureIds": [
+        "ol-openai"
+      ]
+    },
+    {
+      "requirementId": "r-api-native",
+      "positioningId": "murakumo-2026-12",
+      "area": "api",
+      "title": "Ollama-style native API",
+      "ideal": "The engine serves /api/generate, /api/chat, /api/tags, /api/show, /api/ps and /api/pull with NDJSON streaming.",
+      "acceptanceCriterion": "An Ollama client (for example the ollama Python library) pointed at the engine lists models and completes a chat.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-api"
+      ]
+    },
+    {
+      "requirementId": "r-mm-cli",
+      "positioningId": "murakumo-2026-12",
+      "area": "model-mgmt",
+      "title": "pull / run / serve / list / ps / rm CLI",
+      "ideal": "`murakumo pull`, `run`, `serve`, `list`, `ps`, `rm`, `show`, `stop` manage and run local models.",
+      "acceptanceCriterion": "Each subcommand exists in the engine CLI and a CI test runs pull -> run -> rm on a small model.",
+      "weight": 2,
+      "critical": true,
+      "referenceFeatureIds": [
+        "ol-cli"
+      ]
+    },
+    {
+      "requirementId": "r-mm-config",
+      "positioningId": "murakumo-2026-12",
+      "area": "model-mgmt",
+      "title": "Modelfile-like model config",
+      "ideal": "A declarative Kotoba model file names the weights (by digest), parameters, chat template and system prompt.",
+      "acceptanceCriterion": "`murakumo create -f <file>` builds a runnable model from a GGUF and the parameters show in `murakumo show`.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-modelfile"
+      ]
+    },
+    {
+      "requirementId": "r-mm-library",
+      "positioningId": "murakumo-2026-12",
+      "area": "model-mgmt",
+      "title": "Digest-pinned model library",
+      "ideal": "Models are pulled by name:tag from a library manifest; every blob is sha256-checked before use.",
+      "acceptanceCriterion": "`murakumo pull qwen2.5:0.5b` downloads, verifies the digest and refuses a tampered blob.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-library"
+      ]
+    },
+    {
+      "requirementId": "r-mm-gguf",
+      "positioningId": "murakumo-2026-12",
+      "area": "model-mgmt",
+      "title": "GGUF weights",
+      "ideal": "The engine reads GGUF directly, at least Q8_0 and Q4_K_M.",
+      "acceptanceCriterion": "The engine loads a Q8_0 and a Q4_K_M GGUF and its greedy tokens equal a pinned oracle.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-gguf"
+      ]
+    },
+    {
+      "requirementId": "r-mm-families",
+      "positioningId": "murakumo-2026-12",
+      "area": "model-mgmt",
+      "title": "Model families",
+      "ideal": "The engine runs the families people pull from a library: Qwen, Llama, Gemma, Mistral, plus MoE.",
+      "acceptanceCriterion": "At least four families pass the oracle gate, one of them MoE.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-mm-offload",
+      "positioningId": "murakumo-2026-12",
+      "area": "model-mgmt",
+      "title": "Automatic GPU offload",
+      "ideal": "The engine measures free GPU memory, puts what fits on the GPU and runs the rest on CPU; `ps` shows the split.",
+      "acceptanceCriterion": "A model larger than GPU memory runs with a reported CPU/GPU split and the same tokens as the all-GPU run.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-offload"
+      ]
+    },
+    {
+      "requirementId": "r-lang-kotoba",
+      "positioningId": "murakumo-2026-12",
+      "area": "language",
+      "title": "Engine written in Kotoba",
+      "ideal": "Every engine source file, kernels included, is Kotoba; GPU code is emitted from Kotoba, not hand-written in MSL/GLSL/CUDA.",
+      "acceptanceCriterion": "The engine path has only .kotoba sources; no hand-written shader text is loaded at run time.",
+      "weight": 2,
+      "critical": true,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-lang-no-ext-runtime",
+      "positioningId": "murakumo-2026-12",
+      "area": "language",
+      "title": "No external runtime on the engine path",
+      "ideal": "Serving a request touches no Node, TypeScript, C, Python, Hermes or third-party engine (KOTOBA-262).",
+      "acceptanceCriterion": "Process tree of a serving engine contains only the Amu-built binary; no Splash, llama-server, node or python.",
+      "weight": 3,
+      "critical": true,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-tc-amu-selfhost",
+      "positioningId": "murakumo-2026-12",
+      "area": "toolchain",
+      "title": "Built by Amu selfhost",
+      "ideal": "bin/amu (selfhost) builds the engine from source, reproducibly.",
+      "acceptanceCriterion": "Two clean builds with the pinned bin/amu give the same engine digest.",
+      "weight": 3,
+      "critical": true,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-tc-kernels-amu",
+      "positioningId": "murakumo-2026-12",
+      "area": "toolchain",
+      "title": "GPU kernels from Amu",
+      "ideal": "Amu emits every GPU kernel (MSL, SPIR-V, WGSL, CUDA) from KIR v2.",
+      "acceptanceCriterion": "No file under bench/kernels/ is read by the engine; each kernel's bytes come from bin/amu.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-hw-metal",
+      "positioningId": "murakumo-2026-12",
+      "area": "hw-target",
+      "title": "Apple Metal",
+      "ideal": "macOS arm64 GPU through Metal.",
+      "acceptanceCriterion": "The engine passes the oracle gate on an owned Apple-silicon Mac.",
+      "weight": 2,
+      "critical": true,
+      "referenceFeatureIds": [
+        "ol-backends"
+      ]
+    },
+    {
+      "requirementId": "r-hw-vulkan",
+      "positioningId": "murakumo-2026-12",
+      "area": "hw-target",
+      "title": "Vulkan (AMD / Intel / ARM)",
+      "ideal": "Linux GPU through Vulkan/SPIR-V, including the owned 7735HS and gad nodes.",
+      "acceptanceCriterion": "The engine passes the oracle gate on 7735HS (RADV) through an Amu-built executor.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-backends"
+      ]
+    },
+    {
+      "requirementId": "r-hw-cuda",
+      "positioningId": "murakumo-2026-12",
+      "area": "hw-target",
+      "title": "NVIDIA CUDA",
+      "ideal": "NVIDIA GPUs through an Amu-emitted kernel route.",
+      "acceptanceCriterion": "The engine passes the oracle gate on an NVIDIA GPU.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-backends"
+      ]
+    },
+    {
+      "requirementId": "r-hw-cpu",
+      "positioningId": "murakumo-2026-12",
+      "area": "hw-target",
+      "title": "CPU (aarch64, x86_64)",
+      "ideal": "A CPU path on every Amu native target, used alone or as the offload spill.",
+      "acceptanceCriterion": "The engine passes the oracle gate CPU-only on aarch64-macos and x86_64-linux.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-hw-android",
+      "positioningId": "murakumo-2026-12",
+      "area": "hw-target",
+      "title": "Awai OS (Android)",
+      "ideal": "The engine runs natively on Awai OS (Android 17 Cuttlefish) as an Amu-built Bionic program.",
+      "acceptanceCriterion": "The engine passes the oracle gate inside the Awai OS VM on gad.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-wasm-browser",
+      "positioningId": "murakumo-2026-12",
+      "area": "wasm-target",
+      "title": "Browser Wasm + WebGPU",
+      "ideal": "Amu compiles the engine to wasm32 with WGSL kernels and it runs in a browser.",
+      "acceptanceCriterion": "A page loads the Amu-built .wasm, runs Qwen2.5-0.5B on WebGPU and matches the oracle tokens.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-wasm-wasi",
+      "positioningId": "murakumo-2026-12",
+      "area": "wasm-target",
+      "title": "WASI component",
+      "ideal": "Amu emits the engine as a WASI component that runs CPU-only under wasmtime.",
+      "acceptanceCriterion": "wasmtime runs the component and its tokens equal the oracle.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-wasm-webview",
+      "positioningId": "murakumo-2026-12",
+      "area": "wasm-target",
+      "title": "Awai OS WebView",
+      "ideal": "The browser build runs inside the Awai OS WebView 157.",
+      "acceptanceCriterion": "The browser build passes the oracle gate in WebView 157 inside the Awai OS VM.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-ops-install",
+      "positioningId": "murakumo-2026-12",
+      "area": "ops",
+      "title": "One-step install, local server",
+      "ideal": "One installer puts the engine binary on PATH; `murakumo serve` listens on a loopback port with no cloud account.",
+      "acceptanceCriterion": "On a clean Mac and a clean Linux box, install + `murakumo run <model>` works with no other process.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-install"
+      ]
+    },
+    {
+      "requirementId": "r-ops-bench",
+      "positioningId": "murakumo-2026-12",
+      "area": "ops",
+      "title": "Speed only as published benchmarks",
+      "ideal": "Every speed number has reproduction steps, raw data and a sha256 (AWAI-18).",
+      "acceptanceCriterion": "bench/published/index.json lists every number the README shows.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-ops-policy",
+      "positioningId": "murakumo-2026-12",
+      "area": "ops",
+      "title": "Repository policy: zero .sh / .mjs",
+      "ideal": "The engine repository holds no .sh or .mjs files.",
+      "acceptanceCriterion": "git ls-files '*.sh' '*.mjs' prints nothing.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": []
+    },
+    {
+      "requirementId": "r-pkg-release",
+      "positioningId": "murakumo-2026-12",
+      "area": "packaging",
+      "title": "Versioned, signed releases per target",
+      "ideal": "Tagged releases ship a signed engine for macOS arm64, Linux x86_64, Android and Wasm.",
+      "acceptanceCriterion": "A GitHub release exists with one artifact per target and its signature verifies.",
+      "weight": 2,
+      "critical": false,
+      "referenceFeatureIds": [
+        "ol-release"
+      ]
+    },
+    {
+      "requirementId": "r-pkg-engine-artifact",
+      "positioningId": "murakumo-2026-12",
+      "area": "packaging",
+      "title": "Engine is its own artifact",
+      "ideal": "The engine binary is packaged apart from any fleet/control-plane CLI.",
+      "acceptanceCriterion": "The release's engine artifact contains no fleet or control-plane code.",
+      "weight": 1,
+      "critical": false,
+      "referenceFeatureIds": []
+    }
+  ],
+  "referenceFeatures": [
+    {
+      "featureId": "ol-cli",
+      "product": "Ollama",
+      "name": "CLI pull / run / serve / ls / ps / rm / stop / create",
+      "behavior": "One binary: `ollama pull gemma4`, `ollama run gemma4`, `ollama serve`, `ollama ls`, `ollama ps`, `ollama rm`, `ollama stop`, `ollama create -f Modelfile`.",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/docs/cli.mdx",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-modelfile",
+      "product": "Ollama",
+      "name": "Modelfile",
+      "behavior": "Declarative model config: FROM (model, GGUF file or Safetensors dir), PARAMETER, TEMPLATE, SYSTEM, ADAPTER, LICENSE, MESSAGE.",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/docs/modelfile.mdx",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-library",
+      "product": "Ollama",
+      "name": "Model library",
+      "behavior": "Models are pulled by name:tag from the ollama.com library and pushed back with `ollama push`; digests identify layers.",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/docs/api.md#pull-a-model",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-api",
+      "product": "Ollama",
+      "name": "Native /api",
+      "behavior": "/api/generate, /api/chat, /api/embed, /api/tags, /api/show, /api/pull, /api/push, /api/create, /api/copy, /api/delete, /api/ps, /api/version on localhost:11434, streaming NDJSON.",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/docs/api.md",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-openai",
+      "product": "Ollama",
+      "name": "OpenAI-compatible /v1",
+      "behavior": "/v1/chat/completions, /v1/completions, /v1/models, /v1/embeddings and /v1/responses on the same local server.",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/docs/api/openai-compatibility.mdx",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-gguf",
+      "product": "Ollama",
+      "name": "GGUF and Safetensors import",
+      "behavior": "`FROM ./model.gguf` imports a single-file GGUF without re-quantizing; Safetensors directories import too.",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/docs/import.mdx",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-offload",
+      "product": "Ollama",
+      "name": "Automatic GPU offload",
+      "behavior": "The scheduler fits layers to free GPU memory and spills the rest to CPU; `ollama ps` shows the split (for example 100% GPU or 48%/52% CPU/GPU).",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/docs/faq.mdx#how-can-i-tell-if-my-model-was-loaded-onto-the-gpu",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-backends",
+      "product": "Ollama",
+      "name": "GPU backends",
+      "behavior": "NVIDIA CUDA, AMD ROCm, Vulkan (enabled by default on Linux/Windows), Apple Metal; README names llama.cpp as the supported backend.",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/docs/gpu.mdx; https://github.com/ollama/ollama/blob/v0.40.22/README.md#supported-backends",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-install",
+      "product": "Ollama",
+      "name": "One-step install, local server",
+      "behavior": "Installers for macOS, Windows, Linux (curl | sh) and Docker; the server listens on 127.0.0.1:11434 by default.",
+      "docRef": "https://github.com/ollama/ollama/blob/v0.40.22/README.md#download; https://github.com/ollama/ollama/blob/v0.40.22/docs/faq.mdx",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    },
+    {
+      "featureId": "ol-release",
+      "product": "Ollama",
+      "name": "Versioned releases",
+      "behavior": "Tagged GitHub releases with per-platform artifacts (latest v0.40.22, 2026-12-05).",
+      "docRef": "https://github.com/ollama/ollama/releases/tag/v0.40.22",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "status": "observed"
+    }
+  ],
+  "facts": [
+    {
+      "factId": "f-readme-lead",
+      "subject": "README lead",
+      "observedValue": "Opens with 'The Kotoba inference engine ... compiled by Amu selfhost ... runs on the Mac's GPU through Metal', then a Quick start that joins the network with 'a model server you already run' (murakumo node init / doctor --local-url :11434).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/README.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-live-path",
+      "subject": "What serves traffic today",
+      "observedValue": "Orca gateway -> TypeScript fleet router on dan-lan -> Splash 1.7.8 on Mac mini M4 nodes; the Kotoba engine serves none of it.",
+      "status": "observed",
+      "evidenceKind": "live-probe",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-comparison.md#current-state",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-engine-e4-open",
+      "subject": "Engine /v1",
+      "observedValue": "The Kotoba engine is not served through /v1; plan step E4 (tokenizer, chat template, streaming /v1 from the engine binary) is open.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-plan.md (E4)",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-engine-src",
+      "subject": "Engine sources",
+      "observedValue": "engine/src/murakumo/engine/ is 11 .kotoba files (base, metal, profile, kernels/{attn,head,norm,quant,dflash,deltanet}, model/qwen35); kernels on the path are hand-written MSL until E7.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/engine/src/murakumo/engine/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-plan.md (E7)",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-engine-gguf",
+      "subject": "Engine weights",
+      "observedValue": "The engine reads GGUF Q8_0 (Qwen2.5-0.5B) and Q4_K_M (Qwen3.5-4B) and its greedy tokens equal a pinned oracle.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/README.md#benchmarks ; bench/published/index.json",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-engine-families",
+      "subject": "Engine model families",
+      "observedValue": "Two model files on the path: Qwen2.5 (dense) and Qwen3.5 (gated DeltaNet); no Llama, Gemma, Mistral or MoE yet (E6 open).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/engine/src/murakumo/engine/model/ ; docs/engine-plan.md (E6)",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-engine-metal-only",
+      "subject": "Engine backends",
+      "observedValue": "Metal only; no CPU, Vulkan, CUDA or Wasm path in engine/.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/engine/src/murakumo/engine/metal.kotoba",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-engine-built-by-amu",
+      "subject": "Engine toolchain",
+      "observedValue": "The engine is a Kotoba program compiled by Amu selfhost (bin/amu); benchmark records pin the compiler build.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/README.md ; bench/results/2026-11-15-e2-decode/README.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-engine-oracle-gate",
+      "subject": "Engine correctness gate",
+      "observedValue": "Every build passes a gate with must-fail mutants and digest / wrong-model refusals; the GGUF is digest-checked before load.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/README.md#benchmarks ; docs/engine-plan.md (E1)",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-no-model-cli",
+      "subject": "Model CLI",
+      "observedValue": "The installed `murakumo` CLI is the cljk node/control-plane CLI (node init, doctor, join); there is no pull/run/serve/list/ps/rm for local models.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/README.md#quick-start ; src/murakumo/",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-no-native-api",
+      "subject": "Native /api",
+      "observedValue": "No component serves /api/generate or /api/chat; the fleet router only probes backends' /api/tags as a health path.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/tools/fleet-router/router.mts",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-infer-registry",
+      "subject": "Model registry",
+      "observedValue": "infer.edn is a distributed-inference registry (shard plans, head/worker memory policy) for the fleet, not a per-user model config or library.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/infer.edn ; README.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-no-offload",
+      "subject": "GPU/CPU split",
+      "observedValue": "The engine puts the whole model on the Metal GPU; there is no memory probe, CPU spill or split report.",
+      "status": "hypothesis",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/engine/src/murakumo/engine/metal.kotoba",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-fleet-in-repo",
+      "subject": "Fleet code in the engine repo",
+      "observedValue": "kotoba-lang/murakumo holds tools/fleet-router (TypeScript router and, since #727, the dan-lan supervisor; serves live traffic), 228 src/ files of cljk control plane (fleet, cloud, enroll, economy, artifact, kekkai), hermes/ profiles, and macos-client/ (Swift + .mjs + Python mlx-engine.py).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/tools/fleet-router/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/src/murakumo/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/hermes/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/macos-client/",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-cloud-has-gateway",
+      "subject": "cloud-murakumo",
+      "observedValue": "network-awai/cloud-murakumo already runs the public fleet gateway (packages/api fleet_gateway_origin.js, api.murakumo.cloud).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "network-awai/cloud-murakumo#374 ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-comparison.md#implementation-variants",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-sh-mjs",
+      "subject": "Repository policy",
+      "observedValue": "81 tracked .sh / .mjs files in kotoba-lang/murakumo (scripts/, test/, macos-client/, release/).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "git ls-files '*.sh' '*.mjs' | wc -l at b03c2d8a",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-no-release",
+      "subject": "Releases",
+      "observedValue": "kotoba-lang/murakumo has no GitHub release; install.sh installs the node CLI from murakumo.cloud.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-comparison.md#rows",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-published-bench",
+      "subject": "Benchmarks",
+      "observedValue": "Every README speed number links a bench/published record with raw-data sha256 (AWAI-18).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/bench/published/index.json",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-splash-dependency",
+      "subject": "Splash",
+      "observedValue": "The serving path depends on Splash (Inco AI, Apache-2.0), a third-party engine, on every M4 node.",
+      "status": "observed",
+      "evidenceKind": "live-probe",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-comparison.md#rows",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-native-hosts",
+      "subject": "Amu native hosts",
+      "observedValue": "bin/amu is a self-rebuilt native macOS ARM64 executable; bin/x86_64-linux/amu is the Linux x86_64 entry (loaderless static ELF64); omitted --target means the host target (ADR 0396).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/README.md ; https://github.com/kotoba-lang/amu/blob/f2ff59a2e/native-product.json",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-aarch64-linux",
+      "subject": "Amu aarch64-linux",
+      "observedValue": "aarch64-linux-static stays on the nbb route, labelled bootstrap (ADR 0367 option D, proposed).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/docs/adr/0367-seed-targets-linux-and-aiueos.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-metal",
+      "subject": "Amu Metal route",
+      "observedValue": "ADR 0405: an Amu-built Mach-O reaches Metal through dyld (profile amu-program-metal); first slice implemented, one kernel on one host.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/docs/adr/0405-macos-programs-reach-metal-through-dyld.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-spirv",
+      "subject": "Amu SPIR-V kernels",
+      "observedValue": "KIR v2 emits the decode kernels as SPIR-V from Amu selfhost; 105 modules pass spirv-val and the Kotoba checker, byte-identical to glslang on RADV and ANV (historical runs).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/docs/adr/0372-gpu-kernels-compile-through-amu-selfhost.md ; 0374",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-vulkan-exec",
+      "subject": "Amu Vulkan executor",
+      "observedValue": "No current route executes a GPU artifact on Linux: main refuses --format platform-linked (#1510); ADR 0375 route B (Kotoba loader + native driver) has only slice 1 implemented.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/docs/adr/0374-where-gpu-execution-lives-after-the-platform-linked-refusal.md ; 0375-gpu-execution-goes-through-amu-selfhost.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-cuda",
+      "subject": "Amu CUDA",
+      "observedValue": "cuda-v1 kernel text is emitted by the accelerator pipeline on the hosted nbb route (ADR 0355); no selfhost CUDA emission and no executor.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/docs/adr/0355-gpu-vendor-target-dispatch.md ; 0372",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-wgsl",
+      "subject": "Amu WGSL",
+      "observedValue": "ADR 0379 (proposed): WGSL translated from the verified SPIR-V in Kotoba; slice 1 (dot_rows) implemented.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/docs/adr/0379-wgsl-comes-from-the-verified-spirv-modules.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-wasm",
+      "subject": "Amu Wasm",
+      "observedValue": "The full product (seed/FULL-MANIFEST) includes browser Wasm/JS ESM; WASI component providers (clock, log, http, storage, llm) are qualified under wasmtime (ADR 0036, 0094, 0269).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/README.md ; https://github.com/kotoba-lang/amu/blob/f2ff59a2e/docs/adr/0036-component-model-first-wasi-capabilities.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-android",
+      "subject": "Amu Android",
+      "observedValue": "ELF64 ET_DYN / PIC / PLT / GOT emitter and verifier for the Android Bionic linker64, then a live multi-module Bionic link (KOTOBA-1045, KOTOBA-1047); not a qualified public target yet.",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/commit/3c429a746 ; https://github.com/kotoba-lang/amu/commit/07d040a65",
+      "observedAt": "2026-12-16T06:15:00Z"
+    },
+    {
+      "factId": "f-amu-rocm",
+      "subject": "Amu ROCm/HIP",
+      "observedValue": "No ROCm or HIP route; AMD GPUs go through SPIR-V/Vulkan or WGSL (ADR 0355 table).",
+      "status": "observed",
+      "evidenceKind": "repo-history",
+      "evidenceRef": "https://github.com/kotoba-lang/amu/blob/f2ff59a2e/docs/adr/0355-gpu-vendor-target-dispatch.md",
+      "observedAt": "2026-12-16T06:15:00Z"
+    }
+  ],
+  "assessments": [
+    {
+      "assessmentId": "gap:r-role-engine",
+      "requirementId": "r-role-engine",
+      "status": "conflicting",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-readme-lead",
+        "f-live-path",
+        "f-engine-e4-open"
+      ],
+      "blockingStepIds": [
+        "s-serve-v1",
+        "s-cli",
+        "s-readme"
+      ],
+      "note": "The README calls Murakumo an engine, but its Quick start enrolls a node in front of another model server, and live traffic is served by Splash."
+    },
+    {
+      "assessmentId": "gap:r-role-fleet-layer",
+      "requirementId": "r-role-fleet-layer",
+      "status": "conflicting",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-fleet-in-repo",
+        "f-cloud-has-gateway"
+      ],
+      "blockingStepIds": [
+        "s-move-router",
+        "s-move-control-plane"
+      ],
+      "note": "The fleet router and control plane are the larger and the live part of this repository."
+    },
+    {
+      "assessmentId": "gap:r-api-openai",
+      "requirementId": "r-api-openai",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-e4-open",
+        "f-live-path"
+      ],
+      "blockingStepIds": [
+        "s-serve-v1"
+      ],
+      "note": "/v1 exists only on the fleet router, which forwards to Splash or llama-server."
+    },
+    {
+      "assessmentId": "gap:r-api-native",
+      "requirementId": "r-api-native",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-no-native-api"
+      ],
+      "blockingStepIds": [
+        "s-native-api"
+      ],
+      "note": "Ollama clients work against the fleet only because the backends are Ollama/llama-server."
+    },
+    {
+      "assessmentId": "gap:r-mm-cli",
+      "requirementId": "r-mm-cli",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-no-model-cli"
+      ],
+      "blockingStepIds": [
+        "s-cli"
+      ],
+      "note": "The current CLI manages a node, not models."
+    },
+    {
+      "assessmentId": "gap:r-mm-config",
+      "requirementId": "r-mm-config",
+      "status": "partial",
+      "gapScore": 0.5,
+      "evidenceStatus": "hypothesis",
+      "factIds": [
+        "f-infer-registry"
+      ],
+      "blockingStepIds": [
+        "s-model-store"
+      ],
+      "note": "infer.edn and engine/profile.kotoba describe models, but for shard plans and kernel profiles, not as a user model file."
+    },
+    {
+      "assessmentId": "gap:r-mm-library",
+      "requirementId": "r-mm-library",
+      "status": "partial",
+      "gapScore": 0.5,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-oracle-gate",
+        "f-infer-registry"
+      ],
+      "blockingStepIds": [
+        "s-model-store"
+      ],
+      "note": "Digest checks exist before load; there is no pull by name:tag or library manifest."
+    },
+    {
+      "assessmentId": "gap:r-mm-gguf",
+      "requirementId": "r-mm-gguf",
+      "status": "met",
+      "gapScore": 0,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-gguf"
+      ],
+      "blockingStepIds": [],
+      "note": "Q8_0 and Q4_K_M GGUF load and match the oracle."
+    },
+    {
+      "assessmentId": "gap:r-mm-families",
+      "requirementId": "r-mm-families",
+      "status": "partial",
+      "gapScore": 0.5,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-families"
+      ],
+      "blockingStepIds": [
+        "s-families"
+      ],
+      "note": "Two families (Qwen2.5, Qwen3.5); no MoE."
+    },
+    {
+      "assessmentId": "gap:r-mm-offload",
+      "requirementId": "r-mm-offload",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "hypothesis",
+      "factIds": [
+        "f-no-offload",
+        "f-engine-metal-only"
+      ],
+      "blockingStepIds": [
+        "s-cpu",
+        "s-offload"
+      ],
+      "note": "Needs a CPU path first."
+    },
+    {
+      "assessmentId": "gap:r-lang-kotoba",
+      "requirementId": "r-lang-kotoba",
+      "status": "partial",
+      "gapScore": 0.5,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-src"
+      ],
+      "blockingStepIds": [
+        "s-kernels-amu"
+      ],
+      "note": "Host code is Kotoba; kernels are hand-written MSL text."
+    },
+    {
+      "assessmentId": "gap:r-lang-no-ext-runtime",
+      "requirementId": "r-lang-no-ext-runtime",
+      "status": "conflicting",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-live-path",
+        "f-splash-dependency",
+        "f-fleet-in-repo"
+      ],
+      "blockingStepIds": [
+        "s-serve-v1",
+        "s-move-router",
+        "s-retire-external"
+      ],
+      "note": "The engine itself has none, but Murakumo as shipped serves through Node + Splash, and the repo carries Hermes profiles and a Python MLX engine."
+    },
+    {
+      "assessmentId": "gap:r-tc-amu-selfhost",
+      "requirementId": "r-tc-amu-selfhost",
+      "status": "met",
+      "gapScore": 0,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-built-by-amu"
+      ],
+      "blockingStepIds": [],
+      "note": "Reproducible-digest check across two clean builds is not yet a CI job; listed under s-release."
+    },
+    {
+      "assessmentId": "gap:r-tc-kernels-amu",
+      "requirementId": "r-tc-kernels-amu",
+      "status": "partial",
+      "gapScore": 0.5,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-src",
+        "f-amu-spirv",
+        "f-amu-metal"
+      ],
+      "blockingStepIds": [
+        "amu-msl-kir2",
+        "s-kernels-amu"
+      ],
+      "note": "Amu emits SPIR-V for the kernel set; MSL from KIR v2 for the engine's kernels is not there."
+    },
+    {
+      "assessmentId": "gap:r-hw-metal",
+      "requirementId": "r-hw-metal",
+      "status": "met",
+      "gapScore": 0,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-gguf",
+        "f-amu-metal"
+      ],
+      "blockingStepIds": [],
+      "note": "Token-exact on an owned M1 Max."
+    },
+    {
+      "assessmentId": "gap:r-hw-vulkan",
+      "requirementId": "r-hw-vulkan",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-metal-only",
+        "f-amu-spirv",
+        "f-amu-vulkan-exec"
+      ],
+      "blockingStepIds": [
+        "amu-vulkan-exec",
+        "s-vulkan"
+      ],
+      "note": "Blocked by Amu: kernels exist, no executor route main can build."
+    },
+    {
+      "assessmentId": "gap:r-hw-cuda",
+      "requirementId": "r-hw-cuda",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-metal-only",
+        "f-amu-cuda"
+      ],
+      "blockingStepIds": [
+        "amu-cuda",
+        "s-cuda"
+      ],
+      "note": "Blocked by Amu: CUDA text only on the hosted route."
+    },
+    {
+      "assessmentId": "gap:r-hw-cpu",
+      "requirementId": "r-hw-cpu",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-metal-only",
+        "f-amu-native-hosts"
+      ],
+      "blockingStepIds": [
+        "s-cpu"
+      ],
+      "note": "Amu ships aarch64-macos and x86_64-linux; the engine has no CPU kernels."
+    },
+    {
+      "assessmentId": "gap:r-hw-android",
+      "requirementId": "r-hw-android",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-metal-only",
+        "f-amu-android"
+      ],
+      "blockingStepIds": [
+        "amu-android",
+        "s-android"
+      ],
+      "note": "Blocked by Amu: Bionic linking is in progress, not a qualified target."
+    },
+    {
+      "assessmentId": "gap:r-wasm-browser",
+      "requirementId": "r-wasm-browser",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-metal-only",
+        "f-amu-wasm",
+        "f-amu-wgsl"
+      ],
+      "blockingStepIds": [
+        "amu-wgsl",
+        "s-wasm-browser"
+      ],
+      "note": "Amu emits browser Wasm; WGSL covers one kernel."
+    },
+    {
+      "assessmentId": "gap:r-wasm-wasi",
+      "requirementId": "r-wasm-wasi",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-metal-only",
+        "f-amu-wasm"
+      ],
+      "blockingStepIds": [
+        "s-wasm-wasi"
+      ],
+      "note": "Amu WASI components exist; the engine needs its CPU path first."
+    },
+    {
+      "assessmentId": "gap:r-wasm-webview",
+      "requirementId": "r-wasm-webview",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-engine-metal-only"
+      ],
+      "blockingStepIds": [
+        "s-webview"
+      ],
+      "note": "Follows the browser build."
+    },
+    {
+      "assessmentId": "gap:r-ops-install",
+      "requirementId": "r-ops-install",
+      "status": "conflicting",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-readme-lead",
+        "f-no-release"
+      ],
+      "blockingStepIds": [
+        "s-cli",
+        "s-readme",
+        "s-release"
+      ],
+      "note": "install.sh installs a node CLI that needs a model server on :11434 and fleet enrollment."
+    },
+    {
+      "assessmentId": "gap:r-ops-bench",
+      "requirementId": "r-ops-bench",
+      "status": "met",
+      "gapScore": 0,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-published-bench"
+      ],
+      "blockingStepIds": [],
+      "note": "AWAI-18 holds for every README number."
+    },
+    {
+      "assessmentId": "gap:r-ops-policy",
+      "requirementId": "r-ops-policy",
+      "status": "conflicting",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-sh-mjs"
+      ],
+      "blockingStepIds": [
+        "s-move-control-plane",
+        "s-retire-external"
+      ],
+      "note": "81 .sh/.mjs files; most belong to the control plane and leave with it."
+    },
+    {
+      "assessmentId": "gap:r-pkg-release",
+      "requirementId": "r-pkg-release",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-no-release"
+      ],
+      "blockingStepIds": [
+        "s-release"
+      ],
+      "note": "No release of any kind."
+    },
+    {
+      "assessmentId": "gap:r-pkg-engine-artifact",
+      "requirementId": "r-pkg-engine-artifact",
+      "status": "missing",
+      "gapScore": 1,
+      "evidenceStatus": "observed",
+      "factIds": [
+        "f-no-release",
+        "f-fleet-in-repo"
+      ],
+      "blockingStepIds": [
+        "s-move-control-plane",
+        "s-release"
+      ],
+      "note": "Nothing packages the engine on its own today."
+    }
+  ],
+  "targets": [
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-metal-macos-arm64",
+      "kind": "hw",
+      "name": "Apple silicon GPU (Metal)",
+      "isa": "aarch64-macos",
+      "gpuApi": "Metal",
+      "amuSupport": "partial",
+      "amuEvidenceRef": "f-amu-metal (ADR 0405 first slice)",
+      "engineSupport": "experimental",
+      "engineEvidenceRef": "f-engine-gguf (token-exact, not served)",
+      "ownedDeviceVerification": "verified",
+      "ownedDevice": "MacBook Pro M1 Max 32 GB (bench records 2026-11-15..17)",
+      "ollamaSupport": "yes",
+      "requirementId": "r-hw-metal"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-metal-m4-fleet",
+      "kind": "hw",
+      "name": "Mac mini M4 fleet nodes (Metal)",
+      "isa": "aarch64-macos",
+      "gpuApi": "Metal",
+      "amuSupport": "partial",
+      "amuEvidenceRef": "f-amu-metal",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-live-path (nodes run Splash, not the engine)",
+      "ownedDeviceVerification": "not-verified",
+      "ownedDevice": "8 Mac mini M4 16 GB (dan-lan fleet)",
+      "ollamaSupport": "yes",
+      "requirementId": "r-hw-metal"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-cpu-aarch64-macos",
+      "kind": "hw",
+      "name": "CPU aarch64 macOS",
+      "isa": "aarch64-macos",
+      "gpuApi": "none",
+      "amuSupport": "shipped",
+      "amuEvidenceRef": "f-amu-native-hosts (bin/amu)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "not-verified",
+      "ownedDevice": "21mbp / Mac mini M4",
+      "ollamaSupport": "yes",
+      "requirementId": "r-hw-cpu"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-cpu-x86_64-linux",
+      "kind": "hw",
+      "name": "CPU x86_64 Linux",
+      "isa": "x86_64-linux",
+      "gpuApi": "none",
+      "amuSupport": "shipped",
+      "amuEvidenceRef": "f-amu-native-hosts (bin/x86_64-linux/amu, loaderless static ELF64)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "not-verified",
+      "ownedDevice": "gad (bare-metal KVM), AMD 7735HS",
+      "ollamaSupport": "yes",
+      "requirementId": "r-hw-cpu"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-cpu-aarch64-linux",
+      "kind": "hw",
+      "name": "CPU aarch64 Linux",
+      "isa": "aarch64-linux",
+      "gpuApi": "none",
+      "amuSupport": "partial",
+      "amuEvidenceRef": "f-amu-aarch64-linux (nbb bootstrap route, ADR 0367)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "no-owned-device",
+      "ownedDevice": "none inventoried",
+      "ollamaSupport": "yes",
+      "requirementId": "r-hw-cpu"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-vulkan-linux",
+      "kind": "hw",
+      "name": "Vulkan on Linux (AMD RADV / Intel ANV)",
+      "isa": "x86_64-linux",
+      "gpuApi": "Vulkan / SPIR-V",
+      "amuSupport": "partial",
+      "amuEvidenceRef": "f-amu-spirv (kernels) + f-amu-vulkan-exec (no executor)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "historical",
+      "ownedDevice": "AMD 7735HS, gad (RADV/ANV runs before amu#1510)",
+      "ollamaSupport": "yes",
+      "requirementId": "r-hw-vulkan"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-cuda",
+      "kind": "hw",
+      "name": "NVIDIA CUDA",
+      "isa": "x86_64-linux",
+      "gpuApi": "CUDA",
+      "amuSupport": "proposed",
+      "amuEvidenceRef": "f-amu-cuda (hosted nbb text emitter only)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "no-owned-device",
+      "ownedDevice": "none owned (rented Modal / RunPod only)",
+      "ollamaSupport": "yes",
+      "requirementId": "r-hw-cuda"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-rocm",
+      "kind": "hw",
+      "name": "AMD ROCm / HIP",
+      "isa": "x86_64-linux",
+      "gpuApi": "ROCm",
+      "amuSupport": "none",
+      "amuEvidenceRef": "f-amu-rocm (AMD goes through Vulkan/WGSL)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "no-owned-device",
+      "ownedDevice": "n/a (covered by Vulkan row)",
+      "ollamaSupport": "yes",
+      "requirementId": "r-hw-vulkan"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-android-awai",
+      "kind": "hw",
+      "name": "Awai OS (Android 17 Cuttlefish, Bionic)",
+      "isa": "x86_64-android / aarch64-android",
+      "gpuApi": "Vulkan (virtio-gpu)",
+      "amuSupport": "partial",
+      "amuEvidenceRef": "f-amu-android (ET_DYN/PLT/GOT for linker64, in progress)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "not-verified",
+      "ownedDevice": "Awai OS VM on gad",
+      "ollamaSupport": "no",
+      "requirementId": "r-hw-android"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-wasm-browser",
+      "kind": "wasm",
+      "name": "Browser wasm32 + WebGPU",
+      "isa": "wasm32",
+      "gpuApi": "WebGPU / WGSL",
+      "amuSupport": "partial",
+      "amuEvidenceRef": "f-amu-wasm (browser Wasm/JS ESM) + f-amu-wgsl (1 kernel)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "not-verified",
+      "ownedDevice": "any owned browser",
+      "ollamaSupport": "no",
+      "requirementId": "r-wasm-browser"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-wasm-wasi",
+      "kind": "wasm",
+      "name": "WASI component (wasmtime, CPU)",
+      "isa": "wasm32-wasi",
+      "gpuApi": "none",
+      "amuSupport": "partial",
+      "amuEvidenceRef": "f-amu-wasm (component providers under wasmtime)",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "not-verified",
+      "ownedDevice": "gad / 21mbp wasmtime",
+      "ollamaSupport": "no",
+      "requirementId": "r-wasm-wasi"
+    },
+    {
+      "status": "observed",
+      "observedAt": "2026-12-16T06:15:00Z",
+      "targetId": "t-wasm-webview",
+      "kind": "wasm",
+      "name": "Awai OS WebView 157",
+      "isa": "wasm32",
+      "gpuApi": "WebGPU / WGSL",
+      "amuSupport": "partial",
+      "amuEvidenceRef": "f-amu-wasm + f-amu-wgsl",
+      "engineSupport": "none",
+      "engineEvidenceRef": "f-engine-metal-only",
+      "ownedDeviceVerification": "not-verified",
+      "ownedDevice": "Awai OS VM on gad, live viewer :18497",
+      "ollamaSupport": "no",
+      "requirementId": "r-wasm-webview"
+    }
+  ],
+  "components": [
+    {
+      "componentId": "c-kotoba-engine",
+      "name": "Kotoba Metal engine",
+      "repoPath": "kotoba-lang/murakumo:engine/",
+      "languageRuntime": "Kotoba (Amu selfhost)",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo (the product)",
+      "reason": "It is the engine the positioning is about.",
+      "migrationStepId": "s-serve-v1"
+    },
+    {
+      "componentId": "c-hand-msl",
+      "name": "Hand-written MSL kernels",
+      "repoPath": "kotoba-lang/murakumo:bench/kernels/",
+      "languageRuntime": "MSL text",
+      "disposition": "retire",
+      "destination": "replaced by Amu KIR v2 emission (E7)",
+      "reason": "The engine path must be Kotoba-only.",
+      "migrationStepId": "s-kernels-amu"
+    },
+    {
+      "componentId": "c-ts-router",
+      "name": "TypeScript fleet router",
+      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/",
+      "languageRuntime": "TypeScript .mts on Node",
+      "disposition": "move",
+      "destination": "network-awai/cloud-murakumo (fleet layer)",
+      "reason": "Fleet routing is a layer above the engine; it serves live traffic, so it moves rather than retires.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-orca-gateway",
+      "name": "Orca gateway murakumo-qwen4-mcp",
+      "repoPath": "21mbp:~/.orca/tools/murakumo-qwen4-mcp",
+      "languageRuntime": "TypeScript .mts on Node (unversioned)",
+      "disposition": "move",
+      "destination": "network-awai/cloud-murakumo (versioned)",
+      "reason": "Live and unversioned; it belongs with the router.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-dan-supervisor",
+      "name": "dan-lan fleet supervisor and deployed-file manifest",
+      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/ (dan-fleet-supervisor.mts, deployed.mts; #727)",
+      "languageRuntime": "TypeScript .mts on Node",
+      "disposition": "move",
+      "destination": "network-awai/cloud-murakumo (with the router)",
+      "reason": "Versioned in #727; it starts the fleet router, so it moves with it.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-cljk-control-plane",
+      "name": "cljk control plane and node CLI",
+      "repoPath": "kotoba-lang/murakumo:src/murakumo/",
+      "languageRuntime": "cljk (kbb)",
+      "disposition": "move",
+      "destination": "network-awai/cloud-murakumo",
+      "reason": "Enrollment, fleet, economy and artifact replication are fleet concerns.",
+      "migrationStepId": "s-move-control-plane"
+    },
+    {
+      "componentId": "c-decision-oracles",
+      "name": "Kotoba decision-core oracles",
+      "repoPath": "kotoba-lang/murakumo:kotoba/*_core.kotoba",
+      "languageRuntime": "Kotoba",
+      "disposition": "move",
+      "destination": "network-awai/cloud-murakumo (with the control plane they check)",
+      "reason": "They are oracles for fleet decisions, not for the engine.",
+      "migrationStepId": "s-move-control-plane"
+    },
+    {
+      "componentId": "c-infer-edn",
+      "name": "infer.edn distributed registry",
+      "repoPath": "kotoba-lang/murakumo:infer.edn",
+      "languageRuntime": "EDN",
+      "disposition": "move",
+      "destination": "network-awai/cloud-murakumo; replaced in the engine by the Kotoba model file",
+      "reason": "Shard plans are fleet data.",
+      "migrationStepId": "s-move-control-plane"
+    },
+    {
+      "componentId": "c-splash",
+      "name": "Splash dependency",
+      "repoPath": "dan-lan fleet nodes: /opt/homebrew/Cellar/splash",
+      "languageRuntime": "third-party engine (Apache-2.0)",
+      "disposition": "move",
+      "destination": "cloud-murakumo fleet backend list (external backend, outside Murakumo)",
+      "reason": "A third-party engine cannot be on Murakumo's engine path (KOTOBA-262); the fleet may keep it as a backend until the engine is benchmarked on M4.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-llamacpp-ollama-backends",
+      "name": "llama-server / Ollama backend profiles",
+      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/node-7735hs.mts",
+      "languageRuntime": "TypeScript",
+      "disposition": "move",
+      "destination": "network-awai/cloud-murakumo",
+      "reason": "Backends of the fleet, not of the engine.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-macos-client",
+      "name": "macOS menu-bar client and MLX engine",
+      "repoPath": "kotoba-lang/murakumo:macos-client/",
+      "languageRuntime": "Swift + .mjs + Python (mlx-engine.py)",
+      "disposition": "retire",
+      "destination": "none (the engine CLI replaces it)",
+      "reason": "Python/MLX is an external runtime; .mjs violates repository policy.",
+      "migrationStepId": "s-retire-external"
+    },
+    {
+      "componentId": "c-hermes",
+      "name": "Hermes bot profiles",
+      "repoPath": "kotoba-lang/murakumo:hermes/",
+      "languageRuntime": "Hermes profiles",
+      "disposition": "retire",
+      "destination": "none",
+      "reason": "Owner decision: never depend on, fork or track Hermes (KOTOBA-262).",
+      "migrationStepId": "s-retire-external"
+    },
+    {
+      "componentId": "c-cloud-api",
+      "name": "cloud-murakumo-api Worker",
+      "repoPath": "network-awai/cloud-murakumo-api:/",
+      "languageRuntime": "ClojureScript -> JS Worker",
+      "disposition": "keep",
+      "destination": "network-awai (already outside the engine repo)",
+      "reason": "Public API layer; stays where it is.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-app-osdk",
+      "name": "app-murakumo cluster-ops ontology",
+      "repoPath": "network-awai/app-murakumo:osdk/",
+      "languageRuntime": "TypeScript (@osdk/maker) + Kotoba OaC",
+      "disposition": "keep",
+      "destination": "network-awai/app-murakumo",
+      "reason": "Fleet operations ontology; outside the engine.",
+      "migrationStepId": "s-move-router"
+    },
+    {
+      "componentId": "c-osdk-ontologies",
+      "name": "Engine comparison and positioning ontologies",
+      "repoPath": "kotoba-lang/murakumo:osdk/",
+      "languageRuntime": "TypeScript (@osdk/maker) + Kotoba OaC",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo",
+      "reason": "They describe the engine and its gap.",
+      "migrationStepId": "s-record"
+    },
+    {
+      "componentId": "c-readme",
+      "name": "README positioning",
+      "repoPath": "kotoba-lang/murakumo:README.md",
+      "languageRuntime": "Markdown",
+      "disposition": "keep",
+      "destination": "kotoba-lang/murakumo (rewritten engine-first)",
+      "reason": "Lead already says engine; Quick start and the fleet sections must change once the engine CLI exists.",
+      "migrationStepId": "s-readme"
+    }
+  ],
+  "steps": [
+    {
+      "stepId": "s-record",
+      "ordinal": 1,
+      "title": "Record the target positioning, the fleet placement and this gap as an ontology",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [],
+      "effortDays": 1,
+      "effortStatus": "hypothesis",
+      "status": "done",
+      "requiresOwner": false,
+      "acceptance": "docs/positioning-gap.md and .json are generated by CI from osdk/positioning-gap."
+    },
+    {
+      "stepId": "amu-msl-kir2",
+      "ordinal": 2,
+      "title": "Amu emits MSL from KIR v2 for the engine's kernel set",
+      "repo": "kotoba-lang/amu",
+      "dependsOn": [],
+      "effortDays": 8,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "bin/amu writes each engine kernel as MSL; output equals the hand kernel's on the oracle prompt."
+    },
+    {
+      "stepId": "amu-vulkan-exec",
+      "ordinal": 3,
+      "title": "Amu route B: an Amu-built program reaches Vulkan on Linux (ADR 0375)",
+      "repo": "kotoba-lang/amu",
+      "dependsOn": [],
+      "effortDays": 20,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "An Amu-built x86_64-linux program runs a KIR v2 SPIR-V module on RADV with the byte-identical result recorded in ADR 0374."
+    },
+    {
+      "stepId": "amu-wgsl",
+      "ordinal": 4,
+      "title": "Amu SPIR-V -> WGSL translator covers the engine's kernels (ADR 0379)",
+      "repo": "kotoba-lang/amu",
+      "dependsOn": [],
+      "effortDays": 12,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "Every engine kernel translates and runs on WebGPU with the SPIR-V result."
+    },
+    {
+      "stepId": "amu-android",
+      "ordinal": 5,
+      "title": "Amu qualifies an Android Bionic program target",
+      "repo": "kotoba-lang/amu",
+      "dependsOn": [],
+      "effortDays": 10,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "An Amu-built program runs inside the Awai OS VM through linker64 under the native CDCI gate."
+    },
+    {
+      "stepId": "amu-cuda",
+      "ordinal": 6,
+      "title": "Amu selfhost CUDA route (PTX emission + executor)",
+      "repo": "kotoba-lang/amu",
+      "dependsOn": [
+        "amu-vulkan-exec"
+      ],
+      "effortDays": 25,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "An Amu-built program runs a KIR v2 kernel on an NVIDIA GPU."
+    },
+    {
+      "stepId": "s-serve-v1",
+      "ordinal": 7,
+      "title": "E4: tokenizer, chat template and streaming /v1 served by the engine binary",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-record"
+      ],
+      "effortDays": 10,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-api-openai acceptance on Metal."
+    },
+    {
+      "stepId": "s-native-api",
+      "ordinal": 8,
+      "title": "Ollama-style /api/* on the engine server",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-serve-v1"
+      ],
+      "effortDays": 4,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-api-native acceptance."
+    },
+    {
+      "stepId": "s-cli",
+      "ordinal": 9,
+      "title": "Engine CLI in Kotoba: serve, run, pull, list, ps, rm, show, stop",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-serve-v1"
+      ],
+      "effortDays": 5,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-mm-cli acceptance."
+    },
+    {
+      "stepId": "s-model-store",
+      "ordinal": 10,
+      "title": "Model store, digest-pinned library manifest and Kotoba model file",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-cli"
+      ],
+      "effortDays": 6,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-mm-library and r-mm-config acceptance."
+    },
+    {
+      "stepId": "s-move-router",
+      "ordinal": 11,
+      "title": "Move the TS fleet router, Orca gateway and supervisor to cloud-murakumo",
+      "repo": "network-awai/cloud-murakumo",
+      "dependsOn": [
+        "s-record"
+      ],
+      "effortDays": 4,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "Live traffic answers from the cloud-murakumo build; tools/fleet-router is gone from this repo."
+    },
+    {
+      "stepId": "s-move-control-plane",
+      "ordinal": 12,
+      "title": "Move the cljk control plane, node CLI, oracles and infer.edn to cloud-murakumo",
+      "repo": "network-awai/cloud-murakumo",
+      "dependsOn": [
+        "s-move-router"
+      ],
+      "effortDays": 8,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "src/murakumo, kotoba/*_core.kotoba and infer.edn are gone from this repo; their tests pass in cloud-murakumo."
+    },
+    {
+      "stepId": "s-retire-external",
+      "ordinal": 13,
+      "title": "Retire macos-client (Python/MLX, .mjs), Hermes profiles and remaining .sh/.mjs",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-move-control-plane"
+      ],
+      "effortDays": 2,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-ops-policy acceptance; no Hermes or Python in the repo."
+    },
+    {
+      "stepId": "s-kernels-amu",
+      "ordinal": 14,
+      "title": "E7: the engine loads Amu-emitted kernels only",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-serve-v1",
+        "amu-msl-kir2"
+      ],
+      "effortDays": 10,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-tc-kernels-amu acceptance; bench/kernels/ unused."
+    },
+    {
+      "stepId": "s-cpu",
+      "ordinal": 15,
+      "title": "CPU backend (aarch64, x86_64) in Kotoba",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-serve-v1"
+      ],
+      "effortDays": 12,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-hw-cpu acceptance."
+    },
+    {
+      "stepId": "s-families",
+      "ordinal": 16,
+      "title": "More families: Llama, Gemma, Mistral and one MoE",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-kernels-amu"
+      ],
+      "effortDays": 15,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-mm-families acceptance."
+    },
+    {
+      "stepId": "s-vulkan",
+      "ordinal": 17,
+      "title": "Vulkan backend on 7735HS / gad",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "amu-vulkan-exec",
+        "s-kernels-amu"
+      ],
+      "effortDays": 10,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-hw-vulkan acceptance."
+    },
+    {
+      "stepId": "s-offload",
+      "ordinal": 18,
+      "title": "Automatic GPU/CPU offload with a ps split report",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-cpu",
+        "s-vulkan"
+      ],
+      "effortDays": 6,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-mm-offload acceptance."
+    },
+    {
+      "stepId": "s-android",
+      "ordinal": 19,
+      "title": "Engine on Awai OS (CPU first)",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "amu-android",
+        "s-cpu"
+      ],
+      "effortDays": 6,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-hw-android acceptance on gad."
+    },
+    {
+      "stepId": "s-cuda",
+      "ordinal": 20,
+      "title": "CUDA backend",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "amu-cuda",
+        "s-kernels-amu"
+      ],
+      "effortDays": 10,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-hw-cuda acceptance."
+    },
+    {
+      "stepId": "s-wasm-wasi",
+      "ordinal": 21,
+      "title": "WASI component build (CPU)",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-cpu"
+      ],
+      "effortDays": 5,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-wasm-wasi acceptance."
+    },
+    {
+      "stepId": "s-wasm-browser",
+      "ordinal": 22,
+      "title": "Browser build: wasm32 + WebGPU",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "amu-wgsl",
+        "s-kernels-amu",
+        "s-cpu"
+      ],
+      "effortDays": 10,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-wasm-browser acceptance."
+    },
+    {
+      "stepId": "s-webview",
+      "ordinal": 23,
+      "title": "Verify the browser build in Awai OS WebView 157",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-wasm-browser",
+        "s-android"
+      ],
+      "effortDays": 3,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-wasm-webview acceptance."
+    },
+    {
+      "stepId": "s-readme",
+      "ordinal": 24,
+      "title": "Rewrite README engine-first (Quick start: install, murakumo run)",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-cli",
+        "s-model-store",
+        "s-move-control-plane"
+      ],
+      "effortDays": 1,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-role-engine acceptance."
+    },
+    {
+      "stepId": "s-release",
+      "ordinal": 25,
+      "title": "Signed releases per target with a reproducible-digest CI job",
+      "repo": "kotoba-lang/murakumo",
+      "dependsOn": [
+        "s-readme",
+        "s-retire-external",
+        "s-vulkan",
+        "s-android",
+        "s-wasm-browser"
+      ],
+      "effortDays": 3,
+      "effortStatus": "hypothesis",
+      "status": "not-started",
+      "requiresOwner": false,
+      "acceptance": "r-pkg-release, r-pkg-engine-artifact and r-ops-install acceptance."
+    }
+  ]
+}

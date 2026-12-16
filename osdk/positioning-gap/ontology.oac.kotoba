@@ -1,0 +1,94 @@
+; Pure Kotoba S-form companion of osdk/positioning-gap/ontology.mts.
+; Conforms to kotoba/oac/v1 S-form (no EDN reader tags; Data != Authority).
+; Executable SSOT: schema.mts (properties) + data.mts (objects) + functions.mts (gap, critical path, tables).
+; osdk.test.mts checks that every class and required property here matches schema.mts.
+
+(ontology lang.kotoba.murakumo.positioninggap.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-16")
+  (:authority "kotoba-lang/murakumo")
+  (:iri-base "https://kotoba-lang.github.io/murakumo/ns/positioning-gap#")
+
+  (class :positioning-gap/TargetPositioning
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/positioningId)
+    (:required [:positioning-gap/positioningId :positioning-gap/name :positioning-gap/statement :positioning-gap/referenceProduct :positioning-gap/ownerDirectiveRef :positioning-gap/decidedAt :positioning-gap/fleetPlacement :positioning-gap/fleetPlacementStatus])
+    (:invariant "Murakumo is an Ollama-like single-node inference engine, written in Kotoba and built by Amu selfhost, on every Amu hardware backend and on Wasm emitted by Amu; the fleet layer is placed outside the engine and the placement is recorded.")
+    (:meaning "aims"))
+
+  (class :positioning-gap/PositioningRequirement
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/requirementId)
+    (:required [:positioning-gap/requirementId :positioning-gap/positioningId :positioning-gap/area :positioning-gap/title :positioning-gap/ideal :positioning-gap/acceptanceCriterion :positioning-gap/weight :positioning-gap/critical])
+    (:invariant "area is one of role, api, model-mgmt, language, toolchain, hw-target, wasm-target, ops, packaging; the acceptance criterion is a yes/no check.")
+    (:meaning "requires"))
+
+  (class :positioning-gap/ReferenceFeature
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/featureId)
+    (:required [:positioning-gap/featureId :positioning-gap/product :positioning-gap/name :positioning-gap/behavior :positioning-gap/docRef :positioning-gap/observedAt :positioning-gap/status])
+    (:invariant "docRef pins the reference product's public docs to a release tag.")
+    (:meaning "references"))
+
+  (class :positioning-gap/CurrentStateFact
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/factId)
+    (:required [:positioning-gap/factId :positioning-gap/subject :positioning-gap/observedValue :positioning-gap/status :positioning-gap/evidenceKind :positioning-gap/evidenceRef :positioning-gap/observedAt])
+    (:invariant "status is observed or hypothesis; an observed fact names where it was read.")
+    (:meaning "states"))
+
+  (class :positioning-gap/GapAssessment
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/assessmentId)
+    (:required [:positioning-gap/assessmentId :positioning-gap/requirementId :positioning-gap/status :positioning-gap/gapScore :positioning-gap/evidenceStatus :positioning-gap/factIds :positioning-gap/blockingStepIds])
+    (:invariant "Exactly one per requirement; status in met, partial, missing, conflicting; gapScore is 0, 0.5, 1, 1 for those; an open gap names the steps that close it.")
+    (:meaning "assesses"))
+
+  (class :positioning-gap/ExecutionTarget
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/targetId)
+    (:required [:positioning-gap/targetId :positioning-gap/kind :positioning-gap/name :positioning-gap/amuSupport :positioning-gap/engineSupport :positioning-gap/ownedDeviceVerification :positioning-gap/requirementId :positioning-gap/status])
+    (:invariant "kind is hw or wasm; amuSupport in shipped, partial, proposed, none; verified only when the engine passed its gate on an owned device.")
+    (:meaning "runs-on"))
+
+  (class :positioning-gap/Component
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/componentId)
+    (:required [:positioning-gap/componentId :positioning-gap/name :positioning-gap/repoPath :positioning-gap/disposition :positioning-gap/destination :positioning-gap/migrationStepId])
+    (:invariant "disposition is keep, move or retire; repoPath is repo:path.")
+    (:meaning "disposes"))
+
+  (class :positioning-gap/MigrationStep
+    (:extends [:kotoba/Resource])
+    (:primary-key :positioning-gap/stepId)
+    (:required [:positioning-gap/stepId :positioning-gap/ordinal :positioning-gap/title :positioning-gap/repo :positioning-gap/dependsOn :positioning-gap/effortDays :positioning-gap/effortStatus :positioning-gap/status :positioning-gap/requiresOwner])
+    (:invariant "dependsOn forms a DAG whose dependencies have lower ordinals; effortDays is always a hypothesis.")
+    (:meaning "migrates"))
+
+  (relation :positioning-gap/requirementPositioning
+    (:from :positioning-gap/PositioningRequirement)
+    (:to :positioning-gap/TargetPositioning)
+    (:foreign-key :positioning-gap/positioningId))
+
+  (relation :positioning-gap/assessmentRequirement
+    (:from :positioning-gap/GapAssessment)
+    (:to :positioning-gap/PositioningRequirement)
+    (:foreign-key :positioning-gap/requirementId))
+
+  (relation :positioning-gap/targetRequirement
+    (:from :positioning-gap/ExecutionTarget)
+    (:to :positioning-gap/PositioningRequirement)
+    (:foreign-key :positioning-gap/requirementId))
+
+  (relation :positioning-gap/componentStep
+    (:from :positioning-gap/Component)
+    (:to :positioning-gap/MigrationStep)
+    (:foreign-key :positioning-gap/migrationStepId))
+
+  (function :positioning-gap/computeGap
+    (:implementation "osdk/positioning-gap/functions.mts#computeGap")
+    (:inputs [:positioning-gap/PositioningRequirement :positioning-gap/GapAssessment :positioning-gap/MigrationStep])
+    (:outputs ["per-requirement status and gap" "per-area coverage %" "overall and observed-only fit %" "critical path and path to first full release"])
+    (:invariant "Pure and deterministic: no clock, no network; a cycle or an unknown dependency is refused.")))
