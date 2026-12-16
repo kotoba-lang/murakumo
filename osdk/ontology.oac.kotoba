@@ -1,0 +1,142 @@
+; Pure Kotoba S-form Companion Ontology for kotoba-lang/murakumo
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology kotoba.lang.murakumofleetontology.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:verification-state :confirmed)
+  (:as-of "2026-12-16")
+  (:authority "kotoba-lang/murakumo")
+  (:iri-base "https://itonami.cloud/ns/murakumo-fleet-ontology#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
+
+  (class :murakumo-fleet-ontology/MurakumoFleetNode
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :murakumo-fleet-ontology/entityId)
+    (:required [:murakumo-fleet-ontology/entityId :murakumo-fleet-ontology/nodeName :murakumo-fleet-ontology/hardwareProfile :murakumo-fleet-ontology/enrollmentEpoch :murakumo-fleet-ontology/lastHeartbeat :murakumo-fleet-ontology/isOnline :murakumo-fleet-ontology/gpuMemoryGiB])
+    (:invariant "A node's identity must be bound to exactly one ComponentAuthorityEpoch; identity rotation requires explicit epoch transition.")
+    (:meaning "Establishes and validates the cryptographic identity of a node within the Murakumo network using kekkai token binding."))
+
+  (class :murakumo-fleet-ontology/InferenceJob
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :murakumo-fleet-ontology/entityId)
+    (:required [:murakumo-fleet-ontology/entityId :murakumo-fleet-ontology/modelId :murakumo-fleet-ontology/status :murakumo-fleet-ontology/quorumSize :murakumo-fleet-ontology/submittedAt :murakumo-fleet-ontology/completedAt :murakumo-fleet-ontology/tokenCount])
+    (:invariant "At least ceil(quorumSize/2)+1 nodes must sign the attestation before it is considered valid.")
+    (:meaning "Coordinates the witness_dial protocol for distributed attestation across fleet nodes during inference job completion."))
+
+  (class :murakumo-fleet-ontology/QuorumAttestation
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :murakumo-fleet-ontology/entityId)
+    (:required [:murakumo-fleet-ontology/entityId :murakumo-fleet-ontology/jobEntityId :murakumo-fleet-ontology/signerPublicKey :murakumo-fleet-ontology/attestedAt :murakumo-fleet-ontology/isVerified :murakumo-fleet-ontology/witnessDialVersion])
+    (:invariant "The sum of all creditsDelta values across the ledger must equal zero (conservation of credits).")
+    (:meaning "Reconciles credit deltas across relay ledger entries to ensure economic consistency between nodes."))
+
+  (class :murakumo-fleet-ontology/RelayLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :murakumo-fleet-ontology/entityId)
+    (:required [:murakumo-fleet-ontology/entityId :murakumo-fleet-ontology/sourceNodeId :murakumo-fleet-ontology/targetNodeId :murakumo-fleet-ontology/relayType :murakumo-fleet-ontology/creditsDelta :murakumo-fleet-ontology/recordedAt])
+    (:invariant "Only the active epoch may issue config-identity tokens; tokens from superseded epochs are rejected.")
+    (:meaning "Governs the authority chain for component configuration, deployment, and identity across epochs."))
+
+  (class :murakumo-fleet-ontology/ComponentAuthorityEpoch
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :murakumo-fleet-ontology/entityId)
+    (:required [:murakumo-fleet-ontology/entityId :murakumo-fleet-ontology/epochNumber :murakumo-fleet-ontology/activatedAt :murakumo-fleet-ontology/isActive :murakumo-fleet-ontology/configDigest :murakumo-fleet-ontology/supersededBy])
+    (:invariant "A node is considered offline if no heartbeat is received within 3x its configured heartbeat interval.")
+    (:meaning "Defines the liveness and recovery model for fleet nodes based on heartbeat intervals and watchdog timers."))
+
+  (class :murakumo-fleet-ontology/FleetTopologySnapshot
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :murakumo-fleet-ontology/entityId)
+    (:required [:murakumo-fleet-ontology/entityId :murakumo-fleet-ontology/capturedAt :murakumo-fleet-ontology/totalNodes :murakumo-fleet-ontology/onlineNodes :murakumo-fleet-ontology/isSigned :murakumo-fleet-ontology/gatewayEndpoint])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A point-in-time signed snapshot of the fleet topology including node assignments and gateway routing."))
+
+  (relation :murakumo-fleet-ontology/nodeAssignedToJob
+    (:from :murakumo-fleet-ontology/MurakumoFleetNode)
+    (:to :murakumo-fleet-ontology/InferenceJob)
+    (:foreign-key :murakumo-fleet-ontology/entityId))
+
+  (relation :murakumo-fleet-ontology/jobHasAttestation
+    (:from :murakumo-fleet-ontology/InferenceJob)
+    (:to :murakumo-fleet-ontology/QuorumAttestation)
+    (:foreign-key :murakumo-fleet-ontology/entityId))
+
+  (relation :murakumo-fleet-ontology/relayConnectsNodes
+    (:from :murakumo-fleet-ontology/RelayLedgerEntry)
+    (:to :murakumo-fleet-ontology/MurakumoFleetNode)
+    (:foreign-key :murakumo-fleet-ontology/entityId))
+
+  (relation :murakumo-fleet-ontology/epochGovernsNode
+    (:from :murakumo-fleet-ontology/ComponentAuthorityEpoch)
+    (:to :murakumo-fleet-ontology/MurakumoFleetNode)
+    (:foreign-key :murakumo-fleet-ontology/entityId))
+
+  (relation :murakumo-fleet-ontology/snapshotCoversFleet
+    (:from :murakumo-fleet-ontology/FleetTopologySnapshot)
+    (:to :murakumo-fleet-ontology/MurakumoFleetNode)
+    (:foreign-key :murakumo-fleet-ontology/entityId))
+
+  (cross-relation :murakumo-fleet-ontology/murakumoFleetOntologyToRepositoryAnchor
+    (:from :murakumo-fleet-ontology/MurakumoFleetNode)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :murakumo-fleet-ontology/repositoryAnchorId))
+
+  (cross-relation :murakumo-fleet-ontology/murakumoFleetOntologyToCanonicalParent
+    (:from :murakumo-fleet-ontology/MurakumoFleetNode)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/SekaiShushuDomain)
+    (:foreign-key :murakumo-fleet-ontology/canonicalTargetId))
+
+  (action :murakumo-fleet-ontology/enroll-fleet-node
+    (:target :murakumo-fleet-ontology/MurakumoFleetNode)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Enroll a new node into the Murakumo fleet under the current ComponentAuthorityEpoch, assigning it a hardware profile and initial heartbeat interval."))
+
+  (action :murakumo-fleet-ontology/dispatch-inference-job
+    (:target :murakumo-fleet-ontology/InferenceJob)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Submit a new inference job to the control plane, triggering quorum placement across eligible fleet nodes."))
+
+  (action :murakumo-fleet-ontology/verify-quorum-attestation
+    (:target :murakumo-fleet-ontology/QuorumAttestation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Cryptographically verify a quorum attestation signature and mark it as verified if valid."))
+
+  (action :murakumo-fleet-ontology/append-relay-ledger-entry
+    (:target :murakumo-fleet-ontology/RelayLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append a new immutable entry to the relay ledger recording a cross-node relay event with optional credit delta."))
+
+  (action :murakumo-fleet-ontology/activate-authority-epoch
+    (:target :murakumo-fleet-ontology/ComponentAuthorityEpoch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Promote a new ComponentAuthorityEpoch to active status, superseding the previous epoch and propagating config identity to all governed nodes."))
+
+  (action :murakumo-fleet-ontology/capture-fleet-topology
+    (:target :murakumo-fleet-ontology/FleetTopologySnapshot)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Capture a signed point-in-time snapshot of the current fleet topology including node health and gateway routing state."))
+
+)
