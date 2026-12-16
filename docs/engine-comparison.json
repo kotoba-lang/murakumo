@@ -2103,15 +2103,15 @@
       "generationId": "g6-ts-fleet-router",
       "name": "TypeScript fleet router",
       "languageRuntime": "TypeScript .mts on Node",
-      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/",
+      "repoPath": "network-awai/app-itonami-yamata:/ (yamata; was kotoba-lang/murakumo:tools/fleet-router/)",
       "firstCommit": "f1ee8b28",
       "firstCommitAt": "2026-12-15T00:00:00Z",
-      "lastCommit": "706a3dcf",
+      "lastCommit": "5029b40",
       "lastCommitAt": "2026-12-16T06:30:00Z",
       "status": "active",
       "servesLiveFleet": true,
       "servesLiveFleetStatus": "observed",
-      "evidenceRef": "node tools/fleet-router/deployed.mts verify: all 7 deployed files (supervisor, router, router-service, kekkai-gate, node-7735hs, fleet-dan-lan.json, LaunchAgent) equal 706a3dcf by sha256",
+      "evidenceRef": "node deployed.mts verify in network-awai/app-itonami-yamata: all 7 deployed files (supervisor, router, router-service, kekkai-gate, node-7735hs, fleet-dan-lan.json, LaunchAgent) equal yamata main 5029b40 by sha256",
       "observedAt": "2026-12-16T06:30:00Z"
     },
     {
@@ -2119,7 +2119,7 @@
       "generationId": "g6-ts-fleet-router",
       "name": "Orca local gateway murakumo-qwen4-mcp",
       "languageRuntime": "TypeScript .mts on Node 24",
-      "repoPath": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/",
+      "repoPath": "network-awai/app-itonami-yamata:orca-gateway/ (was network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/)",
       "firstCommit": "89ddb777",
       "firstCommitAt": "2026-12-16T06:30:00Z",
       "lastCommit": "89ddb777",
@@ -2239,7 +2239,7 @@
       "decisionKey": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/README.md",
       "title": "One public OpenAI /v1 front door (cloud-murakumo packages/api, api.murakumo.cloud); the dan-lan router is its private origin; the Orca gateway is a loopback client adapter kept in cloud-murakumo",
       "decidedAt": "2026-12-16T06:30:00Z",
-      "status": "accepted",
+      "status": "superseded",
       "variantIds": [
         "v-cloud-monorepo",
         "v-ts-fleet-router",
@@ -2248,11 +2248,21 @@
     },
     {
       "decisionKey": "kotoba-lang/murakumo:tools/fleet-router/README.md",
-      "title": "Fleet router code moves out of the engine repo to cloud-murakumo (positioning s-move-router); stays here until that move, deployed from main",
+      "title": "Fleet router code moves out of the engine repo to its own Itonami app, network-awai/app-itonami-yamata (owner decision 2026-12-16; positioning s-move-router done)",
       "decidedAt": "2026-12-16T06:30:00Z",
-      "status": "proposed",
+      "status": "accepted",
       "variantIds": [
         "v-ts-fleet-router"
+      ]
+    },
+    {
+      "decisionKey": "network-awai/app-itonami-yamata:orca-gateway/README.md",
+      "title": "The Orca gateway is the yamata router's client adapter (primary path: the router's origin contract; api.murakumo.cloud is only its failover), so it lives in yamata; supersedes the cloud-murakumo placement",
+      "decidedAt": "2026-12-16T06:30:00Z",
+      "status": "accepted",
+      "variantIds": [
+        "v-ts-fleet-router",
+        "v-orca-gateway"
       ]
     },
     {
@@ -2447,7 +2457,7 @@
       "category": "gap",
       "subject": "dan-fleet-supervisor.mts",
       "docsClaim": "none",
-      "observedValue": "In git since #727 (tools/fleet-router/); the live dan-lan copy equals main by sha256 (a72ac9ee), redeployed with a rollback copy, 8 qwen4 lanes ready after restart",
+      "observedValue": "In git since #727, now in network-awai/app-itonami-yamata; the live dan-lan copy equals yamata main by sha256 (8a50de13), redeployed with a rollback copy, 8 qwen4 lanes ready after restart",
       "status": "resolved",
       "evidenceKind": "live-probe",
       "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/deployed.mts",
@@ -2502,8 +2512,8 @@
       "category": "gap",
       "subject": "Fleet router in the engine repo",
       "docsClaim": "Positioning: fleet layer outside the engine",
-      "observedValue": "tools/fleet-router/ is still in kotoba-lang/murakumo; target owner network-awai/cloud-murakumo (proposed, not moved)",
-      "status": "hypothesis",
+      "observedValue": "tools/fleet-router/ moved to network-awai/app-itonami-yamata with its history; only a pointer README is left in kotoba-lang/murakumo",
+      "status": "resolved",
       "evidenceKind": "repo-history",
       "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/706a3dcf/tools/fleet-router/README.md",
       "observedAt": "2026-12-16T06:30:00Z"

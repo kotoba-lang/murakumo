@@ -37,9 +37,9 @@ jobs:
       - name: Ontology compiles, tables are generated from it, tests pass
         run: pnpm run check
 
-  fleet-router:
-    # The live dan-lan router (router, Kekkai gate, 7735HS node, supervisor).
-    # Plain node:test over .mts; no network, no secrets, no install step.
+  economy-devnet:
+    # Economy devnet loop and Witness canary slashing (C6). The fleet router and
+    # its tests moved to network-awai/app-itonami-yamata (Awai VM CI awai-vm/yamata).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -48,12 +48,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Router, Kekkai gate and 7735HS node tests
-        run: node --test tools/fleet-router/router.test.mts
-      - name: Supervisor and deployed-file manifest tests
-        run: node --test tools/fleet-router/supervisor.test.mts
-      - name: Telemetry sync bridge (C2) and Witness canary slashing (C6) tests
-        run: node --test tools/fleet-router/telemetry-sync.test.mts tools/economy-devnet/en-devnet-loop.test.mts tools/economy-devnet/witness-canary-slashing.test.mts
+      - name: Economy devnet loop and Witness canary slashing (C6) tests
+        run: node --test tools/economy-devnet/en-devnet-loop.test.mts tools/economy-devnet/witness-canary-slashing.test.mts
 
   positioning-gap-osdk:
     runs-on: ubuntu-latest

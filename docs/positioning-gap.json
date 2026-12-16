@@ -151,7 +151,7 @@
           "s-move-router",
           "s-move-control-plane"
         ],
-        "earliestMetDay": 12
+        "earliestMetDay": 8
       },
       {
         "requirementId": "r-api-openai",
@@ -292,7 +292,7 @@
           "s-move-router",
           "s-retire-external"
         ],
-        "earliestMetDay": 14
+        "earliestMetDay": 10
       },
       {
         "requirementId": "r-tc-amu-selfhost",
@@ -476,7 +476,7 @@
           "s-move-control-plane",
           "s-retire-external"
         ],
-        "earliestMetDay": 14
+        "earliestMetDay": 10
       },
       {
         "requirementId": "r-pkg-release",
@@ -542,7 +542,7 @@
         "s-cuda"
       ],
       "lengthDays": 55,
-      "remainingEffortDays": 205,
+      "remainingEffortDays": 201,
       "schedule": [
         {
           "stepId": "s-record",
@@ -627,24 +627,24 @@
         {
           "stepId": "s-move-router",
           "earliestStart": 0,
-          "earliestFinish": 4,
-          "slack": 38,
+          "earliestFinish": 0,
+          "slack": 42,
           "critical": false,
           "drivenBy": null
         },
         {
           "stepId": "s-move-control-plane",
-          "earliestStart": 4,
-          "earliestFinish": 12,
-          "slack": 38,
+          "earliestStart": 0,
+          "earliestFinish": 8,
+          "slack": 42,
           "critical": false,
-          "drivenBy": "s-move-router"
+          "drivenBy": null
         },
         {
           "stepId": "s-retire-external",
-          "earliestStart": 12,
-          "earliestFinish": 14,
-          "slack": 38,
+          "earliestStart": 8,
+          "earliestFinish": 10,
+          "slack": 42,
           "critical": false,
           "drivenBy": "s-move-control-plane"
         },
@@ -788,7 +788,7 @@
       "area": "role",
       "title": "Fleet is a separate layer",
       "ideal": "Fleet routing, control plane, enrollment and economy live outside the engine repository and the engine never imports them.",
-      "acceptanceCriterion": "kotoba-lang/murakumo contains no fleet router, control plane or node CLI, and network-awai/cloud-murakumo holds them.",
+      "acceptanceCriterion": "kotoba-lang/murakumo contains no fleet router, control plane or node CLI; fleet-layer repositories hold them (the router is network-awai/app-itonami-yamata).",
       "weight": 2,
       "critical": false,
       "referenceFeatureIds": []
@@ -1198,7 +1198,7 @@
     {
       "factId": "f-live-path",
       "subject": "What serves traffic today",
-      "observedValue": "Orca gateway -> TypeScript fleet router on dan-lan -> Splash 1.7.8 on Mac mini M4 nodes; the Kotoba engine serves none of it.",
+      "observedValue": "Orca gateway -> yamata fleet router on dan-lan -> Splash 1.7.8 on Mac mini M4 nodes; the Kotoba engine serves none of it.",
       "status": "observed",
       "evidenceKind": "live-probe",
       "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/docs/engine-comparison.md#current-state",
@@ -1306,10 +1306,19 @@
     {
       "factId": "f-fleet-in-repo",
       "subject": "Fleet code in the engine repo",
-      "observedValue": "kotoba-lang/murakumo holds tools/fleet-router (TypeScript router and, since #727, the dan-lan supervisor; serves live traffic), 228 src/ files of cljk control plane (fleet, cloud, enroll, economy, artifact, kekkai), hermes/ profiles, and macos-client/ (Swift + .mjs + Python mlx-engine.py).",
+      "observedValue": "kotoba-lang/murakumo holds 228 src/ files of cljk control plane (fleet, cloud, enroll, economy, artifact, kekkai), hermes/ profiles, and macos-client/ (Swift + .mjs + Python mlx-engine.py).",
       "status": "observed",
       "evidenceKind": "repo-history",
-      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/tools/fleet-router/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/src/murakumo/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/hermes/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/macos-client/",
+      "evidenceRef": "https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/src/murakumo/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/hermes/ ; https://github.com/kotoba-lang/murakumo/blob/b03c2d8a/macos-client/",
+      "observedAt": "2026-12-16T06:40:00Z"
+    },
+    {
+      "factId": "f-yamata-live",
+      "subject": "Fleet router as its own app",
+      "observedValue": "The fleet router, Kekkai gate, 7735HS node profile, dan-lan supervisor, telemetry bridge and Orca gateway are the Itonami app network-awai/app-itonami-yamata (history from tools/fleet-router; tools/fleet-router is a pointer here). dan-lan runs the yamata main build (5029b40): deployed.mts verify 7/7 and orca-gateway install.mts verify 5/5 match by sha256; after a restart with a rollback copy (backups-pre-yamata-20261216) the router listens on 18230, 8/8 qwen4 lanes are ready and a request through :18236 is served. Tests run on the Awai VM CI plane (gad, status awai-vm/yamata), not GitHub Actions.",
+      "status": "observed",
+      "evidenceKind": "live-probe",
+      "evidenceRef": "https://github.com/network-awai/app-itonami-yamata/pull/1 ; https://github.com/network-awai/awai-os/pull/1190",
       "observedAt": "2026-12-16T06:40:00Z"
     },
     {
@@ -1475,13 +1484,14 @@
       "evidenceStatus": "observed",
       "factIds": [
         "f-fleet-in-repo",
-        "f-cloud-has-gateway"
+        "f-cloud-has-gateway",
+        "f-yamata-live"
       ],
       "blockingStepIds": [
         "s-move-router",
         "s-move-control-plane"
       ],
-      "note": "The fleet router and control plane are the larger and the live part of this repository."
+      "note": "The fleet router has left this repository (yamata); the cljk control plane is still here."
     },
     {
       "assessmentId": "gap:r-api-openai",
@@ -2085,32 +2095,32 @@
     },
     {
       "componentId": "c-ts-router",
-      "name": "TypeScript fleet router",
-      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/",
+      "name": "TypeScript fleet router (yamata)",
+      "repoPath": "network-awai/app-itonami-yamata:/ (was kotoba-lang/murakumo:tools/fleet-router/)",
       "languageRuntime": "TypeScript .mts on Node",
       "disposition": "move",
-      "destination": "network-awai/cloud-murakumo (fleet layer)",
-      "reason": "Fleet routing is a layer above the engine; it serves live traffic, so it moves rather than retires.",
+      "destination": "network-awai/app-itonami-yamata (Itonami app, owner decision 2026-12-16)",
+      "reason": "Fleet routing is a layer above the engine; it serves live traffic, so it moved rather than retired. yamata is engine-neutral and knows backends by role.",
       "migrationStepId": "s-move-router"
     },
     {
       "componentId": "c-orca-gateway",
       "name": "Orca gateway murakumo-qwen4-mcp",
-      "repoPath": "network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/ (cloud-murakumo#375)",
+      "repoPath": "network-awai/app-itonami-yamata:orca-gateway/ (was network-awai/cloud-murakumo:packages/api/tools/orca-local-gateway/, cloud-murakumo#375, #378)",
       "languageRuntime": "TypeScript .mts on Node 24",
       "disposition": "move",
-      "destination": "network-awai/cloud-murakumo (versioned)",
-      "reason": "Moved in cloud-murakumo#375; the 21mbp deployed copy equals it by sha256 (install.mts verify).",
+      "destination": "network-awai/app-itonami-yamata (client adapter of the router)",
+      "reason": "Its primary path is the router's private origin contract (ssh forward to :18230, origin token by path, /health); api.murakumo.cloud is only its failover URL, so it changes with the router. Moved with unchanged bytes; the live :18236 gateway was not restarted and install.mts verify matches 5/5.",
       "migrationStepId": "s-move-router"
     },
     {
       "componentId": "c-dan-supervisor",
       "name": "dan-lan fleet supervisor and deployed-file manifest",
-      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/ (dan-fleet-supervisor.mts, deployed.mts; #727)",
+      "repoPath": "network-awai/app-itonami-yamata:dan-fleet-supervisor.mts, deployed.mts (was kotoba-lang/murakumo:tools/fleet-router/, #727)",
       "languageRuntime": "TypeScript .mts on Node",
       "disposition": "move",
-      "destination": "network-awai/cloud-murakumo (with the router)",
-      "reason": "Versioned in #727 and redeployed from main (sha256 match). Interim home: it imports router-service.mts and moves with the router; cloud-murakumo GitHub Actions jobs are not started (billing), so moving now would drop the fleet-router CI job.",
+      "destination": "network-awai/app-itonami-yamata (with the router)",
+      "reason": "It imports router-service.mts, so it moved with the router; dan-lan was redeployed from yamata main and deployed.mts verify matches 7/7. CI runs on the Awai VM plane (awai-vm/yamata), so no billing-blocked job is involved.",
       "migrationStepId": "s-move-router"
     },
     {
@@ -2149,17 +2159,17 @@
       "repoPath": "dan-lan fleet nodes: /opt/homebrew/Cellar/splash",
       "languageRuntime": "third-party engine (Apache-2.0)",
       "disposition": "move",
-      "destination": "cloud-murakumo fleet backend list (external backend, outside Murakumo)",
+      "destination": "network-awai/app-itonami-yamata backend list (an external backend by role, outside the engine)",
       "reason": "A third-party engine cannot be on Murakumo's engine path (KOTOBA-262); the fleet may keep it as a backend until the engine is benchmarked on M4.",
       "migrationStepId": "s-move-router"
     },
     {
       "componentId": "c-llamacpp-ollama-backends",
       "name": "llama-server / Ollama backend profiles",
-      "repoPath": "kotoba-lang/murakumo:tools/fleet-router/node-7735hs.mts",
+      "repoPath": "network-awai/app-itonami-yamata:node-7735hs.mts (was kotoba-lang/murakumo:tools/fleet-router/node-7735hs.mts)",
       "languageRuntime": "TypeScript",
       "disposition": "move",
-      "destination": "network-awai/cloud-murakumo",
+      "destination": "network-awai/app-itonami-yamata",
       "reason": "Backends of the fleet, not of the engine.",
       "migrationStepId": "s-move-router"
     },
@@ -2358,16 +2368,16 @@
     {
       "stepId": "s-move-router",
       "ordinal": 11,
-      "title": "Move the TS fleet router, Orca gateway and supervisor to cloud-murakumo",
-      "repo": "network-awai/cloud-murakumo",
+      "title": "Move the TS fleet router, Orca gateway and supervisor out of the engine repo (to the Itonami app yamata)",
+      "repo": "network-awai/app-itonami-yamata",
       "dependsOn": [
         "s-record"
       ],
       "effortDays": 4,
       "effortStatus": "hypothesis",
-      "status": "in-progress",
+      "status": "done",
       "requiresOwner": false,
-      "acceptance": "Live traffic answers from the cloud-murakumo build; tools/fleet-router is gone from this repo."
+      "acceptance": "Live traffic answers from the yamata build (sha256 equal to yamata main); tools/fleet-router is gone from this repo."
     },
     {
       "stepId": "s-move-control-plane",
