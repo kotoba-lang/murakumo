@@ -16,7 +16,7 @@ nodes gathers the same way: many lanes, one cloud.
 | `murakumo-logo-light.svg` | Mark and wordmark, transparent, for light backgrounds |
 | `murakumo-logo-dark.svg` | Mark and wordmark, transparent, for dark backgrounds |
 | `murakumo-icon.svg` | Square icon on ink, for avatars and app icons |
-| `../header-light.svg`, `../header-dark.svg` | The README poster, drawn by `bench/poster.py` from a benchmark record |
+| (moved) | The engine README poster `docs/assets/header-{light,dark}.svg` and `bench/poster.py` moved to [kotoba-lang/kusanagi](https://github.com/kotoba-lang/kusanagi) |
 
 The SVGs are the masters. The wordmark is live text (`ui-monospace`, then
 SF Mono or Menlo; 叢雲 in Hiragino Sans or Noto Sans JP), not outlines.

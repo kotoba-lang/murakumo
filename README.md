@@ -16,12 +16,12 @@ legend: 天叢雲剣 was found in the tail of 八岐大蛇 and later called 草�
 | **yamata** | 八岐大蛇, the eight-headed serpent | The fleet router: one front, many backends | [network-awai/app-itonami-yamata](https://github.com/network-awai/app-itonami-yamata) |
 
 The engine used to be described here as "the Kotoba inference engine". That engine
-is now **kusanagi**. Its sources (`engine/`), benchmarks (`bench/`), engine docs and
-the positioning and engine-comparison ontologies (`osdk/`) move to kotoba-lang/kusanagi
-with their history once the open E4 work has merged. Until then they stay at these
-paths. The split itself (component -> product, decisions, repository plan and how each
-step is undone) is generated from an ontology:
-[docs/positioning-gap.md](docs/positioning-gap.md#product-split-kusanagi-murakumo-yamata).
+is now **kusanagi**. On 2026-12-16 its sources (`engine/`), benchmarks (`bench/`),
+engine docs and the positioning and engine-comparison ontologies (`osdk/`) moved to
+[kotoba-lang/kusanagi](https://github.com/kotoba-lang/kusanagi) with their history.
+The old paths here hold short pointers. The split itself (component -> product,
+decisions, repository plan and how each step is undone) is generated from an ontology:
+[kusanagi docs/positioning-gap.md](https://github.com/kotoba-lang/kusanagi/blob/main/docs/positioning-gap.md#product-split-kusanagi-murakumo-yamata).
 
 [Quick start](#quick-start) · [What murakumo is today](#what-murakumo-is-today) · [How it works](#how-it-works) · [The engine: kusanagi](#the-engine-kusanagi) · [Join the network](#join-the-inference-network-macos--linux) · [Press kit](docs/assets/brand/README.md)
 
@@ -64,13 +64,15 @@ Native agent development recovery: [signed Git checkpoints between nodes](docs/g
 
 ## The engine: kusanagi
 
-The Kotoba engine, its published benchmarks and its plan belong to
-[kotoba-lang/kusanagi](https://github.com/kotoba-lang/kusanagi). Until the move,
-they are still here: [engine/](engine/), [bench/published/](bench/published/)
-(every speed number, with its reproduction steps, raw data and sha256),
-[the plan](docs/engine-plan.md), [engine profiles](docs/engine-profiles.md),
-[the roadmap](docs/inference-roadmap.md), [how we measure](docs/benchmarks.md)
-and [the target positioning and its gap](docs/positioning-gap.md).
+The Kotoba engine, its published benchmarks and its plan are in
+[kotoba-lang/kusanagi](https://github.com/kotoba-lang/kusanagi): [engine/](https://github.com/kotoba-lang/kusanagi/tree/main/engine),
+the `kusanagi-serve` `/v1` server ([docs/engine-serve.md](https://github.com/kotoba-lang/kusanagi/blob/main/docs/engine-serve.md)),
+[bench/published/](https://github.com/kotoba-lang/kusanagi/tree/main/bench/published) (every speed number, with its
+reproduction steps, raw data and sha256), [the plan](https://github.com/kotoba-lang/kusanagi/blob/main/docs/engine-plan.md),
+[engine profiles](https://github.com/kotoba-lang/kusanagi/blob/main/docs/engine-profiles.md), [the roadmap](https://github.com/kotoba-lang/kusanagi/blob/main/docs/inference-roadmap.md),
+[how we measure](https://github.com/kotoba-lang/kusanagi/blob/main/docs/benchmarks.md) and
+[the target positioning and its gap](https://github.com/kotoba-lang/kusanagi/blob/main/docs/positioning-gap.md).
+murakumo does not build or depend on the engine; nodes may run it as one backend.
 
 ## Where this fits / quick use
 

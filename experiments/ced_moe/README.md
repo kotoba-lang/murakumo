@@ -25,8 +25,8 @@ then exceed128MiB/384MiB fatal limits and must exit by SIGKILL. A missing,
 stale or failing qualification or setter/readback refuses training before
 model allocation/collective/output. No override flag. The runtime qualification
 file is ignored by Git; it is not a portable approval or shared governor.
-See [guarded evidence](../../bench/results/2026-11-06-hy-ced-moe-guarded/README.md)
-and the [earlier failure](../../bench/results/2026-11-06-hy-ced-moe/README.md).
+See [guarded evidence](https://github.com/kotoba-lang/kusanagi/blob/main/bench/results/2026-11-06-hy-ced-moe-guarded/README.md)
+and the [earlier failure](https://github.com/kotoba-lang/kusanagi/blob/main/bench/results/2026-11-06-hy-ced-moe/README.md).
 
 ## Model implemented
 
@@ -225,7 +225,7 @@ boundary weight/master/RNG recovery, plus six corruption/compatibility refusals.
 FP32 maximum continuation weight/master difference is2.98e-8. BF16 boundaries
 are exact, but continued runs differ (weight1.2207e-4/master6.1020e-6 in the small
 control); BF16 bitwise end-to-end reproduction is not qualified. See
-[checkpoint evidence](../../bench/results/2026-11-06-hy-ced-moe-checkpoint/README.md).
+[checkpoint evidence](https://github.com/kotoba-lang/kusanagi/blob/main/bench/results/2026-11-06-hy-ced-moe-checkpoint/README.md).
 
 The longer1B pilot completes64 updates/16,384 tokens across an actual32+32
 process restart:25.931 tokens/s using summed supervisors including save/load,
@@ -260,7 +260,7 @@ Fleet F32 controls compare all155 first-step gradients with sequential reference
 A deliberate rank loss terminates both children with error and no complete
 result. Missing rank/hostfile refuses before output creation. These are bounded
 failure controls, not elastic recovery. See
-[distributed evidence](../../bench/results/2026-11-06-hy-ced-moe-distributed/README.md).
+[distributed evidence](https://github.com/kotoba-lang/kusanagi/blob/main/bench/results/2026-11-06-hy-ced-moe-distributed/README.md).
 
 The actual1B trial completes four updates/512 global tokens on two M4s at
 context64/globalbatch2. Weight and FP32-master hashes match exactly across
@@ -288,7 +288,7 @@ The bounded trial admits at most4 updates/2048 global tokens. The fixed-token
 protocol keeps effectivebatch8 and2 optimizer updates/1024tokens across all
 three conditions, avoiding an update-count/globalbatch confound. Fleet F32
 all-gradient and weight/master controls pass;1B measurements are recorded in
-[accumulation evidence](../../bench/results/2026-11-06-hy-ced-moe-accumulation/README.md).
+[accumulation evidence](https://github.com/kotoba-lang/kusanagi/blob/main/bench/results/2026-11-06-hy-ced-moe-accumulation/README.md).
 
 The fixed1B comparison completes on both physical M4s. Reference /DDP micro
 sync /DDP update sync:33.891 /6.036 /18.094 global phase tokens/s; setup/eval/
@@ -342,7 +342,7 @@ global generation;249weight and304master files change between steps2/4.
 The model is partitioned1.519/1.485B or1.023/0.990/0.990B parameters, and each
 master shard stays on its owner's NVMe. All children exit0/reap; swap before/after
 is unchanged, owned jobs/listeners absent. See
-[sharding evidence and commands](../../bench/results/2026-11-06-hy-ced-moe-sharded/README.md).
+[sharding evidence and commands](https://github.com/kotoba-lang/kusanagi/blob/main/bench/results/2026-11-06-hy-ced-moe-sharded/README.md).
 
 F32 tiny full-model-vs-boundary and physical2/3-owner gradient/update controls
 pass, as do exact3-rank2+restart+2 vscontinuous4 weight/master/RNG controls and
