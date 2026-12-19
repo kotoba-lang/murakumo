@@ -1,72 +1,29 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/header-dark.svg">
-  <img alt="murakumo, the Kotoba inference engine. MacBook Pro M1 Max 32 GB, macOS 26.4, 2026-11-16. Qwen2.5-0.5B-Instruct · decode, tokens/s: murakumo (Kotoba via Amu selfhost · Metal · Q8_0) 292.6, MLX (8-bit · -p 8) 252.4, llama.cpp (Metal · Q8_0 · same hour (233.2 on a calmer 11-13)) 168.9; Qwen2.5-0.5B-Instruct · prefill, 512-token prompt, tokens/s: llama.cpp (Metal · Q8_0) 8,860, murakumo (Kotoba via Amu selfhost · Metal · Q8_0 · level within about 1 %) 8,814, MLX (8-bit) 6,428; Qwen3.5-4B · decode, tokens/s: Kapitsa (4-bit · speculative (DFlash2 drafter), its own benchmark, 11-15) 106.3, MLX (4-bit · plain greedy) 55.5, murakumo (Q4_K_M · plain greedy · run between the others) 44.0, llama.cpp (Metal · Q4_K_M · plain greedy) 38.6." src="docs/assets/header-light.svg">
-</picture>
-
 # murakumo 叢雲
 
-**The Kotoba inference engine.** murakumo runs models for Kotoba programs and
-agents, on one machine and across a network of nodes behind one
-OpenAI-compatible `/v1` API. Its engine is written in Kotoba, compiled by Amu
-selfhost (`bin/amu`) and runs on the Mac's GPU through Metal. It aims for the fastest
-inference on the machine it runs on, measured in the open. On an M1 Max today
-(loaded host, records below): Qwen2.5-0.5B decode 292.6 tok/s
-against MLX 252.4 and llama.cpp 168.9, prefill 8,814 against llama.cpp 8,860;
-Qwen3.5-4B decode 44.0 against llama.cpp 38.6, MLX 55.5 and Kapitsa's
-speculative 106.3; with DFlash drafts, 70–88 on text inside a think block
-against 50–54 for its own plain decode in the same rounds (a build comparison,
-not yet a same-hour round with the other engines). None of this has passed the claim gate (AWAI-18) yet: it
-needs quiet-host rounds.
+**The network.** murakumo runs models across a network of nodes, all behind one
+OpenAI-compatible `/v1` API: [murakumo.cloud](https://murakumo.cloud) and the
+public `api.murakumo.cloud/v1`. This repository holds the network's control plane
+and its node CLI: identity, enrollment, heartbeat, qualification, quorum job
+placement, distributed inference, economy and fleet operations.
 
-[Benchmarks](#benchmarks) · [Quick start](#quick-start) · [What murakumo is today](#what-murakumo-is-today) · [How it works](#how-it-works) · [Plan](docs/engine-plan.md) · [Engine profiles](docs/engine-profiles.md) · [Roadmap](docs/inference-roadmap.md) · [How we measure](docs/benchmarks.md) · [Press kit](docs/assets/brand/README.md)
+On 2026-12-16 Murakumo was split into three products. The names come from one
+legend: 天叢雲剣 was found in the tail of 八岐大蛇 and later called 草薙剣.
 
-## Benchmarks
+| Product | Namesake | What it is | Repositories |
+| --- | --- | --- | --- |
+| **murakumo** | 天叢雲剣, "heavenly gathering clouds" | The network: murakumo.cloud, api.murakumo.cloud `/v1`, fleet control plane, node CLI and enrollment, fleet ontology | this repository, [network-awai/cloud-murakumo](https://github.com/network-awai/cloud-murakumo) (public API, installer, site, canonical `MurakumoFleetNode`), [network-awai/app-murakumo](https://github.com/network-awai/app-murakumo) |
+| **kusanagi** | 草薙剣, "grass-cutter" | The inference engine: Kotoba compiled by Amu selfhost, used like Ollama | [kotoba-lang/kusanagi](https://github.com/kotoba-lang/kusanagi) |
+| **yamata** | 八岐大蛇, the eight-headed serpent | The fleet router: one front, many backends | [network-awai/app-itonami-yamata](https://github.com/network-awai/app-itonami-yamata) |
 
-One Mac, same hour, engines interleaved: a MacBook Pro M1 Max (32 GB, macOS
-26.4), 2026-11-15/16. The host was shared with other sessions (load averages
-from 6 to over 60), so every row is a loaded-host figure; cells are the
-median of three to five rounds, with the range in the linked record.
-Tokens per second.
+The engine used to be described here as "the Kotoba inference engine". That engine
+is now **kusanagi**. On 2026-12-16 its sources (`engine/`), benchmarks (`bench/`),
+engine docs and the positioning and engine-comparison ontologies (`osdk/`) moved to
+[kotoba-lang/kusanagi](https://github.com/kotoba-lang/kusanagi) with their history.
+The old paths here hold short pointers. The split itself (component -> product,
+decisions, repository plan and how each step is undone) is generated from an ontology:
+[kusanagi docs/positioning-gap.md](https://github.com/kotoba-lang/kusanagi/blob/main/docs/positioning-gap.md#product-split-kusanagi-murakumo-yamata).
 
-**Qwen2.5-0.5B-Instruct**, Q8_0 GGUF (MLX reads its 8-bit conversion):
-
-| Engine | Decode, 128 tokens | Prefill, 512-token prompt |
-| --- | ---: | ---: |
-| <mark>murakumo</mark>, Kotoba via Amu selfhost, Metal | **292.6** | 8,814 |
-| llama.cpp Metal (b11669) | 168.9 (233.2 on a calmer 2026-11-13) | **8,860** |
-| MLX 8-bit (0.31.1) | 252.4 | 6,428 |
-
-**Qwen3.5-4B** (gated DeltaNet + gated attention), Q4_K_M GGUF (MLX and Kapitsa
-read their own 4-bit packs):
-
-| Engine | Decoding | Decode, tokens/s |
-| --- | --- | ---: |
-| Kapitsa 0.2.36 | speculative (DFlash2 drafter, 73 % of tokens drafted), its own benchmark | **106.3** |
-| MLX 4-bit (0.31.1) | plain greedy | 55.5 |
-| <mark>murakumo</mark>, Kotoba via Amu selfhost, Metal | plain greedy | 44.0 run between the others; 41.6–45.8 run alone |
-| <mark>murakumo</mark>, Kotoba via Amu selfhost, Metal | speculative (DFlash drafter, blocks of 8; output equal to plain greedy), build comparison 2026-11-17 | 70–88 inside a think block (11.4–14.2 ms/token against 18.4–20.0 for plain, paired rounds under load); about level with plain on chat text with an empty think block |
-| llama.cpp Metal (b11669), same GGUF | plain greedy | 38.6 |
-
-<sub>murakumo's greedy tokens equal a pinned oracle's on both models (llama.cpp's on Qwen3.5), and every
-build passes a gate with must-fail mutants and digest/wrong-model refusals.
-MLX and Kapitsa read different files, so their bytes per token differ: MLX's
-4-bit Qwen3.5 pack reads about 2.4 GB per token against this Q4_K_M file's
-2.74 GB. The speculative rows are not comparable with the plain ones, and
-murakumo's speculative row is not from the same-hour round: it compares its own
-builds on two chat prompts (step E5 of [the plan](docs/engine-plan.md)). How much
-drafting helps depends on the text; Kapitsa also verifies a tree of candidates.
-The kernels are hand-written MSL until E7.
-Records: [Qwen2.5 decode](bench/results/2026-11-15-e2-decode/README.md),
-[Qwen2.5 prefill](bench/results/2026-11-15-e3-f16/README.md),
-[Qwen3.5 decode](bench/results/2026-11-16-qwen35-decode-3/README.md),
-[Qwen3.5 DFlash drafts](bench/results/2026-11-17-qwen35-dhead/README.md) (and the
-[cycle](bench/results/2026-11-17-qwen35-dflash-2/README.md),
-[verify pass](bench/results/2026-11-17-qwen35-verify/README.md) and
-[tree](bench/results/2026-11-17-qwen35-tree/README.md) records),
-[Kapitsa, MLX and llama.cpp on Qwen3.5](bench/results/2026-11-15-e0-kapitsa/README.md),
-[earlier records](bench/README.md). The poster is drawn from
-[`bench/poster.json`](bench/poster.json) by `bench/poster.py`.
-Method: [docs/benchmarks.md](docs/benchmarks.md).</sub>
+[Quick start](#quick-start) · [What murakumo is today](#what-murakumo-is-today) · [How it works](#how-it-works) · [The engine: kusanagi](#the-engine-kusanagi) · [Join the network](#join-the-inference-network-macos--linux) · [Press kit](docs/assets/brand/README.md)
 
 ## Quick start
 
@@ -81,64 +38,41 @@ murakumo node doctor --model YOUR_MODEL_ID --local-url http://127.0.0.1:11434/v1
 murakumo node join --name my-pc --model YOUR_MODEL_ID --local-url http://127.0.0.1:11434/v1
 ```
 
-Run the engine on your own Mac's GPU (needs an Amu checkout with `bin/amu` and
-the pinned GGUF; each script builds the Kotoba program and runs its gate:
-greedy tokens, must-fail mutants and refusals; `python3` writes the gate's
-test fixtures):
-
-```sh
-sh bench/kernels/qwen2-metal/run.sh ../amu Qwen2.5-0.5B-Instruct-Q8_0.gguf
-```
-
-```sh
-sh bench/kernels/qwen35-metal/run.sh ../amu Qwen3.5-4B-Q4_K_M.gguf
-```
-
 ## What murakumo is today
 
 - **Serving.** A node serves through the model server it brings (Ollama,
   llama.cpp, vLLM, MLX, …). murakumo provides identity, enrollment, heartbeat,
   qualification, quorum job placement, distributed inference and fleet
   operations, all behind one `/v1` API. This is the part in production.
-- **The engine on the Mac GPU.** A Kotoba program, compiled by `bin/amu
-  compile --runtime-profile amu-program-metal`, checks the model file's
-  SHA-256, reads the GGUF and runs the whole forward pass on Metal: embedding,
-  RMSNorm, RoPE, attention with a KV cache, SwiGLU, the head and argmax, with
-  decode steps chained on the GPU. Qwen2.5-0.5B (Q8_0, decode and batched
-  prefill) and Qwen3.5-4B (Q4_K_M with Q5_K/Q6_K/Q8_0 tensors; gated DeltaNet
-  and gated attention layers; decode, and the prompt in 16-token passes) generate
-  tokens equal to a pinned oracle. Qwen3.5 also decodes with drafts from its MTP
-  head or from the DFlash block drafter, verified so the output equals plain
-  greedy decoding.
-  Qwen3.5 picks its kernels from one library through a profile read from the
-  GGUF ([engine profiles](docs/engine-profiles.md)); the Qwen2.5 program
-  (`bench/kernels/qwen2-metal/`) moves onto it next. It is not yet served
-  through `/v1` (step E4).
-- **Amu selfhost.** The engine's host code is Kotoba compiled by `bin/amu`, the
-  signed Mach-O that Amu builds of itself. The Metal kernels are still
-  hand-written MSL text inside that Kotoba program; Amu emitting them from
-  KIR v2 is step E7. [The plan](docs/engine-plan.md) lists every step, and
-  [the roadmap](docs/inference-roadmap.md) the Kotoba spec and Amu compiler
-  stages (JUN-804).
+- **Routing.** Requests reach backends through the fleet router, now its own
+  product, yamata. Its code is leaving `tools/fleet-router/` for
+  network-awai/app-itonami-yamata.
+- **Engine.** Nodes will run kusanagi as one backend among others. murakumo
+  does not build it; kusanagi does not depend on murakumo.
 
 Native agent development recovery: [signed Git checkpoints between nodes](docs/git-checkpoint.md)
 (JUN-156; two-host recovery drill, separate from automatic placement).
 
 ## How it works
 
-- **Kernels**: one MSL library (`engine/src/murakumo/engine/kernels/`):
-  quantized matvecs per GGUF dtype, norms, attention, DeltaNet and argmax.
-  The Qwen2.5 program still carries its own, including the tiled f16 prefill
-  GEMMs, until it is ported. Hand-written today, emitted by Amu from
-  KIR v2 at step E7.
-- **Engine**: Kotoba (`engine/src/murakumo/engine/`) that verifies and indexes
-  the GGUF, builds the model's profile, and encodes each step's dispatches on
-  Metal; compiled by Amu selfhost.
 - **Node**: one machine's identity, heartbeat, qualification and job loop.
-  Today it fronts an external model server; it will front the engine (S8).
+  Today it fronts an external model server; it will also front kusanagi.
 - **Network**: gateways and 2-of-3 quorum placement of a stable job ID on a
   ready node, results in kotobase. The runtime is not tied to WebAssembly;
   WASM components are one optional workload a node can host.
+- **Router**: yamata, in front of the nodes' backends.
+
+## The engine: kusanagi
+
+The Kotoba engine, its published benchmarks and its plan are in
+[kotoba-lang/kusanagi](https://github.com/kotoba-lang/kusanagi): [engine/](https://github.com/kotoba-lang/kusanagi/tree/main/engine),
+the `kusanagi-serve` `/v1` server ([docs/engine-serve.md](https://github.com/kotoba-lang/kusanagi/blob/main/docs/engine-serve.md)),
+[bench/published/](https://github.com/kotoba-lang/kusanagi/tree/main/bench/published) (every speed number, with its
+reproduction steps, raw data and sha256), [the plan](https://github.com/kotoba-lang/kusanagi/blob/main/docs/engine-plan.md),
+[engine profiles](https://github.com/kotoba-lang/kusanagi/blob/main/docs/engine-profiles.md), [the roadmap](https://github.com/kotoba-lang/kusanagi/blob/main/docs/inference-roadmap.md),
+[how we measure](https://github.com/kotoba-lang/kusanagi/blob/main/docs/benchmarks.md) and
+[the target positioning and its gap](https://github.com/kotoba-lang/kusanagi/blob/main/docs/positioning-gap.md).
+murakumo does not build or depend on the engine; nodes may run it as one backend.
 
 ## Where this fits / quick use
 

@@ -16,7 +16,7 @@ nodes gathers the same way: many lanes, one cloud.
 | `murakumo-logo-light.svg` | Mark and wordmark, transparent, for light backgrounds |
 | `murakumo-logo-dark.svg` | Mark and wordmark, transparent, for dark backgrounds |
 | `murakumo-icon.svg` | Square icon on ink, for avatars and app icons |
-| `../header-light.svg`, `../header-dark.svg` | The README poster, drawn by `bench/poster.py` from a benchmark record |
+| (moved) | The engine README poster `docs/assets/header-{light,dark}.svg` and `bench/poster.py` moved to [kotoba-lang/kusanagi](https://github.com/kotoba-lang/kusanagi) |
 
 The SVGs are the masters. The wordmark is live text (`ui-monospace`, then
 SF Mono or Menlo; 叢雲 in Hiragino Sans or Noto Sans JP), not outlines.
@@ -35,12 +35,12 @@ Secondary text is `#8A8FA8` on dark backgrounds and `#5A5F78` on light ones.
 
 ## Wording
 
-The claim gate in Linear AWAI-18 governs speed wording. Until murakumo's own
-engine has the fastest same-host decode (gate G1), say what it aims for and
-print the measured numbers beside it:
+Speed is never stated in words (Linear AWAI-18). Publish the benchmark itself
+and quote only its numbers:
 
-- Yes: "murakumo, the Kotoba inference engine, aims for the fastest decode on
-  the machine it runs on. On an M1 Max today: …" with the record's numbers,
-  units, build and date.
-- No: "the fastest", "faster than llama.cpp", or a murakumo tok/s figure
-  without its record.
+- Yes: "murakumo, the Kotoba inference engine. Qwen2.5-0.5B decode on an
+  M1 Max: 292.6 tok/s" with a link to its manifest in `bench/published/`, which
+  pins the reproduction steps, the raw data and the harness by sha256.
+- No: a superlative or ranking ("the fastest", "world's fastest", "best",
+  "No. 1"), a comparison without numbers ("faster than llama.cpp"), or any
+  tok/s figure that is not a metric of a published benchmark.
