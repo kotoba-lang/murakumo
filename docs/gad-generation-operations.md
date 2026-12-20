@@ -226,18 +226,19 @@ result in the issue.
 - local `http://127.0.0.1:8081/healthz`: `status=ok`, `capabilities` include
   `image` and `video`, `imageModels` include `animagine-xl-4.0` and
   `ltxv-2b-0.9.6-distilled-04-25`;
-- public `https://oppai.fans/api/health`: 200 but `douga.configured=false` and
-  `image.faceCeremony=false`;
+- public `https://oppai.fans/api/health`: 200, `douga.configured=true` after the
+  AWAI-4539 token put, and `image.faceCeremony=false`;
 - public `https://oppai.fans/api/image-models`: 200 with both catalog entries at
   `ready=0`, `replicas=0`, `nodes=[]`;
-- public generation job polling returns 503 `not_configured` for the Worker
-  token.
+- public generation job polling is no longer blocked by the missing Worker
+  token, but public image readiness is still not established while both catalog
+  models report `ready=0`.
 
-This is the AWAI-4539 dependency (Worker generation token/deployment), not a
-`gad` ComfyUI outage. Do not redeploy the Worker or alter its secrets from this
-runbook. Escalate to the AWAI-4539 owner and keep `require-public-generation`
-red until the Worker reports `douga.configured=true` and live models have
-positive readiness.
+The Worker token dependency is resolved, but public readiness remains incomplete.
+Do not claim public generation ready or redeploy the Worker from this runbook.
+Escalate the remaining readiness mismatch to the AWAI-4539 owner and keep
+`require-public-generation` red until every public catalog model has positive
+`ready` and non-empty `nodes`.
 
 Escalate immediately when:
 
@@ -248,8 +249,8 @@ Escalate immediately when:
 - `/mnt/gad-extreme-ro` is missing or has less headroom than required for a
   generation;
 - the API job list cannot be read after a restart;
-- public `oppai.fans` reports `douga.configured=false` or `ready=0` beyond the
-  known AWAI-4539 dependency.
+- public `oppai.fans` reports `douga.configured=false` or `ready=0`; record the
+  exact model rows and do not convert this into a local-service failure.
 
 Record exact commands, UTC timestamps, PID/restart counts, JSON health output,
 and disk figures. Never record token values or full environment files.

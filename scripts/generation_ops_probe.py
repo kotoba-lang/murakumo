@@ -295,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
             dependencies.append({
                 "issue": "AWAI-4539",
                 "state": "pending",
-                "detail": "public image-models reports ready=0 for at least one catalog model",
+                "detail": "public image-models reports ready=0 for at least one catalog model while local gad health is ok",
             })
         print(json.dumps({
             "ok": ok,
