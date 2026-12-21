@@ -275,6 +275,35 @@ class ImageGenerationTest(unittest.TestCase):
             self.assertEqual(api.image_models(), api.IMAGE_MODELS)
             self.assertEqual(api.image_models_source(), "static-fallback")
 
+    def test_heartbeat_payload_advertises_only_registered_live_models(self):
+        StubComfy.checkpoints = ["animagine-xl-4.0.safetensors",
+                                 "waiREALMIX_v11.safetensors",
+                                 "unpublished-checkpoint.safetensors"]
+        with tempfile.TemporaryDirectory() as directory:
+            api = load_api(pathlib.Path(directory) / "artifacts", self.comfy_url)
+            api.jobs["job-running"] = {"jobId": "job-running", "status": "running",
+                                        "outputKind": "png"}
+            api.jobs["job-done"] = {"jobId": "job-done", "status": "done",
+                                     "outputKind": "png"}
+            with api.queue_cv:
+                api.pending.setdefault(":apu/video", []).append(
+                    ("job-queued", None, "prompt", {"model": "waiREALMIX_v11"}))
+                api.pending[":apu/video"].append(
+                    ("job-queued-other", None, "prompt", {"model": "unpublished-checkpoint"}))
+            payload = api._heartbeat_payload()
+            self.assertEqual(payload["models"], ["animagine-xl-4.0", "waiREALMIX_v11"])
+            self.assertTrue(payload["ready"])
+            self.assertEqual(payload["running"], 1)
+            self.assertEqual(payload["pending"], 1)
+            self.assertTrue(payload["name"])
+
+    def test_heartbeat_is_not_ready_without_comfyui(self):
+        with tempfile.TemporaryDirectory() as directory:
+            api = load_api(pathlib.Path(directory) / "artifacts", "")
+            payload = api._heartbeat_payload()
+            self.assertEqual(payload["models"], [])
+            self.assertFalse(payload["ready"])
+
     def test_face_reference_is_refused_where_the_node_has_no_ipadapter(self):
         face = "data:image/png;base64," + base64.b64encode(tiny_png()).decode()
         with tempfile.TemporaryDirectory() as directory:
