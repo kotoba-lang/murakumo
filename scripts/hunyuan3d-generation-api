@@ -58,6 +58,17 @@ CALLER_SECRET = os.environ.get("MURAKUMO_GENERATION_CALLER_SECRET", "")
 SEEDANCE_API_KEY = os.environ.get("SEEDANCE_API_KEY", "")
 FAL_QUEUE_URL = os.environ.get("MURAKUMO_FAL_QUEUE_URL", "https://queue.fal.run").rstrip("/")
 PUBLIC_BASE = os.environ.get("MURAKUMO_GENERATION_PUBLIC_BASE", "http://127.0.0.1:8081").rstrip("/")
+# Registry heartbeat for api.murakumo.cloud image capacity. The public
+# catalog counts live heartbeats, not this node's /healthz, so a serving
+# node that never registers reads as ready=0 even while jobs run. Opt-in:
+# without both URL and MURAKUMO_SERVICE_TOKEN no heartbeat is sent.
+IMAGE_HEARTBEAT_URL = os.environ.get(
+    "MURAKUMO_IMAGE_HEARTBEAT_URL", "https://api.murakumo.cloud/infer/image-workers/heartbeat").rstrip("/")
+IMAGE_HEARTBEAT_TOKEN = os.environ.get("MURAKUMO_SERVICE_TOKEN", "")
+IMAGE_HEARTBEAT_INTERVAL_S = max(5, int(os.environ.get("MURAKUMO_IMAGE_HEARTBEAT_INTERVAL_S", "20")))
+# Only models the registry catalog publishes may be advertised. ComfyUI can
+# list extra checkpoints; capacity must not claim unpublished models.
+REGISTERED_IMAGE_MODELS = ("animagine-xl-4.0", "waiREALMIX_v11")
 jobs = {}
 lock = threading.Lock()
 processes = {}
@@ -1470,6 +1481,45 @@ def queue_depth():
         return out
 
 
+def _heartbeat_payload():
+    models = sorted(set(image_models()) & set(REGISTERED_IMAGE_MODELS)) if COMFY_URL else []
+    with queue_cv:
+        running = sum(1 for job in jobs.values()
+                      if job.get("outputKind") == "png" and job.get("status") == "running")
+        pending_count = 0
+        for waiting in pending.values():
+            pending_count += sum(
+                1 for (job_id, _t, _s, params) in waiting
+                if job_id not in cancelled_jobs
+                and (params or {}).get("model", IMAGE_DEFAULT_MODEL) in models)
+    return {"name": NODE_NAME, "models": models, "ready": bool(models),
+            "running": running, "pending": pending_count}
+
+
+def _post_image_heartbeat(payload):
+    data = json.dumps(payload).encode()
+    request = urllib.request.Request(
+        IMAGE_HEARTBEAT_URL, data=data, method="POST",
+        headers={"content-type": "application/json",
+                 "authorization": "Bearer " + IMAGE_HEARTBEAT_TOKEN})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return response.status
+
+
+def _image_heartbeat_loop():
+    while True:
+        try:
+            payload = _heartbeat_payload()
+            if payload["models"]:
+                status = _post_image_heartbeat(payload)
+                print("image heartbeat %s %s models=%s running=%s pending=%s" % (
+                    status, payload["name"], ",".join(payload["models"]),
+                    payload["running"], payload["pending"]), flush=True)
+        except Exception as exc:
+            print("image heartbeat failed: %s" % exc, flush=True)
+        time.sleep(IMAGE_HEARTBEAT_INTERVAL_S)
+
+
 def reconcile_on_boot():
     """Records survive a restart; threads do not. Anything left `queued` or
     `running` in jobs.json has no execution behind it, so say so instead of
@@ -2538,5 +2588,7 @@ if __name__ == "__main__":
     except Exception: pass
     reconcile_on_boot()
     threading.Thread(target=_dispatch_loop, daemon=True).start()
+    if IMAGE_HEARTBEAT_URL and IMAGE_HEARTBEAT_TOKEN:
+        threading.Thread(target=_image_heartbeat_loop, daemon=True).start()
     ThreadingHTTPServer((os.environ.get("MURAKUMO_GENERATION_HOST", "127.0.0.1"),
                          int(os.environ.get("MURAKUMO_GENERATION_PORT", "8081"))), Handler).serve_forever()
