@@ -107,6 +107,10 @@ IMAGE_FACE_WEIGHT_MIN, IMAGE_FACE_WEIGHT_MAX, IMAGE_FACE_WEIGHT_DEFAULT = 0.1, 1
 IMAGE_SIZES = {512, 640, 768, 832, 896, 1024, 1152, 1216, 1280, 1344}
 IMAGE_DEFAULT_NEGATIVE = "lowres, bad anatomy, bad hands, worst quality"
 VIDEO_MODELS = {
+    "ltxv-2b-0.9.6-distilled": {"family": "ltxv2b",
+                                 "checkpoint": "ltxv-2b-0.9.6-distilled-04-25.safetensors",
+                                 "text_encoder": "t5xxl_fp8_e4m3fn_scaled.safetensors",
+                                 "default_steps": 7},
     "ltx-2.3": {"family": "ltx",
                 "checkpoint": "ltx-2.3-22b-distilled-fp8.safetensors",
                 "text_encoder": "gemma_3_12B_it_fp4_mixed.safetensors"},
@@ -1923,6 +1927,51 @@ def ltx_video_graph(prompt, params, ref_image=None):
     return g
 
 
+def ltxv2b_video_graph(prompt, params, ref_image=None):
+    """LTX-Video 2B 0.9.6 distilled text-to-video, using the installed
+    ComfyUI template's single-stage graph. The 2B checkpoint contains its
+    VAE; T5XXL is a separate text encoder loaded with CLIPLoader(type=ltxv).
+    Seven steps is the distilled checkpoint's working schedule."""
+    spec = VIDEO_MODELS[params.get("model", VIDEO_DEFAULT_MODEL)]
+    seed = params.get("seed", 0) or int.from_bytes(os.urandom(4), "big")
+    return {
+        "44": {"class_type": "CheckpointLoaderSimple",
+               "inputs": {"ckpt_name": spec["checkpoint"]}},
+        "38": {"class_type": "CLIPLoader",
+               "inputs": {"clip_name": spec["text_encoder"], "type": "ltxv"}},
+        "6": {"class_type": "CLIPTextEncode",
+              "inputs": {"text": prompt, "clip": ["38", 0]}},
+        "7": {"class_type": "CLIPTextEncode",
+              "inputs": {"text": params.get("negative_prompt", ""), "clip": ["38", 0]}},
+        "69": {"class_type": "LTXVConditioning",
+               "inputs": {"positive": ["6", 0], "negative": ["7", 0],
+                          "frame_rate": float(params.get("fps", 24))}},
+        "70": {"class_type": "EmptyLTXVLatentVideo",
+               "inputs": {"width": params.get("width", 512),
+                          "height": params.get("height", 320),
+                          "length": params.get("frames", 73), "batch_size": 1}},
+        "71": {"class_type": "LTXVScheduler",
+               "inputs": {"steps": params.get("steps", spec.get("default_steps", 7)),
+                          "max_shift": 2.05, "base_shift": 0.95,
+                          "stretch": True, "terminal": 0.1}},
+        "72": {"class_type": "SamplerCustom",
+               "inputs": {"model": ["44", 0], "add_noise": True,
+                          "noise_seed": seed, "cfg": params.get("cfg", 3.0),
+                          "positive": ["69", 0], "negative": ["69", 1],
+                          "sampler": ["73", 0], "sigmas": ["71", 0],
+                          "latent_image": ["70", 0]}},
+        "73": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
+        "8": {"class_type": "VAEDecode",
+              "inputs": {"samples": ["72", 0], "vae": ["44", 2]}},
+        "78": {"class_type": "CreateVideo",
+               "inputs": {"images": ["8", 0], "fps": float(params.get("fps", 24))}},
+        "79": {"class_type": "SaveVideo",
+               "inputs": {"video": ["78", 0],
+                          "filename_prefix": "murakumo-video-ltxv2b",
+                          "format": "auto", "codec": "auto"}},
+    }
+
+
 def wan_video_graph(prompt, params, ref_image=None):
     """Wan2.2 ti2v standard template (API form), same node ids as
     cloud-murakumo engine.cljc wan-video-graph. i2v via optional
@@ -2041,7 +2090,8 @@ def minimax_video_graph(prompt, params, ref_image=None):
 
 def comfy_video_graph(prompt, params, ref_image=None):
     family = VIDEO_MODELS[params.get("model", VIDEO_DEFAULT_MODEL)]["family"]
-    builder = {"ltx": ltx_video_graph, "wan": wan_video_graph,
+    builder = {"ltx": ltx_video_graph, "ltxv2b": ltxv2b_video_graph,
+               "wan": wan_video_graph,
                "wan21": wan_video_graph, "minimax": minimax_video_graph}[family]
     return builder(prompt, params, ref_image)
 
