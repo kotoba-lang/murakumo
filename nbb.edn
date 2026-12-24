@@ -3,86 +3,11 @@
 ;; W6 cljs oracle load: paths include resources/ for KIR artifacts;
 ;; kotoba-kir executes precompiled pure-planner documents.
 {:paths ["src" "resources"]
- :deps {
-        io.github.kotoba-lang/abi
+ ;; Every kotoba library comes from ONE checkout of the monorepo: its libraries reach each other by
+ ;; :local/root, so two checkouts of one library are a conflict (kotoba docs/ADR-monorepo-sibling-local-roots.md).
+ :deps {io.github.kotoba-lang/bundle-murakumo
         {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.abi"}
-
-        ;; kotoba.lang.error replaced clojure.lang.ExceptionInfo here (2026-09-25).
-        ;; An explicit floor: tools.deps takes the NEWEST sha it is shown.
-        io.github.kotoba-lang/error
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.error"}
-        ;; kotoba.http.form-urlencoded replaced java.net.URLEncoder/URLDecoder here
-        ;; (2026-09-24). An explicit floor: tools.deps takes the NEWEST sha it is shown.
-        io.github.kotoba-lang/http-parse-url
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.http"}
-        ;; kotoba.bytes replaced java.util.Base64 here (2026-09-24). An explicit
-        ;; floor: tools.deps takes the NEWEST sha it is shown.
-        io.github.kotoba-lang/bytes
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.bytes"}
-        ;; kotoba.io replaced clojure.java.io here (2026-09-24). An explicit floor:
-        ;; kotoba.io carries clojure.java.io's file/as-file/as-relative-path/
-        ;; make-parents/delete-file from 98045c7, and tools.deps takes the NEWEST
-        ;; sha it is shown.
-        io.github.kotoba-lang/io
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.io"}
-        ;; kotoba.pprint replaced clojure.pprint here (2026-09-24): the same
-        ;; bytes (cljs.pprint transcribed). An explicit floor; tools.deps takes the
-        ;; NEWEST sha it is shown.
-        io.github.kotoba-lang/pprint
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.pprint"}
-        ;; kotoba.lang.coll replaced clojure.set here (2026-09-24). An explicit
-        ;; floor: kotoba.lang.coll carries clojure.set's union/intersection/
-        ;; difference/map-invert from 0ffd5f6, and tools.deps takes the NEWEST
-        ;; sha it is shown.
-        io.github.kotoba-lang/coll
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.coll"}
-        ;; kotoba.test (clojure.test-compatible surface), not clojure.test --
-        ;; scripts/migrate-clojure-test-to-kotoba-test.cljk. Explicit floor.
-        io.github.kotoba-lang/test
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.test"}
-        io.github.kotoba-lang/org-chainagnostic-cacao
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/org.chainagnostic.cacao"}
-        io.github.kotoba-lang/grant
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.grant"}
-        ;; Declared HERE and not only in deps.edn: nbb reads nbb.edn and does NOT
-        ;; read deps.edn or bb.edn, and the .cljs in this repo are run as
-        ;; bare `nbb <file>`. A coordinate they cannot see is not a
-        ;; declaration. sha and :paths are COPIED from deps.edn.
-        io.github.kotoba-lang/edn
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.edn"}
-        io.github.kotoba-lang/text
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.text"}
-        ;; PTQ1 kernel/runtime catalog used by the deterministic Mishima
-        ;; admission harness. Keep this identical to deps.edn.
-        io.github.kotoba-lang/inference
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.inference"}
-io.github.kotoba-lang/osaho
-        {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
-         :deps/root "lib/kotoba.osaho"}}}
+         :git/sha "caf7aa3c079f777f18efa5a454e199367ab45f13"
+         :deps/root "bundles/murakumo"
+         ;; Not used here, and it still names a retired repository.
+         :exclusions [kotoba-lang/kisekae]}}}
