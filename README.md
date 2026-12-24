@@ -844,13 +844,26 @@ environment.
 
 ### Bounds, and why
 
-- **scope** must be one the gateway understands (`chat` | `image` | `all`). An
-  unknown scope is refused at issue time instead of surfacing later as a
-  confusing 401.
-- **ttl** is capped at 90 days (default 30). `mk1` is stateless by design — the
+- **scope** must be named (`chat` | `image` | `generation` | `all`); there is no
+  default. A key for every scope is issued only when `all` is asked for. A scope
+  this CLI has not seen still issues, with a warning.
+- **sub** and **scope** are restricted to plain identifier characters and are
+  JSON-escaped, so a label cannot add or replace claims.
+- **ttl** is capped at 7 days (default 1 day), and at 1 day for scope `all`. `mk1` is stateless by design — the
   gateway verifies with no KV or DB round-trip, which also means there is no
   revocation list. Expiry is the entire revocation story, so an unbounded key
   would be a permanent one. Re-issue instead of minting long-lived keys.
+- **verify** refuses a token without an integer `exp`.
+
+If a key leaked, or a token was minted with claims you did not intend, no single
+key can be revoked: rotate `MURAKUMO_TOKEN_SECRET`. That invalidates every `mk1`
+key at once, so it is an owner-approved step:
+
+1. Generate a new value into the operator's keychain (never print it).
+2. In `cloud-murakumo`, put it as the Worker secret `MURAKUMO_TOKEN_SECRET` on every
+   Worker that verifies or mints `mk1` (pipe it into `wrangler secret put`).
+3. Check that an old key now answers 401 and a newly issued one is accepted.
+4. Re-issue the keys that are still needed, each with its own `--sub` and scope.
 
 Compatibility with the verifying gateway is a test, not a claim:
 `kbb --backend sci scripts/run-task.cljk test-apikey` asserts that keys minted here are

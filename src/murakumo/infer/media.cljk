@@ -27,6 +27,7 @@
             [murakumo.infer.credits :as credits]
             [murakumo.infer.schedule :as sched]
             [murakumo.config :as config]
+            [murakumo.infer.cloud-write :as cloud-write]
             [murakumo.secret :as secret]
             [murakumo.ssh :as ssh]
             [murakumo.tunnel :as tunnel]))
@@ -496,11 +497,16 @@
     (println (json/generate-string snapshot {:pretty true}))
     (when push?
       (let [url (str (config/api-url) "/infer/model-map")
-            token (secret/resolve-metrics-token)]
-        (http/post url {:headers (cond-> {"content-type" "application/json"}
-                                   token (assoc "authorization" (str "Bearer " token)))
-                        :body (json/generate-string snapshot) :timeout 8000})
-        (println "pushed to" url)))
+            {:keys [sent]}
+            (cloud-write/send-with-bearer!
+             (secret/resolve-metrics-token)
+             (fn [authorization]
+               (http/post url {:headers {"content-type" "application/json"
+                                         "authorization" authorization}
+                               :body (json/generate-string snapshot) :timeout 8000})))]
+        (println (if sent
+                   (str "pushed to " url)
+                   "not pushed: MURAKUMO_METRICS_TOKEN is not configured"))))
     snapshot))
 
 (defn -main [& [cmd & args]]

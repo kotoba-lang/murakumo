@@ -9,7 +9,7 @@
   has not been runnable since babashka was retired. So the documented way to get
   a key pointed at nothing.
 
-      kbb --backend sci scripts/run-task.cljk token issue [--sub L] [--scope chat|image|all] [--ttl secs]
+      kbb --backend sci scripts/run-task.cljk token issue --scope chat|image|all [--sub L] [--ttl secs]
       kbb --backend sci scripts/run-task.cljk token verify <token>
 
   Output discipline: the token alone goes to stdout so it pipes
@@ -47,7 +47,7 @@
         {:keys [ok token claims error warning]}
         (apikey/issue {:secret (secret)
                        :sub (get f "sub" "client")
-                       :scope (get f "scope" "all")
+                       :scope (get f "scope")
                        :ttl (or ttl apikey/default-ttl)
                        :now (now-s)})]
     (if-not ok
@@ -75,7 +75,7 @@
         code (case sub
                "issue" (issue! rest)
                "verify" (verify! rest)
-               (do (err "usage: token issue [--sub L] [--scope chat|image|all] [--ttl secs]")
+               (do (err "usage: token issue --scope chat|image|all [--sub L] [--ttl secs]")
                    (err "       token verify <token>")
                    2))]
     (js/process.exit code)))

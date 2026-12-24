@@ -22,6 +22,7 @@
             [murakumo.infer.postproc :as pp]
             [murakumo.infer.relay :as relay]
             [murakumo.config :as config]
+            [murakumo.infer.cloud-write :as cloud-write]
             [murakumo.secret :as secret]
             [kotoba.lang.http.host.httpkit :as http]))
 
@@ -66,18 +67,22 @@
   ;; report the settled job to cloud-murakumo as a run record: the worker's did
   ;; earns :run/shares, the protocol takes its treasury cut — same ledger as
   ;; text/media generation. Fire-and-forget (best-effort; the local ledger is
-  ;; the durable record). Bearer-authenticates with MURAKUMO_SERVICE_TOKEN when
-  ;; configured (unconfigured => the write is now rejected server-side per
-  ;; Fix #6, same honesty as any other dropped-write audit gap).
+  ;; the durable record). Bearer-authenticates with MURAKUMO_SERVICE_TOKEN; when
+  ;; that is not configured nothing is sent, and the operator is told.
   (when-let [cloud-url (cloud-url)]
     (let [run (swarm-run-record settled credits/default-protocol-frac)
-          service-token (secret/resolve-service-token)
-          args (cond-> ["curl" "-s" "-m" "5" "-X" "POST" (str cloud-url "/infer/runs")
-                        "-H" "Content-Type: application/json"]
-                 service-token (into ["-H" (str "Authorization: Bearer " service-token)])
-                 true (into ["-d" (json/generate-string run)]))]
-      (try (apply p/sh args)
-           (catch Exception _ nil)))))
+          {:keys [sent]}
+          (cloud-write/send-with-bearer!
+           (secret/resolve-service-token)
+           (fn [authorization]
+             (try (p/sh "curl" "-s" "-m" "5" "-X" "POST" (str cloud-url "/infer/runs")
+                        "-H" "Content-Type: application/json"
+                        "-H" (str "Authorization: " authorization)
+                        "-d" (json/generate-string run))
+                  (catch Exception _ nil))))]
+      (when-not sent
+        (binding [*out* *err*]
+          (println "run record not sent: MURAKUMO_SERVICE_TOKEN is not configured"))))))
 
 (defn- append-ledger! [settled]
   (let [l (or (try (edn/read-string (slurp ledger-file)) (catch Exception _ nil)) [])]

@@ -37,8 +37,10 @@
   half-configured: a token signed with the wrong secret fails at the gateway with
   an indistinguishable 401."
   (:require [kotoba.bytes :as kbytes] [kotoba.lang.text :as str]
-            #?@(:cljs [["node:crypto" :as node-crypto]]))
-  #?(:clj (:import [javax.crypto Mac]
+            #?@(:clj [[json.compat :as json]]
+                :cljs [["node:crypto" :as node-crypto]]))
+  #?(:clj (:import [java.security MessageDigest]
+                   [javax.crypto Mac]
                    [javax.crypto.spec SecretKeySpec])))
 
 (def ^:const version "mk1")
@@ -56,8 +58,18 @@
 ;; backend than a mistake.
 (def known-scopes #{"chat" "image" "generation" "all"})
 
-(def ^:const default-ttl 2592000)          ;; 30d, same default as the JVM CLI
-(def ^:const max-ttl (* 90 24 60 60))      ;; 90d ceiling — see `issue`
+;; A stateless token cannot be revoked one by one: the only ways to stop a leaked
+;; one are its expiry and rotating the signing secret for everybody. So lifetimes
+;; are short (AWAI-4197, K6-4), and shortest for the scope that opens everything.
+(def ^:const default-ttl (* 24 60 60))     ;; 1d
+(def ^:const max-ttl (* 7 24 60 60))       ;; 7d ceiling — see `issue`
+(def ^:const max-ttl-all (* 24 60 60))     ;; 1d ceiling for scope "all"
+
+(def ^:private sub-pattern #"[A-Za-z0-9][A-Za-z0-9._:@/+=#-]{0,255}")
+(def ^:private scope-pattern #"[a-z][a-z0-9._:-]{0,63}")
+
+(defn valid-sub? [s] (boolean (and (string? s) (re-matches sub-pattern s))))
+(defn valid-scope? [s] (boolean (and (string? s) (re-matches scope-pattern s))))
 
 (defn- b64url [^String s]
   (-> s (str/replace "+" "-") (str/replace "/" "_") (str/replace "=" "")))
@@ -81,11 +93,43 @@
                (.digest "base64")
                b64url)))
 
+(defn- same-signature?
+  "Compare two signatures without leaking, through timing, how much of a guess
+  was right."
+  [a b]
+  #?(:clj (MessageDigest/isEqual (kbytes/utf8-bytes ^String a) (kbytes/utf8-bytes ^String b))
+     :cljs (let [x (.from js/Buffer a "utf8") y (.from js/Buffer b "utf8")]
+             (and (= (.-length x) (.-length y))
+                  (.timingSafeEqual node-crypto x y)))))
+
+(defn- json-string [s]
+  #?(:clj (json/generate-string (str s)) :cljs (js/JSON.stringify (str s))))
+
+(defn- parse-claims
+  "payloadSeg → claim map, or nil unless it is one JSON object whose sub and scope
+  are strings and whose exp is a positive integer. A token without a usable expiry
+  would never expire, so it is not a token."
+  [payload]
+  (try
+    (let [m #?(:clj (json/parse-string
+                     (kbytes/utf8-string (kbytes/base64url-decode-bytes
+                                          ^String (str payload (case (mod (count payload) 4)
+                                                                 2 "==" 3 "=" ""))))
+                     true)
+               :cljs (js->clj (js/JSON.parse (.toString (.from js/Buffer payload "base64url") "utf8"))
+                              :keywordize-keys true))
+          {:keys [sub scope exp]} (when (map? m) m)]
+      (when (and (string? sub) (string? scope)
+                 #?(:clj (integer? exp) :cljs (js/Number.isSafeInteger exp))
+                 (pos? exp))
+        {:sub sub :scope scope :exp exp}))
+    (catch #?(:clj Exception :cljs :default) _ nil)))
+
 (defn claims
   "The claim map. Caller supplies the clock — this fn is pure."
   [{:keys [sub scope now ttl]}]
   {:sub (str (or sub "client"))
-   :scope (str (or scope "all"))
+   :scope (str scope)
    :iat (long now)
    :exp (long (+ now (or ttl default-ttl)))})
 
@@ -93,8 +137,8 @@
   "Claims → payloadSeg. Fixed key order (sub, scope, iat, exp) so the same inputs
   always yield the same token; the gateway does not depend on the order."
   [m]
-  (b64url-utf8 (str "{\"sub\":\"" (:sub m) "\",\"scope\":\"" (:scope m)
-                    "\",\"iat\":" (:iat m) ",\"exp\":" (:exp m) "}")))
+  (b64url-utf8 (str "{\"sub\":" (json-string (:sub m)) ",\"scope\":" (json-string (:scope m))
+                    ",\"iat\":" (long (:iat m)) ",\"exp\":" (long (:exp m)) "}")))
 
 (defn sign
   "Mint the wire token for `claims-map`."
@@ -109,26 +153,38 @@
   Returns a value rather than printing, so the CLI and the MCP tool share one
   implementation and neither has to parse the other's output.
 
-  `ttl` is capped at `max-ttl`. A capability token cannot be revoked — the format
+  `scope` has no default: a key that opens every scope is only issued when the
+  caller asks for \"all\" by name. `sub` and `scope` are restricted to plain
+  identifier characters, and are JSON-escaped as well.
+
+  `ttl` is capped at `max-ttl` (`max-ttl-all` for scope \"all\"). A capability token cannot be revoked — the format
   is stateless by design (no KV, no DB on the verify path), so its expiry IS the
   revocation story, and an unbounded key would be permanent. Callers that want
   longer re-issue."
   [{:keys [secret sub scope ttl now]}]
-  (let [scope (or scope "all")
-        ttl (or ttl default-ttl)]
+  (let [sub (or sub "client")
+        ttl (or ttl default-ttl)
+        ceiling (if (= "all" scope) max-ttl-all max-ttl)]
     (cond
       (str/blank? (str secret))
       {:ok false
        :error "MURAKUMO_TOKEN_SECRET is not set — export the same value the gateway verifies with"}
 
-      (str/blank? scope)
-      {:ok false :error "scope must not be blank"}
+      (str/blank? (str scope))
+      {:ok false :error "scope is required — name one (chat, image, generation, …); \"all\" must be asked for explicitly"}
 
-      (or (not (number? ttl)) (<= ttl 0))
-      {:ok false :error "ttl must be a positive number of seconds"}
+      (not (valid-scope? scope))
+      {:ok false :error "scope may hold only a-z 0-9 . _ : - and must start with a letter (at most 64)"}
 
-      (> ttl max-ttl)
-      {:ok false :error (str "ttl " ttl "s exceeds the " max-ttl "s (90d) ceiling — re-issue instead")}
+      (not (valid-sub? sub))
+      {:ok false :error "sub may hold only A-Z a-z 0-9 . _ : @ / + = # - and must start with a letter or digit (at most 256)"}
+
+      (not (and (int? ttl) (pos? ttl)))
+      {:ok false :error "ttl must be a positive whole number of seconds"}
+
+      (> ttl ceiling)
+      {:ok false :error (str "ttl " ttl "s exceeds the " ceiling "s ceiling for scope " (pr-str scope)
+                             " — re-issue instead")}
 
       :else
       (let [cl (claims {:sub sub :scope scope :now now :ttl ttl})]
@@ -148,18 +204,10 @@
                               "MURAKUMO_TOKEN_SECRET is not set"
                               "malformed token")}
       (let [expected (hmac-b64url secret (str version "." payload))]
-        (if-not (= expected sig)
+        (if-not (same-signature? expected sig)
           {:valid false :reason "signature mismatch"}
-          (let [json #?(:clj (kbytes/utf8-string (kbytes/base64url-decode-bytes
-                                               ^String (str payload
-                                                            (case (mod (count payload) 4)
-                                                              2 "==" 3 "=" ""))))
-                        :cljs (.toString (.from js/Buffer payload "base64url") "utf8"))
-                get* (fn [re] (some-> (re-find re json) second))
-                exp (some-> (get* #"\"exp\":(\d+)") #?(:clj Long/parseLong :cljs js/parseInt))]
-            (if (and exp (>= (long now) (long exp)))
-              {:valid false :reason "expired" :exp exp}
-              {:valid true
-               :sub (get* #"\"sub\":\"([^\"]*)\"")
-               :scope (get* #"\"scope\":\"([^\"]*)\"")
-               :exp exp})))))))
+          (let [{:keys [sub scope exp] :as cl} (parse-claims payload)]
+            (cond
+              (nil? cl) {:valid false :reason "malformed claims or no expiry"}
+              (>= (long now) (long exp)) {:valid false :reason "expired" :exp exp}
+              :else {:valid true :sub sub :scope scope :exp exp})))))))

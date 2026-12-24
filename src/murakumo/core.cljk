@@ -19,7 +19,7 @@
             [murakumo.fleet :as fleet]
             [murakumo.identity :as identity]
             [murakumo.provision.plan :as provision]
-            [murakumo.token :as token]
+            [murakumo.apikey :as apikey]
             [murakumo.secret :as secret]
             [murakumo.report :as report]
             [murakumo.reconcile :as reconcile]
@@ -520,7 +520,7 @@
   via murakumo.secret (named `murakumo-token` → exact $MURAKUMO_TOKEN_SECRET;
   no ambient env dump). Hosts may inject a kit-shaped :fetch later.
 
-    murakumo token issue [--sub <label>] [--scope chat|image|all] [--ttl <secs>]
+    murakumo token issue --scope chat|image|all [--sub <label>] [--ttl <secs>]
     murakumo token verify <token>
 
   The SAME secret must be set on the verifying gateway (cloud-murakumo):
@@ -535,27 +535,27 @@
 
       (= sub "issue")
       (let [f (parse-flags rest)
-            ttl (some-> (get f "ttl") Long/parseLong)
-            t (token/sign signing-secret {:sub (get f "sub" "client")
-                                          :scope (get f "scope" "all")
-                                          :now now
-                                          :ttl (or ttl 2592000)})]
-        (println t)
-        (binding [*out* *err*]
-          (println)
-          (println "# configure the client to send this token, e.g. shinshi companion chat:")
-          (println "#   npx wrangler secret put MURAKUMO_PROXY_TOKEN   # paste the token above")
-          (println "# the gateway (cloud-murakumo) verifies it with MURAKUMO_TOKEN_SECRET.")))
+            r (apikey/issue {:secret signing-secret
+                             :sub (get f "sub" "client")
+                             :scope (get f "scope")
+                             :now now
+                             :ttl (or (some-> (get f "ttl") Long/parseLong) apikey/default-ttl)})]
+        (if-not (:ok r)
+          (println "error:" (:error r))
+          (do
+            (println (:token r))
+            (binding [*out* *err*]
+              (println)
+              (println "# configure the client to send this token, e.g. shinshi companion chat:")
+              (println "#   npx wrangler secret put MURAKUMO_PROXY_TOKEN   # paste the token above")
+              (println "# the gateway (cloud-murakumo) verifies it with MURAKUMO_TOKEN_SECRET.")))))
 
       (= sub "verify")
-      (let [t (first rest)
-            cl (and t (token/verify signing-secret t now))]
-        (if cl
-          (println (json/generate-string (assoc cl :valid true)))
-          (println (json/generate-string {:valid false}))))
+      (println (json/generate-string
+                (apikey/inspect {:secret signing-secret :token (first rest) :now now})))
 
       :else
-      (println "usage: murakumo token issue [--sub L] [--scope chat|image|all] [--ttl secs] | verify <token>"))))
+      (println "usage: murakumo token issue --scope chat|image|all [--sub L] [--ttl secs] | verify <token>"))))
 
 (defn cmd-identity
   "Print the fleet operator DID. The seed is never echoed.
