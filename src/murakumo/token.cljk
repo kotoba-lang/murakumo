@@ -163,8 +163,14 @@
 
 (defn encode-claims-json
   "Fixed-key JSON. Kotoba oracle required (T6.4).
-   T5.2 native guest record wire: single :token/claims argument."
+   T5.2 native guest record wire: single :token/claims argument.
+
+   The guest joins fixed fragments and does not escape, so a quote, backslash or
+   control character in sub or scope would become JSON syntax: refuse it."
   [m]
+  (doseq [k [:sub :scope]]
+    (when (re-find #"[\u0000-\u001f\"\\]" (str (get m k)))
+      (throw (ex-info "token claim holds a character that needs JSON escaping" {:claim k}))))
   (o-record 'encode-claims-json
             {:claims (oracle/record claims-schema
                                     {:sub (:sub m)

@@ -20,6 +20,9 @@
  :test-apikey {:cmd ["kbb" "-M:test" "-n" "murakumo.apikey-parity-test"]
                :doc "Parity gate: keys minted by murakumo.apikey are byte-identical to, and verified by, cloud-murakumo.token (the gateway). Needs the cloud-murakumo sibling checkout on the classpath, else the parity assertions skip loudly."}
 
+ :test-apikey-fail-closed {:cmd ["kbb" "--backend" "sci" "--classpath" "src:test" "test/murakumo/apikey_fail_closed_test.cljc"]
+                           :doc "AWAI-4197 negative tests: no claim injection, no token without an expiry, no implicit all scope, no write without a secret. Offline."}
+
  :health {:cmd ["kbb" "--backend" "sci" "--classpath" "src" "scripts/health.cljk"]
           :pass-args? true
           :doc "Fleet health: check [--canary] | slo | history | heal [--apply] | watch. Appends to ~/.local/share/murakumo/health-ledger.jsonl."}

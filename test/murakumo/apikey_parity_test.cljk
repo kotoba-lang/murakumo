@@ -43,7 +43,7 @@
 
 (deftest refuses-bad-input
   (testing "no secret is a refusal, not a token signed with nil"
-    (let [r (apikey/issue {:secret "" :sub "x" :now now})]
+    (let [r (apikey/issue {:secret "" :sub "x" :scope "chat" :now now})]
       (is (false? (:ok r)))
       (is (re-find #"MURAKUMO_TOKEN_SECRET" (:error r)))))
   (testing "scope is OPEN, not an allowlist — the gateway does an exact string
@@ -59,9 +59,9 @@
   (testing "a blank scope is still refused"
     (is (false? (:ok (apikey/issue {:secret secret :scope "" :now now})))))
   (testing "ttl is bounded — a stateless token cannot be revoked, so it must expire"
-    (is (false? (:ok (apikey/issue {:secret secret :ttl (* 365 24 60 60) :now now}))))
-    (is (false? (:ok (apikey/issue {:secret secret :ttl 0 :now now}))))
-    (is (true? (:ok (apikey/issue {:secret secret :ttl 60 :now now}))))))
+    (is (false? (:ok (apikey/issue {:secret secret :scope "chat" :ttl (* 365 24 60 60) :now now}))))
+    (is (false? (:ok (apikey/issue {:secret secret :scope "chat" :ttl 0 :now now}))))
+    (is (true? (:ok (apikey/issue {:secret secret :scope "chat" :ttl 60 :now now}))))))
 
 (deftest inspect-round-trip
   (let [{:keys [token]} (apikey/issue {:secret secret :sub "sub-1" :scope "image"

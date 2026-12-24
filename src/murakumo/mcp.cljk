@@ -17,10 +17,9 @@
   The issued token IS a credential. Two properties keep that bounded, both
   enforced in murakumo.apikey rather than here:
 
-    - scope must be one the gateway actually understands (chat | image | all);
-      an unknown scope is refused at issue time instead of becoming a confusing
-      401 later
-    - ttl is capped at 90 days. mk1 is stateless by design — the gateway verifies
+    - scope must be named; there is no default, so a key for every scope exists
+      only when \"all\" was asked for
+    - ttl is capped at 7 days (1 day for scope \"all\"). mk1 is stateless by design — the gateway verifies
       with no KV or DB round-trip, which also means there is no revocation list.
       Expiry is the entire revocation story, so an unbounded key would be a
       permanent one. Re-issue instead.
@@ -51,7 +50,7 @@
   (let [ttl (some-> (get args "ttl_seconds") long)
         r (apikey/issue {:secret (secret)
                          :sub (get args "sub" "mcp-client")
-                         :scope (get args "scope" "all")
+                         :scope (get args "scope")
                          :ttl (or ttl apikey/default-ttl)
                          :now (now-s)})]
     (if (:ok r)
@@ -218,7 +217,8 @@
                      "scope" {:type "string" :enum ["chat" "image" "all"]
                               :description "what the key may reach; narrower is better"}
                      "ttl_seconds" {:type "integer"
-                                    :description "lifetime in seconds (default 2592000 = 30d, maximum 7776000 = 90d)"}}}})
+                                    :description "lifetime in seconds (default 86400 = 1d, maximum 604800 = 7d; 86400 for scope all)"}}
+                    :required ["scope"]}})
       (m/add-tool "murakumo.verify_api_key"
                   {:description
                    (str "Decode and verify a murakumo API key against MURAKUMO_TOKEN_SECRET. "
