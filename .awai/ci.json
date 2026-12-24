@@ -17,6 +17,75 @@
         {
           "id": "single-form",
           "run": "node --test tools/edn-files/single-form.test.mts"
+        },
+        {
+          "id": "hermes-retired",
+          "run": "node --test tools/edn-files/hermes-retired.test.mts"
+        }
+      ]
+    },
+    {
+      "id": "macos-client-contract",
+      "memoryMiB": 1024,
+      "steps": [
+        {
+          "id": "client",
+          "run": "npm run test:macos-client"
+        },
+        {
+          "id": "engine-compiles",
+          "run": "python3 -m py_compile macos-client/mlx-engine.py"
+        },
+        {
+          "id": "nixos-module-copy",
+          "run": "cmp nixos/node.nix release/nixos-node.nix"
+        }
+      ]
+    },
+    {
+      "id": "packaged-node-economy",
+      "memoryMiB": 4096,
+      "install": [
+        "npm ci --prefix release --ignore-scripts --no-audit --no-fund"
+      ],
+      "steps": [
+        {
+          "id": "enrollment-report-payout",
+          "run": "npm run test:node"
+        },
+        {
+          "id": "residents",
+          "run": "npm run test:residents",
+          "timeoutSec": 1800
+        },
+        {
+          "id": "box",
+          "run": "npm run test:box"
+        }
+      ]
+    },
+    {
+      "id": "kotoba-operator",
+      "memoryMiB": 2048,
+      "install": [
+        "mkdir -p .awai-ci/bin /tmp/kotoba && curl -fsSL --proto =https --retry 3 -o /tmp/kotoba.tgz https://github.com/kotoba-lang/kotoba/releases/download/v0.7.3/kotoba-linux-amd64.tar.gz && echo '6b14c81619cf019feed5ca8a295fb27db34883bbaca4a547e98a3db398e2e058  /tmp/kotoba.tgz' | sha256sum -c - && tar -xzf /tmp/kotoba.tgz -C /tmp/kotoba && install -m 755 \"$(find /tmp/kotoba -type f -name kotoba | head -n 1)\" .awai-ci/bin/kotoba"
+      ],
+      "steps": [
+        {
+          "id": "compile",
+          "run": "export PATH=/w/.awai-ci/bin:$PATH; npm run kotoba:compile"
+        },
+        {
+          "id": "artifacts",
+          "run": "for name in desired factory quic_driver quic_cert; do for kind in wasm mjs; do test -s \"target/kotoba/$name.$kind\"; echo \"bytes $name.$kind=$(wc -c < \"target/kotoba/$name.$kind\")\"; done; done"
+        },
+        {
+          "id": "guest-run",
+          "run": "export PATH=/w/.awai-ci/bin:$PATH; npm run kotoba:run"
+        },
+        {
+          "id": "linux-kexe-is-hold",
+          "run": "rc=0; npm run kotoba:amu-native || rc=$?; test $rc -eq 78"
         }
       ]
     }
