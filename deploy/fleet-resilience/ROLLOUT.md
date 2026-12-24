@@ -44,3 +44,32 @@ Rollback: return Worker traffic to its previous configuration, drain resident
 requests, then stop new gateway/resident services. Preserve receipts; never delete
 unknown job records to make a retry pass. Restore legacy callers only after the
 new residents stop accepting work. Do not restart or migrate a busy model.
+
+## Rolling out a release and its settings (AWAI-4154, AWAI-4194)
+
+`osdk/rollout.json` holds the settings, the hosts and the waves; `osdk/rollout-ops.mts` carries them out as
+Ontology SDK Functions and Actions (`osdk/rollout-ontology.mts`). Run it from a checkout of `main` on a machine that
+has ssh to the hosts, with Node 22.18 or later:
+
+```
+node osdk/rollout-ops.mts state                                   # read-only
+node osdk/rollout-ops.mts validate                                # VALIDATE_ONLY: one receipt per host
+node osdk/rollout-ops.mts roll-out --hosts zebulun,joseph --execute
+node osdk/rollout-ops.mts roll-back --hosts zebulun --role resident --tag TAG --execute
+```
+
+`roll-out` changes a host only with an allowing receipt that is younger than 30 minutes and matches the release and
+the config that run there. It then stops new work with the drain file, waits up to a minute for running work, saves the
+old release and config next to themselves as `.before-TAG`, moves the durable records to `before-TAG/` beside the state
+file (they are never deleted), restarts the one service and reads its health. If the service does not come up with the
+new settings, everything is put back and the later hosts are not touched. A host is blocked, and unchanged, when its
+service is not healthy, not supervised, busy for longer than a minute, needs other npm dependencies, or belongs to a
+user this account may not act for.
+
+What the settings do: a resident keeps job ids in memory only (`"replay-ledger-mode": "ephemeral-memory"`,
+`"poi-receipts?": false`), a gateway keeps job ids to itself (`"private-job-ids?": true`), and a service with a single
+operator key gets `"topology-trust-mode": "legacy-single-key"`, without which this release does not start.
+**Do not send this release through `murakumo rollout` to a resident that still has a single operator key and no
+such word:** that way ships the program only, and the resident would not start again.
+
+After a roll-back to a durable resident, ids that ran while the memory ledger was in use are unknown to it.

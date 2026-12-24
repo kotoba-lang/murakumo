@@ -1,0 +1,31 @@
+{
+  "schema": "murakumo.rollout.v1",
+  "issueKey": "AWAI-4154",
+  "settings": {
+    "resident": { "replay-ledger-mode": "ephemeral-memory", "poi-receipts?": false },
+    "gateway": { "private-job-ids?": true }
+  },
+  "waves": [["zebulun"], ["issachar", "levi"], ["benjamin", "dan", "joseph", "judah", "naphtali", "simeon", "asher", "jacob"], ["gad", "21mbp"]],
+  "hosts": {
+    "21mbp": { "local": true },
+    "gad": { "ssh": ["gad"] },
+    "benjamin": { "ssh": ["benjamin-lan via gad", "benjamin"] },
+    "dan": { "ssh": ["dan-lan via gad", "dan"] },
+    "issachar": { "ssh": ["issachar-lan via gad", "issachar"] },
+    "jacob": { "ssh": ["jacob-lan via gad", "jacob"] },
+    "judah": { "ssh": ["judah-lan via gad", "judah"] },
+    "levi": { "ssh": ["levi-lan via gad", "levi"] },
+    "asher": { "ssh": ["asher@asher"], "asRoot": true },
+    "joseph": { "ssh": ["joseph", "joseph-lan via gad"], "asRoot": true },
+    "naphtali": { "ssh": ["naphtali@naphtali"], "asRoot": true },
+    "simeon": { "ssh": ["simeon@simeon"], "asRoot": true },
+    "zebulun": { "ssh": ["zebulun", "zebulun-lan via gad"], "asRoot": true }
+  },
+  "humanStep": {
+    "stepId": "awai-4154.tailscale-sign-in",
+    "instruction": "asher、joseph、naphtali、simeon、zebulun の Tailscale にサインインする。",
+    "precondition": "5 台の電源が入っている。",
+    "completionSignal": "`node osdk/rollout-ops.mts state --hosts asher,joseph,naphtali,simeon,zebulun` が 5 台とも reachable: true を返し、services に resident が healthy: true で出る。",
+    "doNotUntil": "この合図が出るまで、5 台への roll-out は実行しない。合図の後は agent が zebulun から順に実行する。"
+  }
+}
