@@ -110,12 +110,51 @@
                                  (assoc-in [:jobs id] {:digest digest :group (:group lane)
                                                       :status :running :deadline (+ now ttl)}))}))
 
-(defn finish [state id status]
-  (if-let [job (get-in state [:jobs id])]
-    (-> state
-        (update :groups dissoc (:group job))
-        (assoc-in [:jobs id :status] status))
-    state))
+(defn finish
+  ([state id status] (finish state id status nil))
+  ([state id status settled-at]
+   (if-let [job (get-in state [:jobs id])]
+     (cond-> (-> state
+                 (update :groups dissoc (:group job))
+                 (assoc-in [:jobs id :status] status))
+       settled-at (assoc-in [:jobs id :settled-at] settled-at))
+     state)))
+
+(defn replay-ledger
+  "How this node remembers finished job ids, so that a repeated one does not run twice (AWAI-4154).
+  \"durable\" keeps them in the state file with a hash of the request, without an end.
+  \"ephemeral-memory\" keeps only the id, in memory, for ttl-ms after the job ended, and writes nothing."
+  [config]
+  (let [mode (:replay-ledger-mode config "durable")
+        memory? (= "ephemeral-memory" mode)
+        ttl (:replay-ttl-ms config 300000)
+        limit (:replay-max-entries config 10000)
+        within? (fn [n low high] (and (js/Number.isSafeInteger n) (<= low n high)))]
+    (when-not (or memory? (= "durable" mode))
+      (throw (js/Error. "replay-ledger-mode must be durable or ephemeral-memory")))
+    (when (and (not memory?) (or (contains? config :replay-ttl-ms) (contains? config :replay-max-entries)))
+      (throw (js/Error. "replay-ttl-ms and replay-max-entries need replay-ledger-mode ephemeral-memory")))
+    (when memory?
+      (when-not (within? ttl 1000 3600000) (throw (js/Error. "replay-ttl-ms must be 1000 to 3600000")))
+      (when-not (within? limit 1 100000) (throw (js/Error. "replay-max-entries must be 1 to 100000")))
+      ;; usage receipts name the job and stay on disk
+      (when-not (false? (:poi-receipts? config))
+        (throw (js/Error. "ephemeral-memory needs poi-receipts? false"))))
+    {:memory? memory? :ttl-ms ttl :max-entries (if memory? limit (:max-receipts config 100000))}))
+
+(defn retained-records
+  "Files an earlier durable run left next to the state file: the ledger, its temporary copies and usage receipts."
+  [file]
+  (let [path (js/require "node:path") base (.basename path file)]
+    (filterv #(or (= base %)
+                  (str/starts-with? % (str base ".poi-receipts.jsonl"))
+                  (and (str/starts-with? % (str base ".")) (str/ends-with? % ".tmp")))
+             (js->clj (.readdirSync fs (.dirname path file))))))
+
+(defn expire
+  "Forget jobs that ended ttl-ms ago or earlier. A running job is never forgotten."
+  [state now ttl-ms]
+  (update state :jobs #(into {} (remove (fn [[_ job]] (when-let [at (:settled-at job)] (<= ttl-ms (- now at))))) %)))
 
 (defn heal-eligible? [lane now]
   (and (not (:ready lane)) (>= (:failures lane 0) 3)
@@ -274,6 +313,11 @@
                  (assoc :drain-file (str (:state-file config) ".draining")))
         token (private-token (:token-file config))
         file (:state-file config)
+        ledger (replay-ledger config)
+        _ (when (:memory? ledger)
+            (when-let [left (seq (retained-records file))]
+              (throw (js/Error. (str "ephemeral-memory found records of an earlier durable run; archive or remove them first: "
+                                     (str/join ", " left))))))
         owner-file (:owner-id-file config (str file ".owner-id"))
         existing-owner? (.existsSync fs owner-file)
         owner-id (topo/owner-id! owner-file)
@@ -281,7 +325,7 @@
         bound? (.existsSync fs binding-file)
         _ (when (and bound? (not= owner-id (topo/owner-id! binding-file)))
             (throw (js/Error. "receipt ledger owner binding mismatch")))
-        _ (when (and existing-owner? (not (.existsSync fs file))
+        _ (when (and (not (:memory? ledger)) existing-owner? (not (.existsSync fs file))
                      (or bound? (not= owner-id (:legacy-empty-ledger-owner-id config))))
             (throw (js/Error. "receipt ledger missing for retained owner; restore its ledger or explicitly prepare a confirmed empty legacy owner")))
         previous (if (.existsSync fs file)
@@ -292,7 +336,7 @@
         job-service (try (jobs/start! config token topology)
                          (catch :default e (when topology ((:close topology))) (throw e)))
         ;; On restart, previous running jobs become unknown; never replay them.
-        state (atom {:groups {} :max-jobs (:max-receipts config 100000)
+        state (atom {:groups {} :max-jobs (:max-entries ledger)
                      :jobs (into {} (for [[id j] (get previous "jobs")
                                          :let [job (js->clj (clj->js j) :keywordize-keys true)]]
                                      [id (update job :status #(if (= % "running") :unknown (keyword %)))]))})
@@ -335,7 +379,9 @@
                                                 [(topo/key-name n) (js->clj (js/JSON.parse (topo/encoded (:payload d))))]))
                                     #(boolean (or (some some? (vals (:groups @state)))
                                                   (and job-service (pos? (count @(:active job-service)))))))))
-        save! #(persist! file @state)
+        save! #(when-not (:memory? ledger) (persist! file @state))
+        ;; monotonic, so that setting the clock neither keeps nor drops ids
+        forget! #(when (:memory? ledger) (swap! state expire (js/performance.now) (:ttl-ms ledger)))
         _ (when-not (.existsSync fs file) (save!))
         _ (when-not bound?
             (let [fd (.openSync fs binding-file "wx" 384)]
@@ -378,6 +424,7 @@
                                   (swap! lanes assoc-in [id :probing] false)
                                   (swap! state update :groups dissoc (:group lane))))))))
         execute! (fn [req res lane-id compatibility?]
+                   (forget!)
                    (-> (read-body! req (:max-body-bytes config 2097152))
                        (.then (fn [bytes]
                                 (if (get-in @state [:jobs (aget (.-headers req) "x-murakumo-job-id")])
@@ -397,7 +444,8 @@
                                 body (if (and compatibility? (contains? #{"mishima" "murakumo/free"} (:model raw-body)))
                                        (assoc raw-body :model "mishima") raw-body)
                                 id (aget (.-headers req) "x-murakumo-job-id")
-                                digest (.digest (.update (.createHash crypto "sha256") bytes) "hex")
+                                digest (when-not (:memory? ledger)
+                                         (.digest (.update (.createHash crypto "sha256") bytes) "hex"))
                                 lane (when-let [l (get @lanes lane-id)] (qualified-lane topology (:node config) l))
                                 request {:model (:model body) :input-tokens input-tokens
                                          :max-tokens (output-reservation lane (or (:max_tokens body) 1024))}]
@@ -431,7 +479,7 @@
                                   (let [controller (js/AbortController.) settled (atom false)
                                         settle! (fn [status]
                                                   (when (compare-and-set! settled false true)
-                                                    (swap! state finish id status)
+                                                    (swap! state finish id status (when (:memory? ledger) (js/performance.now)))
                                                     (swap! controllers dissoc id)
                                                     (save!)))
                                         timer (js/setTimeout #(.abort controller) ttl)]
@@ -575,7 +623,7 @@
                                                  (json! res 200 (topo/summary topology))))
                                         (.catch (fn [_] (json! res 400 {:error "invalid_topology"}))))
                                     (and (= "GET" (.-method req)) (= "/health" (.-url req)))
-                                    (json! res 200 {:node (:node config) :owner-id owner-id :topology (topo/summary topology)
+                                    (json! res 200 {:node (:node config) :owner-id owner-id :replay-ledger (if (:memory? ledger) "ephemeral-memory" "durable") :topology (topo/summary topology)
                                                    :jobs (when job-service {:membership (:membership job-service) :active (count @(:active job-service))})
                                                    :lanes (into {} (for [[id l] @lanes]
                                                                     [id (select-keys (assoc (qualified-lane topology (:node config) l) :ready (and (:ready (qualified-lane topology (:node config) l)) (not (and (:drain-file config) (.existsSync fs (:drain-file config))))) :busy (boolean (or (external-group-busy? @lanes l) (get-in @state [:groups (:group l)]))))
@@ -614,10 +662,11 @@
     (when compatibility-server (.listen compatibility-server (:compat-port config) (:compat-bind config)))
     (tick!)
     (let [timer (js/setInterval tick! (:probe-interval-ms config 30000))
+          forget-timer (js/setInterval forget! (min 10000 (:ttl-ms ledger)))
           stop-watchdog! (service-watchdog! config #(.-listening server))]
       {:server server :state state :lanes lanes
        :close (fn [] (stop-watchdog!) (when @converger ((:close @converger))) (when @roller ((:close @roller))) (when observations ((:close observations)))
-                (when job-service ((:close job-service))) (when topology ((:close topology))) (js/clearInterval timer)
+                (when job-service ((:close job-service))) (when topology ((:close topology))) (js/clearInterval timer) (js/clearInterval forget-timer)
                 (doseq [[_ c] @controllers] (.abort c)) (.close server)
                 (when compatibility-server (.close compatibility-server)))})))
 
