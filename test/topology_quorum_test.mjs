@@ -4,7 +4,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {spawn,execFileSync} from 'node:child_process';
+import {spawn,spawnSync,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import {openSync} from 'node:fs';
 import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
@@ -62,4 +62,24 @@ test('a two-of-three operator quorum signs the fleet intent',async t=>{
  const r2=await fetch(urls[0]+'/topology',{method:'POST',headers:H,body:await readFile(single)});
  assert.equal(r2.status,200);
  await wait(async()=>(await rev(1))===2,'the co-signed revision reaches the other resident');
+});
+
+test('a resident refuses to start on a trust setting that would fall back to one key',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'murakumo-trust-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ const k=generateKeyPairSync('ed25519'),pub=join(dir,'a.pub'),tokenFile=join(dir,'token'),topology=join(dir,'topology.json');
+ await writeFile(pub,k.publicKey.export({type:'spki',format:'pem'}));
+ await writeFile(tokenFile,randomBytes(32).toString('hex'),{mode:0o600});await writeFile(topology,'{}',{mode:0o600});
+ const cases=[
+  ['threshold without keys',{'topology-threshold':2},/partial quorum never falls back/],
+  ['quorum next to a single key',{'topology-public-keys':{a:pub},'topology-threshold':1,'topology-public-key-file':pub},/not both/],
+  ['single key nobody opted into',{'topology-public-key-file':pub},/legacy-single-key/],
+ ];
+ for(const [name,trust,why] of cases){
+  const cfg=join(dir,'cfg.json');
+  await writeFile(cfg,JSON.stringify({node:'n0',port:await port(),bind:'127.0.0.1','token-file':tokenFile,'topology-file':topology,'state-file':join(dir,name.replaceAll(' ','-')+'.json'),...trust,
+   lanes:{text:{kind:'text',model:'mishima',context:32768,group:'gpu',backend:'http://127.0.0.1:9',path:'/v1/chat/completions'}}}));
+  const r=spawnSync(process.execPath,[cli,'resident','serve','--config',cfg],{encoding:'utf8',timeout:60000});
+  assert.notEqual(r.status,0,name);assert.equal(r.signal,null,name+' must exit by itself');
+  assert.match(r.stderr+r.stdout,why,name);
+ }
 });
