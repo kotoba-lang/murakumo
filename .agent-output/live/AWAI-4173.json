@@ -1,0 +1,81 @@
+{
+  "id": "890dd75a-f0c8-4471-9e8e-ff5e29e90601",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "0a3e2c2c-43f3-4e7b-8588-9940e6f85b88",
+      "identifier": "AWAI-4173",
+      "title": "Security High (Z11-N11..N15): app-itonami-abaki live_gate.cljk 合成署名者誤開門防止・fixture拒否・empty-valid禁止・out/欠如 fail-closed",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4173",
+      "description": "* **対象・重大度**: `cloud-itonami/app-itonami-abaki`（`live_gate.cljk`）/ **High（合成署名者による誤開門リスク）**（`Z11-N11`..`N15`）\n* **事象** (`Kagishi` Zone B-11 トリアージ `2026-11-28 01:49 JST`): `live_gate.cljk` における合成署名者による誤開門リスク（旗 × Council × 署名者フルマトリクス負例欠落）、fixture secret-source 拒否、全 source 失敗時 `empty-valid` 禁止、`out/`（`routing-policy.edn` / `analysis.edn`）欠如時 fail-closed 検証が欠落。\n* **準拠すべき正本標準**: `/Users/node/.orca/bots/kagishi/memory/awai-key-expiry-auth-transport-standard.md` §6（基準 `G4`/`G5`、監査記録 `memory/kotoba-986-security-audit-cycle.md` §6.6）。\n* **受入条件**:\n  1. 旗 × Council × 署名者フルマトリクスの fail-closed 判定と負の対照テスト（合成署名者拒否・fixture secret-source 拒否・全 source 失敗時 `empty-valid` 禁止・`out/` 欠如エラー検証）を実装しローカル通過証跡を残す。\n  2. 新規 worktree・新規ブランチで Draft PR 作成まで（新規 `.cljk` 追加禁止・`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。本番公開・実鍵操作は L4 オーナー確認必須。\n* **着手順序・実行境界**: `Item #511`（`jacob` `swap < 80%` ゲート）および `Item #604`（Reverse Wave 1–2）解除後の Zone B (`jacob`) 優先修正キュー（`21mbp` Zone A での新規 itonami 開発禁止）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4173-security-high-z11-n11n15-app-itonami-abaki",
+      "createdAt": "2026-11-27T19:03:55.612Z",
+      "updatedAt": "2026-11-27T19:03:55.612Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4173",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "0a3e2c2c-43f3-4e7b-8588-9940e6f85b88",
+        "identifier": "AWAI-4173",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "comments": {
+          "returned": 0,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

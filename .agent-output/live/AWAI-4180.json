@@ -1,0 +1,78 @@
+{
+  "id": "3129aeca-855e-49b0-bdb7-8889fd8ff0ee",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "6b40b617-d62e-44f8-813a-303a7598f703",
+      "identifier": "AWAI-4180",
+      "title": "Functional High (hak-br-01): app-itonami-hakkou UI updateFermentStatus の batches.ts 誤配線を ferment.ts へ是正＋到達性テスト",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4180",
+      "description": "* **対象・重大度**: `cloud-itonami/app-itonami-hakkou`（`fe8918776a7b`）/ **High（UI 誤配線・発酵状態更新不能）**（`hak-br-01`）\n* **一次コード照合証跡** (`Gamen`, `2026-11-28 04:19 JST`): `src/app-def.js:3,33-39` の UI 操作 `updateFermentStatus` が `src/domain/index.ts:22`（`batches.ts` 側、`batchId` 引数）へ誤結線されており、`src/domain/index.ts:16` `ferment.ts` 側の `updateFermentStatusForFerment` が UI から到達不能（`startFerment` 開始済みの発酵状態が UI で永久 `pending`）。\n* **受入条件**:\n  1. `src/app-def.js` の `updateFermentStatus` 結線を `ferment.ts` 側 `updateFermentStatusForFerment`（または `batches`/`ferment` の明示分離）へ是正し、`startFerment` 後の発酵状態遷移が UI から正常完了するようにする。\n  2. UI 操作結線テスト（`startFerment` → 状態更新 → 反映確認、および不正/不一致 ID 拒否の負の対照）を追加しローカル通過証跡を残す。\n  3. 新規 worktree・新規ブランチで Draft PR 作成まで（`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。\n* **着手順序・実行境界**: `Item #511`・`Item #604` 解除後の Zone B (`jacob`) 優先修正キュー。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4180-functional-high-hak-br-01-app-itonami",
+      "createdAt": "2026-11-27T19:20:21.850Z",
+      "updatedAt": "2026-11-28T06:58:53.875Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4180",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "6b40b617-d62e-44f8-813a-303a7598f703",
+        "identifier": "AWAI-4180",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

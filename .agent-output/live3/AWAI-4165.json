@@ -1,0 +1,82 @@
+{
+  "id": "9729d587-ea8a-45b8-9fc6-2e3a9d247ef1",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "599a539b-c483-4284-833c-5a4b5b7f4412",
+      "identifier": "AWAI-4165",
+      "title": "Security/Legal High (ZB5-K04/K15): app-itonami-karute karute-client.ts 外部送信・Mock fallback の fail-closed 無効化/削除＋負例テスト",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4165",
+      "description": "* **対象・重大度**: `cloud-itonami/app-itonami-karute` / **High（即時技術・法務ブロッカー）**（`ZB5-K04`・`ZB5-K15`）\n* **一次検証証跡** (`Legal on 21mbp`, `2026-11-28 01:29 JST`, `/Users/junkawasaki/.orca/bots/legal/reports/zoneb5-b4-awai-todo-legal-triage-20261128.md`): `main` 上の `appview/etzhayyim-wasm-karute-karu7t3e/svelte/src/lib/api/karute-client.ts`（L16–22 `https://karu7t3e.etzhayyim.com` 外部送信、L83–94 暗号学的に無意味な `Mock fallback`）が、`src/karute/draft.cljc` L4–9（非保存・非送信）および `Legal #155` 前提と正面衝突。\n* **受入条件**:\n  1. `karute-client.ts` の外部送信経路および `Mock fallback` を fail-closed に無効化または隔離削除し、端末外送信 0・非保存前提（`src/karute/draft.cljc` L4–9）と整合させる。\n  2. `ZB5-K15` 負の対照テスト（外部送信試行の遮断・モックフォールバック禁止・端末内揮発境界 第 2 群 `ZB5-K09` 遵守）を実装しローカル検証通過証跡を残す。\n  3. 変更は新規 worktree・新規ブランチで Draft PR 作成まで（`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。本番公開・データ削除は L4 オーナー確認必須。\n* **着手順序・実行境界**: `Item #511`（`jacob` `swap < 80%` ゲート）および `Item #604`（Reverse Wave 1–2 移設）解除後の最優先セキュリティ/法務修正スライスとして Zone B（`jacob`）側で実行（`21mbp` Zone A での新規 itonami 開発禁止）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4165-securitylegal-high-zb5-k04k15-app-itonami",
+      "createdAt": "2026-11-27T16:31:27.976Z",
+      "updatedAt": "2026-11-27T16:31:27.976Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4165",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "599a539b-c483-4284-833c-5a4b5b7f4412",
+        "identifier": "AWAI-4165",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {
+        "comments": {
+          "returned": 0,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        },
+        "relations": {
+          "returned": 0,
+          "cap": 100,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [],
+    "relations": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

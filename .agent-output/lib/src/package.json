@@ -1,0 +1,111 @@
+{
+  "name": "@itonami/series-app",
+  "version": "0.1.3",
+  "description": "The shared app of the Itonami classification-series repositories: build, view, restricted host and guest, Android steps, checks",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cloud-itonami/itonami-lib.git"
+  },
+  "type": "module",
+  "bin": {
+    "itonami-app": "./dist/bin/itonami-app.js",
+    "itonami-uiux-eval": "./dist/bin/itonami-uiux-eval.js",
+    "itonami-work-control": "./dist/bin/itonami-work-control.js"
+  },
+  "exports": {
+    "./build": "./dist/scripts/build.js",
+    "./identity": "./dist/scripts/identity.js",
+    "./edn": "./dist/scripts/edn.js",
+    "./icon": "./dist/scripts/icon.js",
+    "./console": "./dist/scripts/console.js",
+    "./attribution": "./dist/scripts/attribution.js",
+    "./license": "./dist/scripts/license.js",
+    "./init": "./dist/scripts/init.js",
+    "./android": "./dist/scripts/android.js",
+    "./android-manifest": "./dist/scripts/android-manifest.js",
+    "./verify-apk": "./dist/scripts/verify-apk.js",
+    "./view": "./src/view.js",
+    "./package.json": "./package.json",
+    "./form": "./src/form.js",
+    "./action": {
+      "types": "./src/action.d.ts",
+      "default": "./src/action.js"
+    },
+    "./osdk": {
+      "types": "./dist/src/series-client.d.ts",
+      "default": "./dist/src/series-client.js"
+    },
+    "./osdk-host": {
+      "types": "./dist/src/osdk-host/index.d.ts",
+      "default": "./dist/src/osdk-host/index.js"
+    },
+    "./uiux-eval": {
+      "types": "./dist/src/uiux-eval/index.d.ts",
+      "default": "./dist/src/uiux-eval/index.js"
+    },
+    "./work-control": {
+      "types": "./dist/src/work-control/index.d.ts",
+      "default": "./dist/src/work-control/index.js"
+    },
+    "./user-graph": {
+      "types": "./dist/src/user-graph/index.d.ts",
+      "default": "./dist/src/user-graph/index.js"
+    },
+    "./user-graph/sdk": {
+      "types": "./dist/.generated/user-graph-sdk/index.d.ts",
+      "default": "./dist/.generated/user-graph-sdk/index.js"
+    }
+  },
+  "files": [
+    "dist/bin/",
+    "dist/scripts/",
+    "!dist/scripts/bump-series.js",
+    "dist/test/app/",
+    "dist/src/",
+    "dist/ontology/",
+    "dist/.generated/user-graph-sdk/",
+    "dist/.generated/sdk/",
+    "dist/.generated/uiux-eval-sdk/",
+    "dist/.generated/work-control-sdk/",
+    "scripts/trusted-page-v1-existing.txt",
+    "src/",
+    "vendor/",
+    "android/",
+    "templates/",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "generate:sdk": "node scripts/generate-sdk.ts",
+    "typecheck": "pnpm generate:sdk && tsc --noEmit",
+    "build": "pnpm generate:sdk && tsc -p tsconfig.package.json && tsc && node scripts/bundle-user-sql.mts",
+    "prepare": "pnpm run build",
+    "check-public": "node scripts/check-public.ts",
+    "test": "pnpm run build && node --test --test-concurrency=1 test/*.test.ts test/action-audit.test.mts && node scripts/check-public.ts"
+  },
+  "dependencies": {
+    "@osdk/api": "2.95.0",
+    "@osdk/client": "2.95.0",
+    "@tauri-apps/cli": "3.0.0-alpha.6"
+  },
+  "packageManager": "pnpm@10.17.1",
+  "devDependencies": {
+    "@kotoba-lang/yataverse": "https://codeload.github.com/network-awai/app-itonami-yataverse/tar.gz/dca4252344f9aa1f60f2f0850c4f8322e75f2a36",
+    "@osdk/generator": "2.95.0",
+    "@osdk/generator-converters.ontologyir": "2.95.0",
+    "@osdk/maker": "0.94.0",
+    "@osdk/react": "2.95.0",
+    "@types/node": "24.13.2",
+    "@types/react": "18.3.20",
+    "@types/react-dom": "18.3.6",
+    "buffer": "6.0.3",
+    "esbuild": "0.25.12",
+    "jsdom": "26.1.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "5.9.3"
+  }
+}

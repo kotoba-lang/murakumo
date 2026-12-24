@@ -1,0 +1,81 @@
+{
+  "id": "705898db-d1d0-4510-abf9-b9e9cc44398d",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "2b723659-de1e-4568-8c73-898d56786d95",
+      "identifier": "KOTOBA-997",
+      "title": "kotoba (Z27-02緊急/Z27-19/b32-kp-02): SECURITY.md 404修正(自PVR切替/D1)＋authority fail-closed(A4)＋ratelimit R3是正",
+      "url": "https://linear.app/kotobalabs/issue/KOTOBA-997",
+      "description": "## 背景・一次検証（`Legal on 21mbp`・`Kagishi` 2026-11-28、`kotoba-lang/kotoba@42a3d7230881`）\n\n1. **【緊急】**`Z27-02`**（**`SECURITY.md` **404 / 標準** `D1`**）**: `SECURITY.md` 委譲先 `kotoba-lang/security` が GitHub HTTP 404 で脆弱性報告不能。一方、`kotoba-lang/kotoba` 自身の Private Vulnerability Reporting（PVR）は既に `enabled: true` であることを `Kagishi` が実測確認済。\n2. `Z27-19`**（標準** `A4`**）**: `component_authority*.cljk` の authority daemon 不到達・異常時に呼び出し側既定を例外なく `deny-by-default`（fail-closed）へ固定。\n3. `b32-kp-02`**（標準** `R3-1..4` **/** `R3-N1..N6`**）**: `kotoba-lang/kotoba-protocol` は 404 で実体は `kotoba-lang/kotoba` 内 `lib/kotoba.kotobaProtocol/src/kotoba/protocol/ratelimit.cljk` に取込済。5 つの live Spec-Gap（`challenge-errors` の `issuer == origin` 許容、`separation-errors` 未接続・`:org` `nil`/空白/大小文字 fail-open、`redeem` の `:key-id` ピン・`challenge-digest` 束縛・`spent-set` 上限・RFC 9578 実暗号不在、`linkage-errors` 改名/ネスト盲点）を是正。\n\n## 受入条件\n\n1. `SECURITY.md` の報告先を自リポ `https://github.com/kotoba-lang/kotoba/security/advisories/new`（PVR）へ即時切替し、SLA・対象版を明記、CI で委譲先 404 を拒否する負例（`D1`）を追加する。\n2. `component_authority*.cljk` の不到達/異常時 fail-closed 負例テスト（`A4`）を追加する。\n3. `ratelimit.cljk` へ `R3-1..R3-4` と必須負例 6 点 `R3-N1..R3-N6` を整備する（`KotobaSpec` 仕様照合済・進行中 PR `#1383` / Wave 4 移行と非干渉で順次対応）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "04adadbc-1ac9-485c-a2ed-ff7940d1fdee"
+      },
+      "team": {
+        "id": "9c62c28d-6235-42d3-a9c3-552416da81a4",
+        "name": "Kotoba Lang",
+        "key": "KOTOBA",
+        "color": "#00aaff"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 1,
+      "priorityLabel": "urgent",
+      "estimate": 1,
+      "dueDate": "2026-12-01",
+      "branchName": "jun784/kotoba-997-kotoba-z27-02緊急z27-19b32-kp-02-securitymd",
+      "createdAt": "2026-11-28T00:04:55.807Z",
+      "updatedAt": "2026-11-30T15:00:41.487Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "KOTOBA-997",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "2b723659-de1e-4568-8c73-898d56786d95",
+        "identifier": "KOTOBA-997",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "relations": {
+          "returned": 0,
+          "cap": 100,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "relations": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

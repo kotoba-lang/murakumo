@@ -1,0 +1,113 @@
+{
+  "id": "d2431820-6dd1-4207-9534-6ca87878bef7",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "d535c2e5-6e96-45ee-af9e-7533fb61e90d",
+      "identifier": "AWAI-4193",
+      "title": "[Zone B-21 High] app-disclosures: アプリ別開示要件マニフェスト＋sending/foreign-info/#anchor CI 検査化 (B21-N25/N26 / Legal #152)",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4193",
+      "description": "`Legal on 21mbp` の `origin/main` 直接照合（`zoneb20-21-pack12-legal-triage-20261128.md` / Legal `#152`）で確定した `network-awai/app-disclosures`（`vis=public` / `Apache-2.0`）の High＋Medium 欠落を追跡します。\n\n## 対象項目\n\n* **High** `B21-N25` **/ Medium** `B21-N26` **/ Spec-Gap** `§6 #5`:\n  * 6 アプリフォルダのうち `sending.html` を持つのは `kumade` のみで、必須開示ページの欠落を検査できていない。\n  * 対応（Legal `#152` 提案方針）:\n    1. アプリ別開示要件マニフェストを導入する（外国提供あり＝`foreign-info.html`＋国別 `#anchor` 必須、外部送信あり＝`sending.html` 必須、不要アプリは除外理由を明記）。\n    2. `scripts/check-folders.mjs` で必須ページ存在・`#anchor` 実在・URL 永続性を CI/ローカル検証ガードとして fail-closed 検査し、負の対照テストを追加する。\n\n## 実行制約\n\n* `jacob` 資源ガード（`#511` / `swap < 80%`・`/` `>= 15 GiB`・1 repo 1 PR）を満たしてから着手。期日 `2026-12-05` は未確約の再見積日。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4193-zone-b-21-high-app-disclosures",
+      "createdAt": "2026-11-27T19:56:59.316Z",
+      "updatedAt": "2026-12-04T15:00:40.656Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4193",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "d535c2e5-6e96-45ee-af9e-7533fb61e90d",
+        "identifier": "AWAI-4193",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {
+        "comments": {
+          "returned": 2,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        },
+        "relations": {
+          "returned": 0,
+          "cap": 100,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "a9d68c8b-ee8a-4ea3-b021-c7a7b14bbdf6",
+        "body": "[2026-11-28 09:02 JST 担当確定・一次照合記録（`Awai OS` `msg_342d5d148836` / Item `#747` 引継）]\n\n- **一次照合（`Awai OS` 確認済 `network-awai/app-disclosures@e2212143bf4c369b1a3ad3c76e2c6cc1b3f836b0`）**: `scripts/check-folders.mjs` は Android パッケージ形式フォルダ名のみ検査。6 アプリ中 `sending.html` は Kumade のみ、既存 `#8`/`#3` マージ済、open PR 0 件。\n- **確定担当**: **`Ichiba`**（accountable、`ops/ROUTING.md` 登録済）、副担当: `Legal on 21mbp`（`#152` 要件）・`AwaiSpec`（契約境界）・`Kougi`（マージ）。\n- **着手条件**: `jacob` の `/` `>= 15 GiB`・`swap` ゲート（`#511`）・WIP 上限成立後に新規 worktree/branch で PR＋負例 CI（アプリ別必須ページ・国別アンカー・明示的除外理由・既存 URL 互換）を作成。本番公開・deploy は L4 オーナー確認。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-28T00:05:00.094Z",
+        "updatedAt": "2026-11-28T00:05:00.075Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "3b704ed3-fd7d-49dd-b15e-d715d810002f",
+        "body": "[固定 main `e2212143` の検査](https://github.com/network-awai/app-disclosures/blob/e2212143bf4c369b1a3ad3c76e2c6cc1b3f836b0/scripts/check-folders.mjs) は Android パッケージ形式のフォルダ名のみを確認し、必須ページやアンカーは検査対象外です。Git ツリーでは6アプリ中、`sending.html` は Kumade の1件でした。Legal #152 の既存調査と照合するため、担当調整を Organizer に引き継ぎました（Awai OS #747）。",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T20:04:59.853Z",
+        "updatedAt": "2026-11-27T20:04:59.839Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ],
+    "relations": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

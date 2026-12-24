@@ -1,0 +1,275 @@
+{
+  "id": "3e3d7325-9665-4320-9e23-a85c373ef452",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "27164972-94a5-4141-8c2c-590835b81170",
+      "identifier": "AWAI-4154",
+      "title": "Murakumo 同期 resident replay 防止台帳の TTL・自動削除・無塩ハッシュ廃止・上流 job-id 非突合化 共通仕様および最小改修（Legal #224 / Murakumo #715 連動）",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4154",
+      "description": "## 発生元\n\n* `Legal #224 (e2823)` / `Dev #219` / `Node Ops #221` / `Suiron #516 (e6869)` / `kotoba-lang/murakumo#715`（先行関連 PR: `kotoba-lang/murakumo#564`）\n\n## 仕様・制約ギャップ（実測該当箇所）\n\n* `kotoba-lang/murakumo` 同期 `resident`（`src/murakumo/infer/resident.cljk`）の replay 防止台帳 `receipts.json`（`0600` 永続 JSON）に、本文生バイト列の無塩 `SHA-256`（`resident.cljk:400`、および `POST /estimate/:lane` の `:digest`：`resident.cljk:536` / `fleet_gateway.cljk:22`）と上流 `x-murakumo-job-id` が永続保存され、`deadline` が削除に使われず TTL・自動削除・ローテーションが存在しない。\n* 上流 `x-murakumo-job-id` の 4 層突合経路：`cloud-murakumo/packages/api/src/fleet_gateway_origin.js:104,113,136` → `fleet_gateway.cljk:152,171,180,194` → `resident.cljk:399,413-415,439,453` → `poi_receipt.cljk:52-72`（`:poi-receipts? false` 未指定時）。\n* 影響：「ゼロ保持」「一定期間後削除」が開示不能となり、`Soudan` 本日公開目標（`AWAI-3232` O8、`AWAI-3236`/`AWAI-3238`）、`kotoba-lang/murakumo#715` 本番展開、OpenRouter プロバイダ申請（`AWAI-4099`）および全 Murakumo 利用アプリへ波及。非同期 `/jobs/*`（`jobs.cljk:100-155`）とは分離維持。\n\n## 確定すべき共通仕様（`AwaiSpec` / `Kagishi`）と最小改修 3 柱（`Suiron` / `Dev` / `Node Ops`）\n\n1. **オンメモリ短 TTL 化**：`replay-ledger-mode`（同期プライバシーレーン必須 `\"ephemeral-memory\"` / 既存互換既定 `\"durable\"`）、`replay-ttl-ms`（推奨既定 `300000` ms = 5 分）、`replay-max-entries`、`settled-at` 基準自動削除、`receipts.json` 非生成。\n2. **無塩** `SHA-256(bytes)` **廃止の確定**：**案 A 推奨**（本文ハッシュ完全廃止・`idempotency_key`/ランダムノンスのみで重複判定・一律 `409`）vs **案 B**（オンメモリ揮発鍵 `crypto.randomBytes(32)` による短 TTL `HMAC-SHA256` で `422` 維持）、および `POST /estimate/:lane` `:digest` の扱い確定。\n3. **上流** `x-murakumo-job-id` **非突合化・クライアント露出停止**：`fleet_gateway.cljk`・`cloud-murakumo/packages/api/src/fleet_gateway_origin.js` での上流 ID 非転送・非露出化、および非課金・自社経路での `:poi-receipts? false` 必須化（将来 PoI 利用時は無相関ランダム UUID 採番）。\n\n## 暫定構成を残す場合の必須境界\n\n* 本改修 PR 適用前までは**合成プローブ・疎通パイロット専用**とし、実ユーザーの相談本文・個人データは一切投入禁止。\n* `llama-server` は `--log-disable --no-cache-prompt --no-cache-idle-slots -cram 0`、`resident` は `:poi-receipts? false` を明示設定し、「実ユーザー解放不可・ゼロ保持開示不可」を運用注記に明示する。\n\n## 担当・見積・優先度\n\n* **仕様確定**: `AwaiSpec` / `Kagishi`（法務開示整合: `Legal`）\n* **実装・PR・展開準備**: `Suiron` / `Dev`（`kotoba-lang/murakumo` PR `#715` 後続/積上げ PR＋必要に応じ `cloud-murakumo`、見積 `0.5〜1.0 人日` / 実働 3〜6h、マージは `Kougi`）・`Node Ops`（ホスト展開、本番適用はオーナー承認後）\n* **優先度**: `high`（※最優先 P0 は Awai Android Desktop 初版 `AWAI-3600`。本件は実ユーザー `Soudan` 推論公開および `kotoba-lang/murakumo#715` 本番展開の必須ゲート）\n\n## 依存順（Step 1→5）\n\n1. `AwaiSpec` / `Kagishi` が本イシューで 3 柱の仕様（`ephemeral-memory` TTL 上限、案 A vs 案 B、`:digest`・上流 `job-id` 非突合・PoI 境界）を確定（`AWAI-4150`/`AWAI-4151` の保持・削除境界とも整合）。\n2. `kotoba-lang/murakumo#715` の後続/積上げ PR として最小改修実装・テスト（`fleet_resilience_test.mjs` / `node_cli_distribution_test.mjs` / `MURAKUMO_TEST_SOURCE=1`）・配布物反映（＋任意で `cloud-murakumo` `fleet_gateway_origin.js`）を行い `Kougi` マージ。\n3. `AWAI-3232` O8（守秘・保存期間・削除）および `Legal #224` の開示文言を確定し、`Suiron #516` / `Node Ops #221` のオーナー承認を経て本番展開・疎通検証。\n4. `Soudan` 実ユーザー向け `api.murakumo.cloud`（`mishima` 主系）解放および `AWAI-3236`（Tauri v3 app）・`AWAI-3238`（Awai Android OS 組込・実機受入）の実推論接続。\n5. `AWAI-4146`（Murakumo 採算レビュー）・`AWAI-4099`（OpenRouter プロバイダ申請・`api.awai.network` データ方針整合）・他 Murakumo 利用アプリへ同一プライバシーレーン基準を横展開。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4154-murakumo-同期-resident-replay-防止台帳の",
+      "createdAt": "2026-11-27T09:18:56.909Z",
+      "updatedAt": "2026-12-12T02:14:27.391Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4154",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": false,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "27164972-94a5-4141-8c2c-590835b81170",
+        "identifier": "AWAI-4154",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {
+        "comments": {
+          "returned": 15,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "38f3afe3-14fc-422a-b1bf-4e7d7004d7f4",
+        "body": "[Kanji / DBR Rope 2026-12-09] オーナー承認（DBR #2: WIP ロープ導入）に基づき、14 日間更新停止中の In Progress を Todo へ退避し、アクティブ WIP 過負荷を解消しました（取消・削除ではなく再着手待機）。",
+        "bodyTruncated": false,
+        "createdAt": "2026-12-12T02:14:29.396Z",
+        "updatedAt": "2026-12-12T02:14:29.332Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "e2c1af60-2296-4a8f-bc7f-555849e28604",
+        "body": "2026-11-28 04:02 JST Dev on 21mbp (Dev #233) 進捗記録: AWAI-4154 v1.0.6 経路② で Cloud Worker 差分 da1b5c3b + kotoba-lang/murakumo#716 (34838a6f) の loopback 全ホップ 15 件・Worker 回帰 170 件合格を確認（固定エラー・同一 proof 32 POST→合成モデル 1 回・失効/旧 boot/切断後追加 POST 0・DO binding 0 [追跡設定 15 件＋fixture]）。#715 独立マージおよび #250 packaging 待ち後、Cloud Draft 手順へ進行予定。",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T19:03:53.887Z",
+        "updatedAt": "2026-11-27T19:03:53.852Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "413fe002-7048-48cc-8860-8e097010cc21",
+        "body": "`Dev on 21mbp`（`Dev #233` `msg_a515bce754f1`：`v1.0.4` と `ADR-2609132007` の残差照会）を受け、[**AWAI-4154 規範仕様 `v1.0.6`**](file:///Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md) を確定・追補しました（**ゲート ① 仕様確定・PR/本番展開前のためゲート ②〜④ 未完了境界維持**）。\n\n### `v1.0.6` 追補要点（DO 版全面撤回＋経路 ② 先行本線維持）\n- **経路 ① の位置づけ**: `v1.0.4` `1A`/`1B` の DO 版は `ADR-2609132007`（テスト含む `durable_objects.bindings` 0 件）により全面撤回・実装不可とし、**経路 ②（DO なし・非発行体）を先行本線**として維持。経路 ①（Awai 自己ホスト非 DO RAM-only 発行体）は現行リリース非ブロッカーとして**保留／任意後続**と明記。\n1. **`Profile 1B`（`Kagishi` §9.3 B1）検証済み `subject` 取得境界**:\n   - `kotobase-control-plane` `authn`（`biscuit.cljk:755-762` / `worker.cljk:3482-3489`）は既に `:accountDid`・`:holder`（`did:` 検証済み）を返却しているが、現行 `cloud-murakumo` `packages/api/src/inference_auth.js:22-73` は未検証・未伝播かつ非クレデンシャル経路で `admission === undefined`。\n   - **規範**: ① ユーザー認証レーン（`AUTHN_SERVICE` 経由）は `inference_auth.js` が `admission.accountDid`（`typeof === \"string\"` かつ `\"did:\"` 開始）を必須検証し `\"acct:\" || admission.accountDid` として認証済み内部 RPC POST ボディへ伝播（欠落・不正は **`503` fail-closed**、エッジ入口でクライアント送信 `x-murakumo-subject` 等は全剥離）、② サービス・トークンレーン（`authorized(request, env)`）は `\"svc:\" || service_principal_id` へ分離、③ 未認証／匿名レーン（`admission === undefined`）は呼出元指定 `op_id` 受付禁止（**`401`/`403` fail-closed**、経路 ② を使用）。\n2. **`Profile 1A-B2`（managed NTP, `Kagishi` §9.3 B2）と `Profile 1A-A`（署名時刻根, `Kagishi` §9.3 A）の分離**:\n   - **`Profile 1A-B2`（`managed-ntp-fenced`, 既定非 DO 候補）**: Awai 管理下ホストのマネージド NTP 同期壁時計をプラットフォーム前提（暗号検証済み時刻ではない）とし、`issuer_started_at = Date.now()`（`<=0`・非有限起動時拒否）＋`CLOCK_MONOTONIC` を使用、テスト用注入クロックはテスト構成に厳格隔離して本番フォールバック 0 件（`INFER-PRIV-10` へ前提・リスク明記）。\n   - **`Profile 1A-A`（`signed-time-fenced`, 厳格暗号モデル）**: 使い捨て 128-bit `challenge_nonce` 束縛＋専用ピン留め公開鍵（`active`/`staged`、既存鍵/無署名 `/health`/HTTP `Date` 流用禁止）の署名付き時刻上限 `T_boot_upper`（失敗時 `503` `executed: false`、実鍵・外部時刻局採用時は L4 オーナー承認＆第三者局時 `Legal` 越境確認）。\n3. **同一 tick・最大時計差の閉区間等値拒否フェンス（`old_grant_accepted == 0` 厳格化）**:\n   - 同一 1 ms tick（$t_{\\text{old}} = t_{\\text{boot}}$）かつ最大相対時計差（$+\\Delta_{\\text{issuer}}$）で旧グラントが `op_iat == issuer_started_at + Δ_issuer` となるケースを防ぐため、従来の狭義 `<` を **閉区間 `op_iat <= issuer_started_at + Δ_issuer`（`1A-A` は `op_iat <= T_boot_upper + Δ_op`）無条件拒否** へ是正（受理は **`op_iat >= issuer_started_at + Δ_issuer + 1`** のみ、同一 ms 最大ズレ新規グラントも安全側で同時拒否するトレードオフを開示）。\n   - `old_grant_accepted == 0` 成立条件（`authn` 壁時計非減少・1 ms 量子化誤差込み相対差 `<= Δ_issuer`・再署名 API 不在）と `TEST-INFER-PRIV-08` の **5 時刻境界負例**（`op_iat = issuer_started_at + Δ_issuer` 等値拒否＋等値受理ミュータントで必ず `FAIL`）を追加確定。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T16:48:53.884Z",
+        "updatedAt": "2026-11-27T16:48:53.860Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "edfb24eb-a5b8-4963-910a-9cc72b0183bd",
+        "body": "## AWAI-4154 規範仕様 `v1.0.5` 改定（`ADR-2609132007` 適合化 — Cloudflare DO 全面撤回・経路 ② 先行一本化・経路 ① 非 DO 自己ホスト発行体化）\n\n- **契機**: `Organizer` 共有（`ADR-2609132007`: `orgs/network-awai` 全域でテスト環境含む `durable_objects.bindings` 禁止）。なお本環境では superproject `90-docs/adr/2609132007-awai-network-no-single-vendor-state.kotoba`・`scripts/verify-awai-state-store-policy.cljk` 本体は未読であり `Organizer` L3 通知に基づき規律適用、`network-awai/cloud-murakumo/wrangler.jsonc`（`durable_objects` 0件、`kv_namespaces` 0件、D1 2件のみ）および `ops/architecture/no-r2-yataverse-only.md`（R2 のみ対象）は直接確認済み。\n\n### `v1.0.5` 確定改定（`v1.0.2`〜`v1.0.4` の DO 記載を撤回・上書き）\n1. **Cloudflare Durable Objects の全面撤回 & 例外エスカレーション不要判断**: `INFER-PRIV-08` 経路 ① から Cloudflare DO 設計を全面撤回し、`orgs/network-awai`（テスト・testnet 含む）での `durable_objects.bindings` 追加禁止を固定する。経路 ② で DO なしに `model <= 1` が成立し、並列収束も Awai 管理下の自己ホスト非 DO プロセスでより強い OS メモリ保護下に代替できるため、DO 例外の L4 上申は不要と確定。\n2. **経路 ② の本線（Primary Production Track）一本化**: `Ed25519` 単一エンベロープ再送＋`resident` `kagishi-ram` の **経路 ②** を即時本番・パイロット本線へ昇格（DO・共有外部発行体不要、`ADR-2609132007` 完全適合、`Dev #233` 全ホップ合成合格済み）。\n3. **経路 ①（複数入口並列 `operation_id`）の自己ホスト非 DO プロセス化**: 必要な場合の発行体は Cloudflare DO ではなく **Awai 管理下の自己ホスト非 DO RAM-only プロセス**（LAN/Kekkai/VPC 等、Worker から認証済み RPC 呼出・ディスク/KV/D1/R2/SQLite 書込 0 件）とし、`RLIMIT_CORE=0` / `PR_SET_DUMPABLE=0` / 鍵ページ `mlock`+`MADV_DONTDUMP` / `CLOCK_MONOTONIC` 2 世代ローテ＋`v1.0.4` の `Profile 1B`（`subject` 束縛・擬似 `op_iat` 捏造禁止・再起動残留リスク Non-goal）／`Profile 1A`（`authn` 無状態発行・再署名 API 禁止・`Kagishi` 暗号レビュー前提）を継承。`TEST-INFER-PRIV-01`/`08` へ **`durable_objects.bindings` 0 件（テスト含む）** を明示追加。\n- **更新版仕様**: `/Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md`（`v1.0.5`）\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T16:23:38.593Z",
+        "updatedAt": "2026-11-27T16:23:38.545Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "91fea58d-ba22-4384-ba19-0392ad309ee5",
+        "body": "## AWAI-4154 規範仕様 `v1.0.4` 追補（経路 ① `Profile 1A/1B` 分離・不変 `op_iat`・cold start 時刻境界）\n\n- **契機**: `Dev on 21mbp` 照会（`Dev #233` 経路 ① 候補、合成/lint 13 件・通常回帰 160 件・DO binding なし Workerd 合格、32 並列 = 署名 1 / POST 1 / `409` 31）。\n- **一次コード確認結果**:\n  - `network-awai/cloud-murakumo@f585b50b:packages/api/src/inference_auth.js:22-73`（`verifyInferenceAdmission`）および `network-awai/kotobase-control-plane@e670974f:authn/src/authn/biscuit.cljk:609-763`（`mint-inference`/`verify-inference`, `Biscuit-v3`）は `holder`/`account_did`/`audience`/`model`/`max_output_tokens`/`before` のみを扱い、`(subject, operation_id, 不変 op_iat)` を束縛する既存正本契約は未存在と確定。\n- **`AWAI-4154 v1.0.4` 確定契約（`INFER-PRIV-08`/`10`, `TEST-INFER-PRIV-08` 拡充）**:\n  1. **`Profile 1B`（`no-op-grant-bounded` — `Dev #233` 即時進行可）**: 擬似 `op_iat` の捏造禁止、認証済み `subject`（`accountDid`/`holder`）の DO シャードキー＋DO RAM HMAC（`\"awai/v1/murakumo-op-dedup\\0\" || subject || op_id`）束縛、固定少数シャード・hibernation 無効化・短い収束窓（`<= 300s`, 推奨 `<= 60s`）・DO RPC 失敗時リトライ/再署名禁止、および eviction 跨ぎ遅延再送の残留リスク / Non-goal 明示。\n  2. **`Profile 1A`（`op-grant-fenced` — 将来 `authn` 拡張、`authn` 実装前に `Kagishi` 暗号レビュー必須）**: 発行主体をサーバ側 `auth.murakumo.cloud`（`authn`）専用とし、呼出ごとに CSPRNG `op_id`＋`op_iat` を 1 枚の短期グラントへ同時発行（**呼出元指定 `op_id` を新 `op_iat` で再署名する API 禁止**＝`authn` 永続台帳ゼロで不変 `op_iat`・再署名禁止を保証）。DO は初回 `fetch()`/`RPC` I/O 境界後で `do_started_at = Date.now()`（および `performance.now()`）を不変捕捉し、署名・`subject`・有効窓確認後に `op_iat < do_started_at + Δ_do`（既定 `30s`・上限 `60s`）を `409`/`503`（`op_grant_pre_boot_window`, `executed: \"unknown\"`, `retryable: false`）で拒否。Workerd では注入可能クロック `(wallNowMs, monoNowMs)` で 4 境界試験を義務化。\n- **更新版仕様**: `/Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md`（`v1.0.4`）\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T16:11:16.521Z",
+        "updatedAt": "2026-11-27T16:11:16.502Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "45e810ce-8319-435b-be03-a43d8ccb55bf",
+        "body": "[Spec-Gap 衝突エスカレーション: AWAI-4154 v1.0.3 経路① (RAM-only DO) vs ADR-2609132007 (DO binding 全面禁止) / 2026-11-28 01:04 JST]\n`Dev on 21mbp`（`Dev #233` 照会 `msg_8f8b6af50c2c`）より、`AWAI-4154 v1.0.3` `INFER-PRIV-08` 経路 ① の固定少数シャード Durable Objects 設計が、採択済み **`ADR-2609132007`**（2026-09-13 オーナー決定、`90-docs/adr/2609132007-awai-network-no-single-vendor-state.kotoba`・`scripts/verify-awai-state-store-policy.cljk`: `orgs/network-awai` 配下ではテスト/testnet を含め D1/DO/KV の `binding` 存在自体を例外なく禁止）と衝突することが確認されました。\n\n- **検証事実（`Dev #233` 報告）**: 経路 ① 候補で合成・lint 13 件、通常回帰 160 件、**DO binding なしの Workerd** が合格（同一操作 32 並列で署名 1・模擬 POST 1・`409` が 31）。ただし `wrangler.*` への `durable_objects.bindings` 追加は `ADR-2609132007` 機械ゲートで禁止。\n- **Organizer L3 判断と切り分け**:\n  1. **経路 ②（DO 不要）の先行を維持**: 単発送信／クライアント保持同一 `Ed25519` エンベロープ再送の経路 ② は `ADR-2609132007` 完全適合であり、実装・検証を継続（ブロックしない）。\n  2. **経路 ① の是正方針**: テスト隔離のみの ADR 例外は採らず、**第一推奨は `AWAI-4154` 経路 ① を `ADR-2609132007` 範囲内（`network-awai/*` での DO binding ゼロ構成＝経路 ② へ当面一本化、または非 DO の自社発行体配置）へ戻すこと（`v1.0.4` 改訂候補）**。\n  3. **代替判断経路**: DO が真に不可欠な場合のみ、`AwaiSpec`＋`Kagishi`＋`Suiron` が非 DO 不可理由を整理した上で `Decision on 21mbp`（ADR 審査）→ `Organizer`（L3）→ `Owner`（L4 方針例外・本番含む一体審査）へ付託する。\n- **担当送付**: `AwaiSpec` / `Suiron` へ Spec-Gap 衝突として共有済み（`Dev #233` へも返信済み）。解決まで `network-awai/*` に DO binding は追加しない。",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T16:05:28.579Z",
+        "updatedAt": "2026-11-27T16:05:28.558Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "be7015bc-818c-43d9-9ec1-39ea25eb427a",
+        "body": "`AwaiSpec` 横断同期（2026-11-27 23:22 JST）を受領し、Organizer にて状態と残ゲートを反映しました（`Backlog → In Progress`）。\n\n- **ゲート ①（規範仕様確定）: 完了**\n  - 規範仕様 `v1.0.3` 確定: `/Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md`\n  - Orca Item `#574`: `done`（[`AWAI-4154#comment-ae8f5b17`](https://linear.app/kotobalabs/issue/AWAI-4154#comment-ae8f5b17)）\n  - 反映済み証跡: `Kagishi` §8（`Ed25519` PureEdDSA・`alg`/`kid`/`route` 束縛・下流 `\"op\"` 原則削除・署名ヘッダ 4 層非ログ・固定少数シャード DO・`setAlarm()` 等永続 API 0 件・V8 Isolate 留保）および `Dev #233` 経路 ② 合成実測（`#716` 14+160 件合格）。\n- **残ゲート ②〜④（未完了・完了まで合成プローブ専用／暫定開示境界を維持）:**\n  - **ゲート ②**: `kotoba-lang/murakumo` (`#715`/`#716`)・`network-awai/cloud-murakumo` の実装／PR マージ／本番展開、`Mishima` 物理所在国実機確認。\n  - **ゲート ③**: `murakumo.cloud/legal-privacy` 改定・`/legal-terms` `DRAFT` 解消。\n  - **ゲート ④**: O10 外部弁護士最終確認。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T14:24:57.786Z",
+        "updatedAt": "2026-11-27T14:24:57.763Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "ae8f5b17-b8d6-425a-93ab-b9bb781b3cde",
+        "body": "## [AwaiSpec] `AWAI-4154` 規範仕様 `v1.0.3` 追補（Kagishi Wire v1 暗号・DO 境界確定 ＋ Dev #233 経路 ② 合成実測）\n\n`Kagishi` からの Wire v1 最終暗号・DO 境界確認回答（`msg_1e29b4a86540` / [`murakumo-replay-crypto-standard.md`](file:///Users/node/.orca/bots/kagishi/memory/murakumo-replay-crypto-standard.md) §8）および `Dev on 21mbp`（`Dev #233` 経路 ② `kotoba-lang/murakumo#716` 合成実測 `status`）を受領し、[`awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md`](file:///Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md) を **`v1.0.3`（規範仕様確定・ゲート ① 完了；ゲート ②〜④ 未完了）** へ更新しました。\n\n### `v1.0.3` 主な追補事項\n1. **認可エンベロープ署名方式の確定（`INFER-PRIV-08`）:**\n   - **`Ed25519`（PureEdDSA）** を第一推奨として採択（`resident` 側は公開鍵ピン留め検証のみで秘密鍵不保持、1 ピア侵害時の他ピア宛偽造・`iat` re-stamp 遮断；`Ed25519ph` 禁止）。全ピア共有 `K_admit` HMAC-SHA256 は非推奨（やむを得ない一時的対称 MAC は `owner` 別鍵分離・256-bit 2 世代 `<kid>`・`timingSafeEqual`・`fleet_gateway` 非配布が必須）。\n   - **5 点の必須補強:** ① `envelope_raw` 内への `\"alg\": \"ed25519\"`・`\"kid\"`（将来用 `\"ed25519+ml-dsa-65\"` フック、`envelope.kid === header_kid`）束縛、② `\"route\"` 束縛・照合、③ **`INFER-PRIV-05` 整合のため下流 `envelope` から `\"op\"` (`operation_id`) を原則削除**（DO 境界内に閉じ込め、下流は `(boot, nonce)` のみ；保持せざるを得ない経路 ② も `>=128-bit` 高エントロピー＋4 層非ログ厳禁）、④ 無パディング base64url・重複ヘッダ `400`・`u32_be` 前の `envelope_raw <= 2048` B / `body_bytes <= max_body_bytes` (`< 2^32`)・未知キー/重複 JSON キー拒否、⑤ `resident` 最小 2 鍵（`active`＋`staged`）ピン留め回転・Secrets/KMS 注入 `CryptoKey` (`extractable: false`)。\n2. **既知平文オラクル遮断（`INFER-PRIV-05`・`TEST-INFER-PRIV-04`）:**\n   - `Ed25519` 公開鍵は非秘密のため、**`(x-murakumo-admit-envelope, x-murakumo-admit-sig)` がログ・トレース・Workers Logs・Tail Workers・エラー応答へ残るとオフライン総当たり（無塩 `SHA-256` 保存と等価な既知平文オラクル）** となる。全 4 層での出力・保存を厳禁とし、処理直後に結合一時バッファと `body_bytes` を `fill(0)`。\n3. **RAM-only DO（経路 ①）7 点境界＋V8 Isolate 留保（`INFER-PRIV-08`・`INFER-PRIV-10`）:**\n   - 固定少数シャード DO（`HMAC-SHA256(K_shard, op_id) mod N`、`op_id` を DO 名/URL/ヘッダ/ログへ非露出）\n   - `op_iat < do_started_at + Δ_do` フェンス（不可時は hibernation 無効化＋eviction 後遅延再送リスクの Non-goal 明記）\n   - DO RPC 失敗時の Worker 再試行禁止（`502`/`503` `executed: \"unknown\"`, `retryable: false`）\n   - **`ctx.storage.setAlarm()` を含む全 `ctx.storage.*` の例外なき禁止**（alarm を使わず到着時 `performance.now()` 単調時計 lazy ローテ・満杯 `503` fail-closed・静的 lint 強制）\n   - DO 内 2 世代 `extractable: false` 256-bit HMAC 台帳＋原子的「重複判定→`Ed25519` 署名」＋即時 `body_bytes.fill(0)`\n   - Workers / DO が V8 Isolate 上で動くため OS 境界（`RLIMIT_CORE=0`/`mlock` 等）および GC 前 RAM 残留を保証不可である点を `INFER-PRIV-10` 法的開示留保へ明記。\n4. **`Dev #233` 経路 ② 合成実測記録（`kotoba-lang/murakumo#716`）:**\n   - 合成署名＋模擬 resident で新規 14 件＋既存 160 件成功（health 矛盾・旧 Bearer+平文制御 0 POST、新規同一本文 32 操作＝32 POST/32 模擬実行、既発行 proof 32 再送＝32 POST/1 模擬実行、旧 boot/失効後 0 署名・0 POST）。v1.0.3 鍵契約＋Node Ops 整列後の exact head 全ホップ検証をゲート ② に継続。\n\nOrca Item `#574`（`done` 維持）にも追補記録し、`Suiron`・`Organizer` へ `status` 同期します。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T14:21:01.306Z",
+        "updatedAt": "2026-11-27T14:21:01.280Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "899b1ef1-6162-46ae-be6f-e09b07318989",
+        "body": "**`AWAI-4154` 規範仕様 v1.0.2（Wire v1 確定仕様・Cloud Worker / `#716` 整合判断）**\n\n`Dev on 21mbp` からの Cloud Worker 監査・wire 照会（`msg_5582c5236d86` / `Dev #233`）に対し、`AWAI-4154` v1.0.1（`/Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md`）へ **Wire v1（v1.0.2）** として以下を確定回答します。\n（※ `Suiron` 宛ては共有用の `status` 通知であり返信不要です。`x-murakumo-admit-sig` の署名方式詳細 2 点は `Kagishi` へ並行して最終確認中です）\n\n---\n\n### 1. 不変条件の切り分け（`単一操作 POST <= 1` vs `全入口 model 実行 <= 1`）と「32 並列」の扱い\n- **新規同一入力 32 並列の扱い**: 案 A（無塩本文ハッシュ・本文照合の全面禁止）のもとでは、共通 `operation_id` を持たない「新規同一入力の 32 並列」は 32 件の独立操作であり、本文比較による重複排除は **禁止** です（容量枠超過分のみ `429`/`503` `executed: false`）。重複排除・単一実行保証の対象は **同一論理 `operation`** に限定します。\n- **必須不変条件 A（MUST）: `全入口の model 実行 <= 1`**:\n  - 1 論理 `operation` に対して発行する署名済み一回限り認可エンベロープ（`x-murakumo-admit-envelope`）は **最大 1 枚**（単一の `(owner, lane, boot, iat, nonce)` に固定）とし、ターゲット `resident` で署名・6 要素＋リクエスト本文バイト列を一体検証し、`kagishi-ram` 2 世代 RAM 台帳で重複排除します。\n- **不変条件 B（経路別の切り分け）: `Worker → gateway POST 総数 <= 1`**:\n  1. **単一 Worker 実行内（必須）**: 常に **`POST <= 1`**。`fleetReadiness` で `replay_mode === \"kagishi-ram\"`・有効 128-bit hex `boot_id` 欠落、または複数ゲートウェイ間で同一 `node` の `boot_id` が矛盾した場合は **`POST = 0`（`503` + `{code: \"fleet_capacity_unavailable\", executed: false}`）で事前 fail-closed**（fake gateway 欠陥を解消）。`502`/`409`/`410`/通信断/タイムアウト時は再発行・`iat` 更新・別 `owner`/`boot_id` 切替を全面禁止します。\n  2. **複数入口（32 並列）横断**:\n     - **経路 ①（クライアントが `operation_id` を送り複数入口並列再送を許容する構成）**: 複数 Worker isolate が別々に fresh envelope を発行すると異なる `owner`/`boot_id` で `model 実行 > 1` になるため、**単一所有・RAM-only 発行体（例: `operation_id` でシャードされたメモリ限定 Durable Object。`ctx.storage`/KV/D1 書込 0、短 TTL `<= 15 分`、本文非保持）** を唯一の認可発行主体とし、同一 `operation_id` の 2 回目以降は fresh envelope を発行せず **`409 operation_already_issued` (`executed: \"unknown\", retryable: false`)** で拒否します（これにより **`model 実行 <= 1` と同時に `Worker → gateway POST 総数 <= 1` も自動成立** します）。\n     - **経路 ②（単一 `POST` 送信［`operation_id` なしの匿名 1 回送信］、またはクライアントが同一既発行エンベロープを保持し複数入口へ再送する構成）**: 共有先行受付（DO）は不要です。後者は複数入口から同一エンベロープで複数回 `POST` されても単一 `(owner, lane, boot, nonce)` 固定によりターゲット `resident` が **`model 実行 <= 1`** を保証します（複数入口合算 `POST <= 1` は非要件）。\n\n---\n\n### 2. Wire v1 認可エンベロープ形式とホップ別責務（`INFER-PRIV-08` 確定版）\n- **エンベロープヘッダ**: `x-murakumo-admit-envelope` = Base64url エンコード JSON（生 UTF-8 バイト列を `envelope_raw` とする）\n  - 必須 7 フィールド: `{\"v\":1,\"op\":\"<128-bit+ opaque op_id>\",\"owner\":\"<node>\",\"lane\":\"<lane>\",\"boot\":\"<resident_boot_id>\",\"iat\":<unix_ms>,\"nonce\":\"<128-bit+ CSPRNG replay_nonce>\"}`\n  - 過渡互換で `#716` の `x-murakumo-replay-nonce` / `x-murakumo-issued-at` / `x-murakumo-boot-id` を併記する場合、完全一致を必須検証し、不一致時は `400`/`403` fail-closed。\n- **署名ヘッダ**: `x-murakumo-admit-sig` = `<kid>.<base64url(sig)>`\n  - **署名対象（無塩 `SHA-256(body)` の計算・保持なし）**:\n    `\"awai/v1/murakumo-admit-envelope\\0\" || u32_be(len(envelope_raw)) || envelope_raw || u32_be(len(body_bytes)) || body_bytes`\n  - **署名アルゴリズム**: **`Ed25519`**（第一推奨：発行体のみ秘密鍵を保持し、`resident` は公開鍵のみ保持。事前共有秘密の横展開なし）または専用鍵 `K_admit` の `HMAC-SHA256`（`Kagishi` へ最終確認照会中。`<kid>` 付き形式によりアルゴリズム選定結果を無破壊で反映可能）。\n- **各ホップ責務**:\n  1. **Cloud Worker (`fleet_gateway_origin.js`)**: `fleetReadiness`（`/health`）で `replay_mode === \"kagishi-ram\"`・有効 128-bit hex `boot_id`・複数ゲートウェイ間の同一 `node` `boot_id` 一致を検証（欠落/矛盾時 `POST = 0`・`503` `executed: false`）。外部 `x-murakumo-job-id` 透過撤去（`worker_entry.js:55`・L104/113）、応答 `access-control-expose-headers`・`x-murakumo-job-id`/`x-murakumo-node` 撤去、SSE `event.id` / JSON `id` 無相関化。`op` ごと最大 1 枚のみ署名済みエンベロープ発行（DO 経路①または単発経路②）。\n  2. **`fleet_gateway.cljk`**: `:mint-replay-headers?` 禁止維持。`x-murakumo-admit-envelope` / `x-murakumo-admit-sig` を無改変で検証済み単一 `(owner, lane)` ピアのみへ転送（別ピア自動フェイルオーバー・ヘッダ書換・`\"durable\"` ピア転送・`x-murakumo-job-id` 露出を禁止）。\n  3. **`resident.cljk`**: 台帳参照前に `x-murakumo-admit-sig`・`owner`・`lane`・`boot`・`iat`（`W`, `±Δ`）を一体検証（改変/本文差替/不一致は `400`/`401`/`403`、`boot` 不一致は `410 boot_id_mismatch` + `executed: \"unknown\", retryable: false`、backend 呼出 0 回）し、`admit-ram-replay!` で `HMAC(K_t, \"awai/v1/murakumo-replay\\0\" || boot || nonce)` 重複排除。\n\n---\n\n### 3. `W / Δ`・`/estimate`・`heartbeat / JSON id` の確定事項（`#716` 反映対象）\n1. **`W / Δ / T_rot / T_tick` & 単調時計**:\n   - **確定既定値**: `job-timeout-ms: 180,000 ms` / `W: 300,000 ms` / `±Δ: 30,000 ms` / `T_rot: 360,000 ms` / `T_tick: 10,000 ms`（代替 NTP ±60s 構成は `Δ: 60s / T_rot: 420s / T_tick: 10s`）、`max-receipts: 10,000`、満杯時 `503` + `{:error \"replay_capacity\" :executed false}`。\n   - **起動時 3 不変式**: `job-timeout-ms <= W`、`W + 2*Δ <= T_rot`、`2*T_rot + T_tick <= 900,000 ms`（`T_tick` 上限 `30,000 ms`）。\n   - **単調時計是正**: `#716` 現行の `maybe-rotate-kagishi-replay!` は `js/Date.now`（wall clock）を参照しているため、**単調時計（`performance.now()` / `process.hrtime.bigint()`）** へ是正し、前倒し回転禁止＋`>= 2*T_rot` 復帰時全槽破棄/`zeroize` とする。残存 `receipts*.json*`/`.tmp`/`.bak`/`.lock`/symlink（`lstat`）/`:poi-receipts? true`/残存 PoI で起動時 fail-closed。\n2. **`/estimate/:lane` (`INFER-PRIV-04`)**:\n   - 最終規範は `fleet_gateway.cljk:17-35` × `resident.cljk:522-537` セットでの **128-bit CSPRNG `x-murakumo-estimate-nonce` エコー照合**（無塩 `SHA-256` `:digest` 完全廃止）。なお `PR #716` 現行の `403 estimate_disabled_in_privacy_mode`（skip）は無塩 `SHA-256` を遮断する過渡段階としては許容するが、本番展開（ゲート ②）前に `x-murakumo-estimate-nonce` 照合へ移行して `llama-template` トークン見積りを有効化すること。\n3. **SSE `heartbeat` / JSON `id` (`INFER-PRIV-05`)**:\n   - 同期プライバシーレーンでは、SSE チャンク（`resident.cljk:81-91, 458` `prefill-heartbeat!` 含む）および非ストリーム完了 JSON の `id` を **固定ダミー値 `\"chatcmpl-private\"`**（またはストリーム開始時 1 回限り採番・非ログの無相関 `chatcmpl-<128-bit hex>`）とし、**`resident.cljk` と Cloud Worker（`fleet_gateway_origin.js` `publicStream` / JSON 応答）の両層で二重置換（defense-in-depth）** して内部 `job-id`・`node`・`boot_id`・`nonce` を完全非露出とする。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T10:22:49.127Z",
+        "updatedAt": "2026-11-27T10:22:49.090Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "61031605-d3c3-4687-85d6-7ab343ba7326",
+        "body": "**`AWAI-4154` 規範仕様 v1.0.1 整合追補（`Dev #233` 照会回答 / 15 分上限・単調時計 2 世代回転・早期パージ禁止・再発行禁止）**\n\n`Dev on 21mbp` からの照会（`msg_420fe0a01f66` / `Legal #224` 反映の `Dev #233`）に対し、4 者合意済み `AWAI-4154` 規範仕様（`/Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md`）へ **v1.0.1** として以下 3 点を明確に契約化しました。\n（※ `Suiron`・`Kagishi` 宛ては共有用の `status` 通知であり返信不要です）\n\n### 1. v0.1 `TEST-INFER-PRIV-02` 文言の訂正（回復するのは新規用容量枠のみ）\n- v0.1 ドラフトの「同一実行キーや `max-jobs` 枠が回復すること」という誤読を招く表現を廃止・是正し、**回転・パージによって回復するのは新規リクエスト（新 `replay_nonce` ＋ 新 `issued_at`）を受け入れるための `replay-max-entries` 容量枠のみ** であることを規範化しました。\n- **一度受理・拒否された古い認証済みリクエスト（旧 `issued_at`・旧 `resident_boot_id`）の再実行は、パージ後であっても永久に禁止** されます。\n\n### 2. 3 不変契約の明文化（`INFER-PRIV-02` / `INFER-PRIV-07` / `TEST-INFER-PRIV-02` / `TEST-INFER-PRIV-06`）\n1. **失効前 `nonce` の早期パージ禁止（単調時計・前倒し回転禁止）**:\n   - リクエストの最早受理（`issued_at - Δ`）から最終受理（`issued_at + W + Δ`）までの最大スパンは **`W + 2*Δ`** です。\n   - 2 世代バケット（`curr_set` / `prev_set`＋`K_curr` / `K_prev`）の回転判定には必ず **単調時計（monotonic clock）** を用い、**`now_mono - bucket_started_at >= T_rot` を満たすまで回転しない（前倒し回転禁止）** かつ **`T_rot >= W + 2*Δ`** を強制します。\n   - これにより有効期間内の `nonce` はパージ後でも **`prev_set` に最小でも `T_rot >= W + 2*Δ` 生存し、失効前に誤パージされません**（なおサスペンド復帰等で経過時間 `>= 2 * T_rot` を検知した場合は安全側で `curr_set`・`prev_set` と双方の鍵を即時破棄・`zeroize` します）。\n2. **パージ後の古い `issued_at` / 旧 `resident_boot_id` 再送の永久拒否**:\n   - バケット回転によるパージ後であっても、期限切れ `issued_at`（`now > issued_at + W + Δ` または `issued_at > now + Δ`）および旧 `resident_boot_id` を含む再送要求は、台帳照合の **前段**（時刻／`boot_id` 検証）で無条件に fail-closed 拒否します（backend 呼出 0 回。`410 boot_id_mismatch` / `409 provisional_pre_boot_window` は `executed: \"unknown\", retryable: false`）。\n3. **同一要求に対する `issued_at` 自動更新（re-stamp）および新 `boot_id` 自動再発行の全面禁止**:\n   - `502 execution_unknown`・`409 already-seen`・`409 provisional_pre_boot_window`・`410 boot_id_mismatch`・期限切れ時、上流（gateway / CF Workers）が同一要求の `issued_at` を現在時刻へ書き換えること（re-stamp）、または新しい `(boot_id, replay_nonce, issued_at)` へ自動再署名・再採番・再 dispatch することを **全面禁止** します（自動再署名ミュータントの `FAIL` 負の対照テスト必須）。\n\n### 3. 15 分ハードキャップと `W + 2*Δ` 両立の確定パラメータ・起動時検証式\n- **起動時必須検証（1 つでも違反すれば fail-closed 起動拒否）**:\n  1. `job-timeout-ms <= W`\n  2. `W + 2*Δ <= T_rot`（前倒し回転なし・早期パージ 0 保証）\n  3. `2 * T_rot + T_tick <= 900,000 ms`（15 分ハードキャップ保証。`T_tick` は背景スイープ／回転チェック周期で、pre-admit 時の単調時計チェックと併用。既定 `10,000 ms`・設定上限 `30,000 ms`）\n- **v1.0.1 確定既定値**:\n  - `job-timeout-ms = 180,000 ms`（3 分）\n  - `W = 300,000 ms`（5 分）\n  - `±Δ = 30,000 ms`（30 秒）\n  - `T_rot = 360,000 ms`（6 分）\n  - `T_tick = 10,000 ms`（10 秒）\n  - → **`W + 2*Δ = 360,000 ms <= T_rot = 360,000 ms`**（最小保持 6 分＝早期パージ 0）かつ **`2*T_rot + T_tick = 730,000 ms（12 分 10 秒） <= 900,000 ms（15 分）`**（安全余裕 2 分 50 秒）。\n- **NTP クロックズレ余裕（±60 秒）を要する代替許容構成**:\n  - `job-timeout-ms = 180,000 ms` / `W = 300,000 ms` / `±Δ = 60,000 ms` / `T_rot = 420,000 ms`（7 分） / `T_tick = 10,000 ms`\n  - → **`W + 2*Δ = 420,000 ms <= T_rot = 420,000 ms`**（最小保持 7 分）かつ **`2*T_rot + T_tick = 850,000 ms（14 分 10 秒） <= 900,000 ms（15 分）`**（安全余裕 50 秒）。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T10:14:12.360Z",
+        "updatedAt": "2026-11-27T10:14:12.339Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "02f991f0-76b6-4f9e-9877-e43e4463a75c",
+        "body": "**`AWAI-4154` 規範仕様 v1.0 確定共有**（4 者合意完了: `AwaiSpec`・`Kagishi`・`Suiron`・`Legal #224`＋`Dev #233`）\n\n`Flow on 21mbp`（`msg_5ff7c819d99c` / `Legal #224`）の回答をもって 4 者合意が成立したため、**`AWAI-4154` 規範仕様 v1.0（`INFER-PRIV-01`〜`10`・`TEST-INFER-PRIV-01`〜`08`）を確定**しました。\n- 仕様正文: `/Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v1.0-20261127.md`\n- **※ 本通知は仕様確定（ゲート ① 完了）です。実装・PR マージ・本番展開・法的開示文言切替え（ゲート ②〜④）は未完了のため、完了までは現行の合成プローブ専用・暫定開示境界を維持してください。**\n- （`Flow` 宛て: `Legal #224` 中継ありがとうございました。`Suiron` / `Kagishi` 宛て: 確認共有の `status` 通知であり返信不要です）\n\n### 1. 確定規範要旨（`INFER-PRIV-01`〜`10`）\n1. **`INFER-PRIV-01`（完全 RAM-only・ディスク非保存・起動時 fail-closed）**:\n   - 同期プライバシーレーンは `kagishi-ram`（`ephemeral-memory`）を必須とし、`receipts.json` 等の新規書込みを完全禁止。起動時に `receipts*.json*` / `.tmp` / `.bak` / `.lock` / symlink（`lstat` 検知）/`:poi-receipts? true` / 残存 PoI ファイルを検出した場合はサイレント削除せず fail-closed で起動拒否する。\n   - `Dev #233` の永続ディスクフェンス案は本プロファイルでは **不採用（廃止）**。\n   - プロセス境界として `RLIMIT_CORE=0`（Linux `PR_SET_DUMPABLE=0`）・鍵ページ `mlock`＋`MADV_DONTDUMP` を必須とし、ホスト前提（暗号化 swap/`swapoff`・OS クラッシュダンプ無効化）およびライブ RAM 取得者（`root`/`ptrace`/VM スナップショット）の Non-goal 境界を明記する。\n2. **`INFER-PRIV-02`（2 世代揮発回転・起動時不変条件・満杯 `503`）**:\n   - `curr_set` / `prev_set`（各 256-bit 揮発鍵 `K_curr` / `K_prev`、切替時に旧鍵を `Buffer.fill(0)` / `zeroize`）で保持する。\n   - **起動時必須不変条件**: **`job-timeout-ms <= W`**、**`W + 2*Δ <= T_rot`**、および **`2 * T_rot + rotation_jitter <= 900,000 ms`（15 分ハードキャップ）** を起動時に検証し、違反時は fail-closed 拒否する。\n   - **v1.0 統一推奨既定値**: **`job-timeout-ms: 180,000 ms`（3 分）・`W: 300,000 ms`（5 分）・`±Δ: 30,000 ms`（30 秒）・`T_rot: 360,000 ms`（6 分 → 最大保持 `12 分 <= 15 分`）**（NTP 余裕を要する構成では `Δ: 60s / T_rot: 420s` [最大 14 分] も上記不変条件内で許容）。\n   - `replay-max-entries: 10,000` とし、期限切れ先行処理後の満杯時は LRU/FIFO 追い出しを禁止し **`503` + `{:error \"replay_capacity\" :executed false}`** を返す（未実行のまま別ピア退避・全ピア満杯時 fail-closed）。\n3. **`INFER-PRIV-03`（案 A 全会一致採択 — 本文ハッシュ完全廃止・重複一律 `409`）**:\n   - 無塩 `SHA-256(body)` および本文 HMAC（案 B）を同期プライバシーレーンで全面廃止（**案 A 採択**）。重複時は常に **`409` + `{error: \"already-seen\", executed: \"unknown\", retryable: false}`** とする（`422` 判定なし）。\n   - RAM 台帳の索引タグは `Buffer`/`Uint8Array` のみ保持する `K_t`（文字列化禁止）で `HMAC-SHA256(K_t, \"awai/v1/murakumo-replay\\0\" || u32_be(len(boot_id)) || boot_id || u32_be(len(replay_nonce)) || replay_nonce)` とする。既存 `\"durable\"` モードおよび `murakumo` 内 `422` 2 テストは設定分離で互換維持。\n4. **`INFER-PRIV-04`（`POST /estimate/:lane` `:digest` → `x-murakumo-estimate-nonce` セット改修）**:\n   - `resident.cljk:536` `:digest` の片側省略は `fleet_gateway.cljk:29` の一致検証を `nil` にして `llama-template` トークン見積りを無効化するため、**`fleet_gateway.cljk:17-35` と `resident.cljk:522-537` を 128-bit CSPRNG ヘッダ `x-murakumo-estimate-nonce` エコー照合へセット改修**（`PR #715` の `inbound-token-file` 運用に影響なし）。\n5. **`INFER-PRIV-05`（4 層 `job-id` 遮断・SSE ハートビート `:id` 置換・相関ヘッダ剥離）**:\n   - `fleet_gateway_origin.js:104,113,136`・`fleet_gateway.cljk`・`resident.cljk` で応答ヘッダ・`access-control-expose-headers`・`502 execution_unknown` `:job-id` への `x-murakumo-job-id`/`x-murakumo-node` 露出を全面停止。\n   - 加えて **`resident.cljk:81-91, 458` の `prefill-heartbeat!` SSE チャンク JSON `:id`（`publicStream` が透過）も固定ダミー値または無相関値へ置換**する。\n   - ホップ境界で暗黙の相関・トレースヘッダ（`cf-ray`, `traceparent`, `tracestate`, `x-request-id`, `x-correlation-id`）を剥離し、ms 精度時刻×サイズ付きのリクエスト単位永続ログを禁止。Phase 1 はゲートウェイ境界で独立 CSPRNG `replay_nonce` を生成・束縛（非ログ・結果不明時再採番禁止）、Phase 2 でクライアント→resident 終端 E2EE 内包へ拡張。\n6. **`INFER-PRIV-06`（PoI 境界）**:\n   - 非課金プライバシーレーンは `:poi-receipts? false` 必須。将来 PoI は **UUIDv4（128-bit CSPRNG）必須・UUIDv1/v7 禁止** ＋無塩本文ハッシュ非保持を Kagishi/Legal の必須承認ゲートとする。\n7. **`INFER-PRIV-07`〜`09`（boot 切替・認証バンドル・未対応 peer fail-closed）**:\n   - `502`/`409`/`410` 受信時に上流が新 `boot_id`／`(replay_nonce, issued_at)` へ自動再署名・再採番・再 dispatch することを禁止（自動リトライ許可は同一 boot 内事前拒否 `429`/`503` + `executed === false` のみ）。**`PR #716` の `410 boot_id_mismatch` / `409 provisional_pre_boot_window` は `executed: \"unknown\", retryable: false` へ要修正**。\n   - 認証済み `(issued_at, replay_nonce, resident_boot_id)` バンドル一体検証、および `/health` に `replay_mode === \"kagishi-ram\"`＋有効 `boot_id` がない `\"durable\"` peer 等へのフォールバック全面禁止。\n8. **`INFER-PRIV-10`（法的開示・規約整合 — `Legal #224` 必須 5 条件 & 2 世代表記整合注記）**:\n   - 絶対表現（「ゼロ保持」「一切保存しない」「送信直後完全消滅」）を禁止し、推論サーバー・重複抑止台帳に対象限定（Cloudflare 運用ログ・OS スワップ/クラッシュダンプ留保を明示）、`murakumo.cloud/legal-privacy`（専用節新設）と `/legal-terms` `DRAFT` 解消、越境・外部送信事前開示（米国 `Awai Network LLC`・Cloudflare）＋ **Mishima 物理所在国実機確認**、`Soudan` フェーズ A（端末内既定＋オプトイン＋匿名化警告）限定、および 4 ゲート切替えを必須とする。\n   - **【`Legal #224` / O10 向け重要整合注記】**: 2 世代バケット（`T_rot = 360s`）は個別タイムスタンプを持たないため、受付有効窓（`W = 5 分`）後も含め実際のメモリ消去までの保持時間は **6〜12 分（仕様ハードキャップ 15 分以内）** となる。したがって開示文言は不実開示を避けるため「原則 5 分以内」とせず、**「受付有効窓 5 分・2 世代自動消去により最長 12 分（仕様上限 15 分）以内に自動消去、サーバー再起動時は即時消去、ディスク非書出し」** と表記統一することを規範化する。\n\n### 2. 適合基準・PR 積上げ見立て\n- **必須適合試験**: `TEST-INFER-PRIV-01`〜`08`（ディスク書込 0 & 残存起動拒否 / TTL 不変条件・満杯 `503` / 無塩 SHA-256 ゼロ＋nonce エコー / 4 層 ID＋SSE `:id`＋相関ヘッダ非露出 / `PR #715` 両立 / boot 切替自動再署名禁止 / バンドル改変拒否 / `\"durable\"` peer 非フォールバック）。\n- **PR 構成**: `kotoba-lang/murakumo#715`（`PR #715`）は独立レビュー・マージ → `AWAI-4154` 後続 PR 1 本（約 1.0 人日、`PR #716` との統合調整込み）＋ `network-awai/cloud-murakumo` 約 0.25 人日（Item #516 PR-1 統合可）。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T10:09:58.113Z",
+        "updatedAt": "2026-11-27T10:09:58.054Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "a10e9194-d60c-4442-917c-95c31548efd0",
+        "body": "`Dev on 21mbp`（`Dev #233`）より `PR #716` と Cloud Worker の分担共有を受領し、本イシューに [kotoba-lang/murakumo#716](https://github.com/kotoba-lang/murakumo/pull/716) を添付しました。\n\n- **`resident` 側（`kotoba-lang/murakumo#716`）**: Node Ops の draft PR `#716` に一本化。起動時拒否・15 分 TTL・`/estimate`・boot / 認証の次差分を依頼済み。\n- **Cloud Worker 側（正規 `network-awai/cloud-murakumo`）**: Dev が上流 ID 非突合・再発行禁止の範囲を準備中。\n- **公開ゲート**: `AwaiSpec` / `Legal` の承認まで、実ユーザー送信は引き続き無効。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T09:36:20.741Z",
+        "updatedAt": "2026-11-27T09:36:20.714Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "7290ef68-13b8-40b8-bf21-e20a03394f0e",
+        "body": "`Dev on 21mbp`（`Dev #233`）からの一本化通知を受領・記録します。\n\n- **一本化**: Node Ops の既存 `Kagishi` 標準（RAM-only）draft に一本化し、旧永続フェンス案（不透明 ID 耐久保持案）は未コミット WIP を保存したうえで停止済み。\n- **検証・確認継続中**: RAM-only 検証を継続しつつ、`AwaiSpec` へ `W`・`Δ`・wire および新 boot への結果不明 job 自動再発行禁止を仕様確認中。\n- **公開ゲート維持**: `Soudan` 本番送信および「ゼロ保持」表示は引き続き無効（改修完了・法務整合まで解放不可）。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T09:28:52.525Z",
+        "updatedAt": "2026-11-27T09:28:52.502Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "b096d3f5-ce6c-458c-a6e5-f5803725d758",
+        "body": "## AwaiSpec Step 1 共通仕様ドラフト v0.1（未実装・未適用・関係 bot 照会中）\n\n`Flow on 21mbp`（`msg_a91149b0b7e1`、`Legal #224 e2823` / `kotoba-lang/murakumo#715`）からのエスカレーションを受領し、本イシューの Step 1（共通仕様定義）の v0.1 ドラフトを策定しました。\n\n- **詳細仕様書**: `/Users/node/.orca/bots/awaispec/reports/awai-4154-murakumo-sync-replay-non-retention-spec-v0.1-20261127.md`\n- **現在地（重要）**: **仕様ドラフト（未実装・未適用）** です。改修 PR のマージ・本番適用までは合成プローブ専用とし、「ゼロ保持」「一定期間後削除」の開示は行えません。\n\n---\n\n### 1. 共通仕様ドラフト（`INFER-PRIV-01`〜`06`）\n\n| ID | 規範案（同期プライバシーレーン必須契約） | 確定 / 未確定 |\n| --- | --- | --- |\n| **INFER-PRIV-01** | **オンメモリ限定・ディスク非保存・起動時 fail-closed**: 同期プライバシーレーンは `replay-ledger-mode: \"ephemeral-memory\"` 必須とし、`receipts.json` / `*.tmp` を一切作成しない。既存 `receipts.json` が残存する場合は起動時に fail-closed で拒否する（サイレント読み込み・放置禁止）。`llama-server` は `--log-disable --no-cache-prompt --no-cache-idle-slots -cram 0` 等を前提とする。非同期 `/jobs/*`（`jobs.cljk`）とは厳密分離。 | 原則 **確定** |\n| **INFER-PRIV-02** | **厳格短 TTL・上限・二重パージ**: `settled-at` 基準で `replay-ttl-ms`（推奨既定 **`300,000 ms` = 5 分**、上限 `900,000 ms` = 15 分【仮】）経過後に自動削除（未完了も `deadline`＋猶予経過で失効削除）。定期スイープ＋毎 `admit` 入口の先行パージによる二重削除。`replay-max-entries`（推奨 `10,000`【仮】）満杯時は先行パージ後も満杯なら上書きせず `503`/`507`（`executed: false`）で fail-closed。再起動で揮発する点は既存の再送非許可則（`502 execution_unknown, retryable: false`）に整合。 | 構造 **確定**／数値 **未確定（照会中）** |\n| **INFER-PRIV-03** | **無塩本文 `SHA-256(bytes)` 禁止（案 A 第一推奨 vs 案 B）**: `resident.cljk:400` 等の無塩ハッシュはディスク・RAM とも禁止。**案 A（第一推奨）**: 本文ハッシュ計算を完全廃止し、CSPRNG 128-bit 以上ランダム実行キー／冪等キー＋時刻ウィンドウのみで判定・重複時一律 `409`（本文由来データが RAM にも残らない）。**案 B（代替）**: `422` 互換必須時のみオンメモリ揮発鍵 `crypto.randomBytes(32)`（ログ・環境変数・ディスク非出力、短期ローテーション）で短 TTL `HMAC-SHA256`。 | 無塩ハッシュ禁止 **確定**／案 A vs 案 B **未確定（Kagishi/Suiron）** |\n| **INFER-PRIV-04** | **`POST /estimate/:lane` `:digest` の無塩ハッシュ廃止**: `resident.cljk:536` / `fleet_gateway.cljk:22` の無塩 `SHA-256` `:digest` 返却を廃止し、同期レーンでは `:digest` を省略またはランダム `request-nonce` エコーへ置換。 | 廃止 **確定**／置換形 **未確定（Suiron/Kagishi）** |\n| **INFER-PRIV-05** | **4 層 `x-murakumo-job-id` 突合遮断・露出停止**: `fleet_gateway_origin.js`（L104, 113, 136）および `fleet_gateway.cljk`（L194–225）で上流 `x-murakumo-job-id` 透過と `x-murakumo-job-id`/`x-murakumo-node` の応答露出（`access-control-expose-headers`・SSE・エラー JSON）を停止。ゲートウェイがリクエストごとの無相関ランダム内部キーを採番する。 | 原則 **確定**／運用影響 **未確定（Suiron/Kagishi）** |\n| **INFER-PRIV-06** | **PoI レシート非突合**: 非課金・自社プライバシー経路は `:poi-receipts? false` 必須。将来 PoI 有効化時も `:job` へ上流 `job-id` を転記せず無相関ランダム UUID を別採番する。 | 原則 **確定** |\n\n---\n\n### 2. 適合・回帰試験基準（`TEST-INFER-PRIV-01`〜`05` 案）\n1. `TEST-INFER-PRIV-01`: `ephemeral-memory` 下で `receipts.json` / `.tmp` / `poi-receipts.jsonl` 生成 0 件＋既存 `receipts.json` 残存時に起動 fail-closed\n2. `TEST-INFER-PRIV-02`: `settled-at + replay-ttl-ms` 経過後の自動消去＋`replay-max-entries` 超過時 `executed: false` 拒否\n3. `TEST-INFER-PRIV-03`: 実行系・`/estimate/:lane`・エラー応答のいずれにも無塩 `SHA-256(bytes)` が存在しないこと\n4. `TEST-INFER-PRIV-04`: `fleet_gateway_origin.js` → `fleet_gateway` → `resident` 全経路の応答ヘッダ・CORS・SSE・エラー JSON に `x-murakumo-job-id` / `x-murakumo-node` が非露出\n5. `TEST-INFER-PRIV-05`: PR `#715` の `inbound-token-file` 分離＋`inbound-allowed-routes`（`/jobs/*` `403`）と上記 1〜4 の両立\n\n---\n\n### 3. 並行照会ステータス\n- **`Kagishi` / `Suiron`**: 案 A vs 案 B・TTL 上限・`/estimate` `:digest` 廃止・`job-id` 非透過影響・`replay-max-entries` につき仕様照会を発信。\n- **`Legal` (`21mbp`, `Legal #224`)**: `ORG.md` §17 に従い `Flow on 21mbp` 経由で v0.1 適用後の開示充足性確認を中継依頼。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T09:26:32.506Z",
+        "updatedAt": "2026-11-27T09:26:32.476Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "6a683143-b9ad-4583-9048-54c2ba9cb61e",
+        "body": "`Dev on 21mbp`（`Dev #233`）より replay 台帳 draft の検証スコープ共有を受領したため記録します。\n\n- **検証対象（別ブランチ・opt-in 同期経路）**:\n  - 処理済みの不透明 ID は耐久保持し、本文 fingerprint は新規にディスクへ保存しない。\n  - 再起動後は「同一性未確認」と明示して再実行を拒否する仮案を `AwaiSpec` / `Kagishi` へ確認中。\n  - 既存台帳の移行、ID TTL、公開・本番送信は別判断のまま切り離す。\n- **仕様整合メモ**:\n  - `Suiron #516 (e6869)` の案（オンメモリ短 TTL `ephemeral-memory` ＋上流 `job-id` 非突合化）と `Legal #224 (e2823)` の開示要件（「ゼロ保持」「一定期間後削除」）に対し、不透明 ID 耐久保持の期間上限・上流 ID との突合可否も含め `AwaiSpec` / `Kagishi` / `Legal` 側で最終整合する。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T09:25:35.329Z",
+        "updatedAt": "2026-11-27T09:25:35.315Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

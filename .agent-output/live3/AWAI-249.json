@@ -1,0 +1,67 @@
+{
+  "id": "25dcf683-4b19-407e-b81b-c6a4899a0e5f",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "3afe7ae1-4786-47d0-8836-a79414ab64a6",
+      "identifier": "AWAI-249",
+      "title": "security 10製品を cloud-itonami-* itonami dapps へ refactor（.cljc、Otehon 経由）",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-249",
+      "description": "## 目的\n\ncloud-kotoba 配下の security 製品 10 repo（backup-dr / cmdb / cspm / edr / email-security / grc / mdm / siem / vm / ztna）を、cloud-itonami-\\* の itonami dapps として refactor する。実装言語は .cljc（Otehon 経由で Kotoba / Amu selfhost の oracle にする）。\n\n## 現状\n\n* 10製品はすべて stateless API 公開中（[kotoba.cloud](<http://kotoba.cloud>) /v1/security/\\*、2026-09-24）。永続化・console は未着手\n* 提供窓口は cloud-kotoba/app-kotoba-cloud、共通台帳は cloud-kotoba/security-core（いずれも手元に checkout なし）\n* dapp 化の前例: mihari / dandori（JUN-286）。汎用ライブラリは OSS（kotoba-lang）に残し製品固有のみ移す方針は各 README に記載済み\n\n## 範囲\n\n* 各製品の service ロジックを dapp 化し、.cljc で Otehon 実装 → shared cases で native の oracle にする\n* app-kotoba-cloud / security-core への参照整理（desktop 移管と合わせて切れない参照の扱いを決める）\n* kotoba OSS（技術研のみ）に残す汎用部と製品固有部の線引き維持\n\n## 受け入れ条件\n\n* 10製品それぞれに dapp 化 issue（子）を立て、移行順序を決める\n* Otehon（.cljc）実装と shared cases があり、native gate が oracle として参照できる\n* cloud-kotoba-desktop の itonami 移管と参照不整合がない\n\n## 関連\n\n* JUN-286（dapp 化の前例）、AWAI-167（Otehon dapp 実行）、JUN-1036（.cljc Otehon）、JUN-1008（Otehon 追跡）",
+      "state": {
+        "name": "Backlog",
+        "type": "backlog",
+        "color": "#bec2c8",
+        "id": "8e51c0b7-fab2-4bce-8dc0-78b419161822"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 0,
+      "priorityLabel": "none",
+      "estimate": null,
+      "dueDate": null,
+      "branchName": "jun784/awai-249-security-10製品を-cloud-itonami-itonami-dapps-へ",
+      "createdAt": "2026-11-09T06:17:14.812Z",
+      "updatedAt": "2026-11-09T08:48:07.794Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-249",
+        "current": false,
+        "include": {
+          "comments": false,
+          "children": false,
+          "attachments": false,
+          "relations": false,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "3afe7ae1-4786-47d0-8836-a79414ab64a6",
+        "identifier": "AWAI-249",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

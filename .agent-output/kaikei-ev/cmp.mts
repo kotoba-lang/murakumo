@@ -1,0 +1,21 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { chromium } from "playwright-core";
+import { Site } from "../test/october-site.mts";
+const root = new URL("../", import.meta.url);
+const fx = JSON.parse(await readFile(new URL("test/fixtures/october-ledger.json", root), "utf8"));
+const browser = await chromium.launch({ channel: "chrome" });
+const site = await Site.open(await browser.newContext({ locale: "ja-JP", timezoneId: "Asia/Tokyo" }), new URL("out/site/", root));
+await site.page.goto("http://localhost/blank");
+await site.page.evaluate((v) => new Promise<void>((ok, no) => {
+  const o = indexedDB.open("itonami.kaikei", 2);
+  o.onupgradeneeded = () => { o.result.createObjectStore("state"); o.result.createObjectStore("files"); };
+  o.onerror = () => no(o.error);
+  o.onsuccess = () => { const t = o.result.transaction("state", "readwrite"); t.objectStore("state").put(v, "itonami.kaikei.v1"); t.oncomplete = () => { o.result.close(); ok(); }; };
+}), fx.state["itonami.kaikei.v1"]);
+await site.load();
+const now = await site.readout();
+await writeFile(new URL(".agent-output/now.json", root), JSON.stringify(now));
+for (const k of Object.keys(fx.readout)) console.log(k, JSON.stringify(fx.readout[k]) === JSON.stringify(now[k]) ? "same" : "DIFFERENT");
+console.log(site.errors, site.outside, (await site.page.locator("body").innerText()).slice(0, 600));
+console.log(Object.keys((await site.stored()).state));
+await browser.close();

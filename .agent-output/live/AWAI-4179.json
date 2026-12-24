@@ -1,0 +1,81 @@
+{
+  "id": "48e65362-7b5a-4ff6-b09a-b4dcab70afcb",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "f2d4609c-7432-437b-83c0-bc35c2425e0d",
+      "identifier": "AWAI-4179",
+      "title": "Security High XSS (Z11-N06/G04): app-itonami-organism-viz innerHTML 生補間・escapeAttr 不備の排除＋XSS 負例・ブロードキャスト開示/SSE stale 警告",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4179",
+      "description": "* **対象・重大度**: `cloud-itonami/app-itonami-organism-viz`（`4fa258864a90`、`src/itonami_organism_viz/frontend/app.js`）/ **High（XSS・開示欠落）**（`Z11-N06`, `Z11-G04`）\n* **一次コード照合証跡** (`Gamen`, `2026-11-28 04:19 JST`, `Planned Item #686` 連携):\n  * `app.js:247` `escapeAttr(s)` が `\"` のみエスケープし、L234–237 `$(\"#entity-sub\").innerHTML`（生 `${n}`）および L334 `li.innerHTML`（生 `${c.id}`・`${c.reasons.join(\"; \")}`）で HTML 補間（XSS 負の対照テスト 0 件）。\n  * `Z11-G04`: L279 chat 全購読者送信の UI 開示欠如、および L356–357 SSE 切断時の stale 警告欠落。\n* **受入条件**:\n  1. 生 `innerHTML` 補間を `textContent` / DOM API 構築へ置換（または完全 HTML/属性エスケープ）し、`Z11-N06` XSS 負の対照テスト（`<script>` / `<img onerror>` / イベント属性注入の無害化確認）を追加する。\n  2. `Z11-G04`（chat 全購読者ブロードキャスト UI 開示・SSE 切断時 stale 警告表示）およびテストを追加する。\n  3. 新規 worktree・新規ブランチで Draft PR 作成まで（`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。\n* **着手順序・実行境界**: `Item #511`・`Item #604` 解除後の Zone B (`jacob`) 優先修正キュー（`21mbp` Zone A 新規 itonami 開発禁止）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4179-security-high-xss-z11-n06g04-app-itonami",
+      "createdAt": "2026-11-27T19:20:20.274Z",
+      "updatedAt": "2026-11-27T19:20:20.274Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4179",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "f2d4609c-7432-437b-83c0-bc35c2425e0d",
+        "identifier": "AWAI-4179",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "comments": {
+          "returned": 0,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

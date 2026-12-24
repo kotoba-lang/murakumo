@@ -1,0 +1,78 @@
+{
+  "id": "64423aa2-672e-4e27-b81e-bd625c6c752d",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "bbf5f094-1e2f-4884-8b04-74231389afe8",
+      "identifier": "AWAI-4195",
+      "title": "awai-os (Z25-31/Z25-36): archive/nixos/otehon/fixtures 静的テスト鍵撤去＋全ツリー秘密鍵0件負例ゲート導入",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4195",
+      "description": "## 背景・一次監査結果（`Kagishi` 2026-11-28 05:17 JST、`network-awai/awai-os` `origin/main` `927cd3c2`）\n\n* 台帳証跡: `/Users/node/.orca/bots/kagishi/memory/awai-os-signing-key-ledger.md` §6 / `Kagishi` Item `#523` (`Planned`)\n* **現行署名経路 PASS**: `android/key-list.py`（環境変数渡し・秘密鍵ファイル非書き出し）、`android/release-signing/keys/release-2026-11.pub`（公開鍵 45B のみ、`AWAI-3067` 由来・Item `#523` 台帳棚卸し対象へ追加）、`AwaiReleaseSigner.swift`（macOS Keychain non-sync）、`manifest.test.mjs`（`generateKeyPairSync('ed25519')`）、`store/keys/dev-catalog-signer.pem`（公開証明書のみ）、全ツリー `.p12`/`.pfx`/`.jks`/`.keystore`/`.pk8` **0 件**。\n* **残存検出（retired 領域・**`Z25-31`**）**: ツリー直接検査で `archive/nixos/otehon/fixtures/` 配下に静的テスト秘密鍵（`test-tls.key`、`test-age.key`/`test-wrong-age.key`、`test-restic*.key`、`update/test-*.key`）の残存を確認（秘密値非閲覧）。\n\n## 受入条件（Desktop P0 `AWAI-3600` / `gad` 直接出荷に非干渉・後続スライス）\n\n1. `archive/nixos/otehon/fixtures/` 配下の静的テスト秘密鍵ファイルを削除、またはテスト実行時エフェメラル生成へ置換する（本番/配布署名鍵には一切触れない）。\n2. リポジトリ全ツリーに対する `git grep`（PEM 秘密鍵ヘッダ等）および鍵拡張子（`.key`/`.p12`/`.pfx`/`.jks`/`.keystore`/`.pk8`）0 件負例ゲートテストを導入する。\n3. 直接出荷後に `.github/workflows/*.yml`（現在 `disabled_manually`）を再有効化する際、`Z25-36`（toolchain pin 固定・oracle job 非必須/非フォールバック）とあわせて上記負例ゲートを必須化する。\n\n* 担当: `Awai OS`（仕様・監査照合: `Kagishi` / `AwaiSpec`、CI 連携: `Tatara`）\n* 制約: `AWAI-3600` Desktop P0・稼働中 `gad` ビルド・`jacob` 資源回復（`/` `>= 15 GiB`・`swap < 80%`）を優先し、新規 worker 起動は解除条件成立後とする。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4195-awai-os-z25-31z25-36",
+      "createdAt": "2026-11-27T20:18:40.774Z",
+      "updatedAt": "2026-12-04T15:00:39.119Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4195",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "bbf5f094-1e2f-4884-8b04-74231389afe8",
+        "identifier": "AWAI-4195",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

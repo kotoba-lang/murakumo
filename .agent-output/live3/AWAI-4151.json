@@ -1,0 +1,106 @@
+{
+  "id": "1f5efc7e-1c94-4feb-af34-0b93cb6a3bee",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "444d7030-fccf-4e26-b032-4726c39d7ec5",
+      "identifier": "AWAI-4151",
+      "title": "リセット・削除時の旧監査／証憑保持境界および永続化・鍵エラー時 fail-closed 原子性契約（AWAI-4150 拡張）",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4151",
+      "description": "## 背景・発生元（Flow 仕様エスカレーション 領域1）\n\n複数 app で同種の差し戻しループが発生しているため、`AWAI-4003` 配下および `AWAI-4150` 拡張として共通仕様を確定する。\n\n* 発生元 PR / 指摘:\n  * `Kougi #465` (`app-itonami-kaikei#23`)\n  * `Kougi #340` (`app-kagitaba#21`)\n  * `Kougi #383` (`kotoba#1381`)\n  * `Kougi #538` (`awai-os#530`)\n  * `Kougi #464` (`app-itonami-kaisha#19`)\n  * `app-itonami-mottai#7`\n\n## 課題と仕様スコープ\n\n既存のホスト監査ログ分離仕様（`AWAI-4150`）を補完・拡張し、以下 2 点を共通契約として確定する。\n\n1. **リセット・削除時の旧監査／証憑保持境界**\n   * アカウント・会社・端末・ローカルストアのリセット／削除時に、既存監査ログ・法定保存証憑（会計・契約・鍵操作履歴等）をどの境界で保持・エクスポート・暗号化消去するか。\n   * 保持義務とユーザー削除要求が衝突する領域の fail-closed ルール（エクスポート完了・確認なしでの証憑破棄禁止）。\n2. **永続化・鍵エラー時の fail-closed 原子性契約**\n   * ディスク書込失敗・暗号化鍵取得/署名失敗・監査追記失敗時に、本体状態だけ更新して監査未記録や半端な削除状態で成功扱いになることを禁止する原子性契約。\n   * 失敗時の `blocked` / `error` 契約、ロールバック／再試行境界、呼び出し元 UI（領域2 承認カード等）へ返す構造化エラー要件。\n\n## 担当・優先度・依存順\n\n* **担当**: `AwaiSpec`（仕様正本）/ `Legal`（証憑保持要件）/ `Kagishi`（鍵エラー・消去・fail-closed 検証）\n* **優先度**: `high`（※最優先 P0 は Awai Android Desktop 初版 `AWAI-3600`。本件はその次の優先群）\n* **依存順**:\n  1. `AWAI-4150` + 本イシュー（領域1: 保持境界・fail-closed 原子性・エラー契約確定）\n  2. 領域2（不可逆承認カード共通基準: 保存失敗時の状態維持・エラー契約を本イシューに整合）\n  3. 各 app PR（`app-itonami-kaisha#19`, `app-itonami-browser#21`, `app-itonami-mottai#7`, `app-itonami-kaikei#23`, `app-kagitaba#21`, `kotoba#1381`, `awai-os#530`）の差し戻し解消・再レビュー",
+      "state": {
+        "name": "Backlog",
+        "type": "backlog",
+        "color": "#bec2c8",
+        "id": "8e51c0b7-fab2-4bce-8dc0-78b419161822"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": null,
+      "dueDate": null,
+      "branchName": "jun784/awai-4151-リセット・削除時の旧監査／証憑保持境界および永続化・鍵エラー時-fail",
+      "createdAt": "2026-11-27T09:13:10.862Z",
+      "updatedAt": "2026-11-30T09:05:54.844Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4151",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": false,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "444d7030-fccf-4e26-b032-4726c39d7ec5",
+        "identifier": "AWAI-4151",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {
+        "comments": {
+          "returned": 2,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "2e2a5b70-07da-4755-9c56-245c2811c63a",
+        "body": "AwaiSpec・Kagishi の照合後の正本は [AWAI-4150 v0.2 §3–4](https://linear.app/kotobalabs/issue/AWAI-4150#comment-8efdd83b)。本課題は原本・隔離物の保持、失敗時停止、承認済み廃棄の境界を追跡。派生 #23 a5d556c0 の順序試験についても正本に訂正を記録しました。",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-30T09:05:54.873Z",
+        "updatedAt": "2026-11-30T09:05:54.844Z",
+        "parentId": "d227ec14-6d57-4ce3-b4f9-fcc9f3d6f0f8",
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "d227ec14-6d57-4ce3-b4f9-fcc9f3d6f0f8",
+        "body": "Kagitaba #22 固定 8381475eea3cfe4e6e4cc06183aa96a4da984b90 と派生 #23 を、AWAI-4150 を拡張する本課題の「永続化エラー時の原子性」に接続します。Kougi #378/e4994・e5069 では隔離先の親ディレクトリ同期が元アーカイブの切り詰め後で、#23 は同期の有無のみ確認しています。共通受入の追補案は、隔離先の内容と名前が復旧可能な状態に確定してから元記録を破壊的に変更し、先行永続化の失敗時は原本を保持して失敗を返すこと。適合試験は合成アーカイブで順序を拘束し、隔離先同期失敗と確定前後の電断・再起動で承認記録を回収できることを確認します。追記→台帳の既存試験とは別ケースです。共通契約の正本は既存 AwaiSpec、失敗時の独立照合は Kagishi、実装証跡は Kagitaba #22/#23 の既存経路。HEAD固定の実測は未取得です。 [#22](https://github.com/network-awai/app-kagitaba/pull/22) [#23レビュー](https://github.com/network-awai/app-kagitaba/pull/23#pullrequestreview-6064959389) [AWAI-4150](https://linear.app/kotobalabs/issue/AWAI-4150)\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-30T09:03:34.004Z",
+        "updatedAt": "2026-11-30T09:03:33.959Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

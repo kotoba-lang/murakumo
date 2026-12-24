@@ -1,0 +1,85 @@
+{
+  "id": "cc9692f9-81d4-4ba8-9e2e-6636720a727c",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "a9279190-2906-4483-8d18-cafd5213341e",
+      "identifier": "AWAI-4181",
+      "title": "[Zone B-17] app-itonami-yataverse-distribution: .wrangler-account.json 追跡除外・epoch ロールバック/CAR CID 不一致負例テスト追加 (B17-YTV-NR-01/03/05)",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4181",
+      "description": "Zone B-17 監査（`Yataverse on 21mbp` 一次照合済・`zoneb17-infra-sdk6-negcontrols-2026-11-28.md`）で確定した `cloud-itonami/app-itonami-yataverse-distribution` の High 3 件を追跡します。\n（※同名系統の `network-awai/app-itonami-yataverse` \\[Tauri + CF Worker\\] とは別リポジトリ）\n\n## 対象項目\n\n1. `B17-YTV-NR-01`**（High / 公開 repo** `main@79ca69d` **直接確認済）**:\n   * `.wrangler/cache/wrangler-account.json`（`size: 95`, `sha: 6c104577bf3bda52516c923f8cc7b2d1d264460e`）が公開 repo の `main` に引き続き追跡されている。\n   * 対応: `git rm --cached`（履歴書き換え・force-push は不可）＋ `.gitignore` 除外＋追跡拒否チェック（CI/ローカル検証ガード）を追加する。過去履歴からの削除・アカウント ID 影響確認は別途オーナー判断境界。\n2. `B17-YTV-NR-03`**（High /** `deploy/lake-manifests/epoch-0..6.json`**）**:\n   * 旧 epoch manifest 再適用に対するロールバック拒否の負例テストを追加する。\n3. `B17-YTV-NR-05`**（High /** `deploy/export_lake_car*.py` **+** `deploy/import_lake_car.py`**）**:\n   * CAR 取込時に在庫（inventory）と CID が一致しない場合に fail-closed 拒否する負例テストを追加する。\n\n## 関連 Spec-Gap / 実行制約\n\n* `B17-YTV-SG-01`（`deploy/` writer 層）および `B17-OTN-SG-01`（`otent-r2` `src/otent/catalog.cljk`）の「検証済み payload digest / CID → R2・B2 オブジェクト鍵の共通導出・サニタイズ規約」は `Yataverse on 21mbp` より `AwaiSpec`（`--on jacob`）へエスカレーション済み（`msg_99a174ef0fa3`）。\n* `jacob` には `cloud-itonami/app-itonami-yataverse-distribution` のローカルクローンおよび Orca 登録が未作成。`host-topology.md` の資源ガード（`#511` / `swap < 80%`・`/` `>= 15 GiB`・稼働 worker 枠）を満たしてからオンデマンド登録し、新規 worktree/PR で着手する（`21mbp` では itonami 系 worker 起動不可）。\n* 期日 `2026-12-05` は未確約の再見積日。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "892af42d-ea61-413e-a73f-891ef9d8b894",
+        "name": "Yataverse — 証明つき分散ストレージ網と YATA（app 起点）",
+        "color": "#eb5757"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4181-zone-b-17-app-itonami-yataverse",
+      "createdAt": "2026-11-27T19:30:43.542Z",
+      "updatedAt": "2026-12-04T15:00:38.245Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4181",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "a9279190-2906-4483-8d18-cafd5213341e",
+        "identifier": "AWAI-4181",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "comments": {
+          "returned": 0,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

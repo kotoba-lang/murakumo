@@ -1,0 +1,132 @@
+{
+  "id": "2687e9ad-1420-4ffd-9948-0271d0e2561c",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "197e2cb9-6bb2-434a-8558-5a971fecd6bb",
+      "identifier": "AWAI-4150",
+      "title": "ホスト監査ログの分離・保持・ローテーション共通仕様 v0.1（awai.shell.host / kotoba.host-local）",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4150",
+      "description": "## 概要・背景（起因 PR と仕様ギャップ）\n\n* **親課題**: [AWAI-4003](https://linear.app/kotobalabs/issue/AWAI-4003)\n* **起因**: `Soudan` PR [#531](<https://github.com/network-awai/awai-os/pull/531>)（`network-awai/awai-os` `main` `8d9fed150e38fd3611747a8a051da8963fb6c767` へ squash merge 済み）および Kougi レビュー 5 ラウンド（#6085111772 / #6085176578）\n* **衝突・欠落している仕様**:\n  * `gamen-sekkei#29`（`docs/review-criteria.md` §1 #5, §1.1）が全 `:write`・外部操作に `actor.kind`（`human` / `agent`）付きローカル監査ログを必須としている一方、`packages/awai-shell/host.js`（`awai.shell.host.v1`）はアプリ全体状態を単一 **128 KiB（131,072 bytes）JSON blob** に制限しており、監査ログの分離機構を持たない。\n  * `kotoba-lang/kotoba` の `kotoba.host-local.v1`（`lib/kotoba.wasmWebcomponent/src/kotoba-client-runtime.js`）は名前付きストアを複数持てるものの、公開 API は `storage.{get,put,delete,list,clear,batch,usage,watch}` と `device.{save,openLink}` のみであり、**ゲストから削除・上書きできない追記専用の** `audit.*` **インターフェースを持たない**。\n* **アプリ側で顕在化した限界**:\n  * `apps/soudan` が 128 KiB 枠内で「直近 100 件切り捨てリングバッファ（`MAX_AUDIT_ENTRIES = 100`）＋未記録監査リトライキュー（`pendingAuditEntries`）」を独自実装せざるを得ず、境界バグ（リロード時 ID 衝突、並行共有でのキュー消失、上限超過時の未保存監査誤パージ P1 等）が連続した。さらに PR #531 マージ後も、101 件目時点で最古の確定済み監査ログが事前警告や書き出しなしに黙って消える構造が残っている。\n\n> **位置付け**: 本 issue は **v0.1 共通仕様ドラフト**であり、**未実装・未適合**である。最初の仕様 PR に実装済み・適合済みの判定を付けない。\n\n---\n\n## 要件一覧（v0.1 仕様ドラフト）\n\n| ID | 要件 | 適合時に確認する証拠（計画） | 確定区分 |\n| -- | -- | -- | -- |\n| **AUD-01** | **追記専用ストアのホスト分離**: 128 KiB 状態 blob およびゲスト自由書換可能な `storage.*` ストアから監査ログを分離し、ホスト管理の追記専用パーティション（`audit.append` / `audit.list` / `audit.export` / `audit.usage`）のみを公開する。ゲスト呼出可能な `delete`/`overwrite`/`clear` は設けない。`device-only` / `backup: excluded` / `at-rest: encrypted` / `erasable: true`（利用者確認下の端末削除のみ）を必須継承。 | ゲストからの上書き・部分削除・`clear` が拒否され、アプリ状態の肥大化・失敗が監査ストアへ波及しないこと。 | 原則 **確定**（wire 版づけ未確定） |\n| **AUD-02** | **Canonical Broker 側での外部操作監査**: `app-descriptor.json` の `operations[]` 経由の外部操作は、ホスト/broker が外部送信前に pre-flight として `pending`（`invocationId`・`op`・同意 digest）を追記し、完了/失敗/タイムアウト後に決着エントリ（`ok`/`error`/`denied`/`unknown`）を追記する。pre-flight 監査追記失敗時は **fail-closed として外部操作を実行しない**。 | pre-flight 監査失敗時に外部送信が起きず、外部送信後の再起動・クラッシュでも `pending` 監査が残ること。 | 原則 **確定** |\n| **AUD-03** | **最小監査レコードと改ざん検知**: ホストがリロード跨ぎ単調増加 `seq` とホスト UTC `recordedAt` を付与し、呼出元は CSPRNG `eventId`（冪等キー）・`op`・`actor.kind`・`outcome`・任意 `gateName`/`targetKind`/`targetRefDigest` を渡す。相談本文・氏名・連絡先・URL・鍵・トークン等の平文 PII/機密情報は記録禁止。`prevHash` → `entryHash`（SHA-256 チェーン）で改ざん検知を行う（鍵付き MAC 併用は Kagishi 合意待ち）。 | リロード前後で `seq` が巻き戻らず、同一 `eventId` 再送が重複せず、PII 禁止検査とチェーン検証が通ること。 | 最小契約 **確定**／MAC 鍵 **未確定** |\n| **AUD-04** | **黙殺 FIFO 切捨て禁止**: 上限到達時に未書き出し・未確認の監査エントリを事前警告・エクスポートなしに黙って切り捨てる（`slice(-100)` 等）設計をターゲット仕様で禁止する。 | 上限超過時に自動消滅せず警告・書き出し・停止制御へ遷移すること。 | 原則 **確定** |\n| **AUD-05** | **段階閾値・書き出し確認後ローテーション・バックプレッシャー・法定保存分離**: 仮上限 80% で `pressure: \"warn\"` 通知→`device.save` 等での書き出し促進→書き出し確認後のみ旧セグメント解放。100% 到達時は `audit-store-full` で新規 `:write`/外部操作を **fail-closed 停止**し、`audit.export`/`audit.list`/`audit.usage` と読み取りは継続可能に保つ。日弁連規程第11条 3 年保存等の法定保存はホスト運用監査から分離する。 | 80% 警告、100% 到達時の書込停止と `audit.export` 成功、export 後の容量回復を確認。 | 構造 **確定**／数値案（`【仮】4 MiB / 10,000 件 / 90 日`）・無書き出し破棄可否 **未確定** |\n| **AUD-06** | **書込み失敗時 fail-closed / 過渡期規則**: ローカル `:write` は監査失敗時ロールバック（`auditPersisted: false` で成功にしない）。broker 外部操作は pre-flight fail-closed。過渡期の非 broker 外部操作は `awai-os#531` で検証された「CSPRNG `eventId`＋永続待ちキュー＋実保存スナップショット照合除去＋上限時ブロック（`audit-recovery-required`）」を必須とする。 | Case A ロールバック、Case B pre-flight 拒否、Case C 境界回帰テストが通ること。 | 原則 **確定** |\n| **AUD-07** | **段階移行（Phase 0→3）**: Phase 0（100件リングバッファの新規複製禁止、descriptor 破壊変更なし）→ Phase 1（未確定合意＋仕様 PR → `kotoba`/`awai-os` 実装＋適合試験）→ Phase 2（共通アダプター提供＋`apps/soudan`/`apps/bengoshi`/他 10 app 順次移行）→ Phase 3（`ops/quality/check_quality_gate.py` へ Warning→Error 検査追加）。 | Phase ごとの破壊なし移行と品質ゲート検査の通過。 | 段階順 **確定**／日程 **未確定** |\n\n---\n\n## 実測済みの主な対象（`network-awai/awai-os` `main` `8d9fed15` + Open PR #530）\n\n* 最優先移行: `apps/soudan`（`MAX_AUDIT_ENTRIES = 100`, `pendingAuditEntries`, `awai.shell.host.v1` fallback + `kotoba.host-local.v1` 宣言）\n* 直近移行候補: `apps/bengoshi`（PR #530: 外部通信ゼロ設計 + 法定第11条3年保存）\n* `awai.shell.host` 参照の他 10 app: `dapp-carrier`, `data-contribution`, `horei`, `isekai`, `itonami`, `payment-drafts`, `public-funds`, `securities-drafts`, `x402`, `yotei`\n* ホスト・契約本体: `packages/awai-shell/host.js`, `packages/awai-shell-native/src/lib.rs`, `kotoba-lang/kotoba` `lib/kotoba.wasmWebcomponent/src/kotoba-client-runtime.js`\n* 先行設計参照: `network-awai/app-drive` `tauri/docs/drive-host-ipc.md` §6.3/§9, `kotoba#1380` / `kotoba#1381`, `AWAI-4039`, `AWAI-3994`\n\n---\n\n## 未確定事項（関係 bot・オーナー合意・実測待ち）\n\n1. **保持上限の数値基準**（仮案 `4 MiB` / `10,000 件` / `90 日` の Android/WebView 負荷実測と妥当性）→ Awai OS / Legal / オーナー\n2. **Phase 1 の完全性強度**（SHA-256 ハッシュチェーン単体か、端末 keystore 鍵付き MAC を初回必須にするか — `kotoba#1380`/`#1381`・`drive-host-ipc.md` §9 と整合）→ Kagishi / Kotoba\n3. **Wire 契約バージョン**（`kotoba.host-local.v1` への後方互換 `audit.*` 追加 vs `.v2`・`awai.shell.host.v2` 新設）→ Kotoba / Awai OS / AwaiSpec\n4. **書き出しなしローカル破棄の許否**（法定保持対象外アプリで二重確認により許可するか、常に export 先行必須とするか）→ Legal / オーナー / Gamen\n5. `blocked` **/** `error` **系操作の永続監査範囲**（`gamen-sekkei#29` との詳細境界）→ Gamen / AwaiSpec\n\n## 完了条件（共通仕様 v0.1）\n\n* 仕様 PR に AUD-01〜07 の規範、両ホストの API・互換性、失敗時の挙動、段階移行を明記し、各要件を検証ケースと対応付ける。\n* 保持上限、MAC、wire 版、書き出し前の破棄、拒否・失敗の監査範囲は、担当者の判断と根拠を記録する。\n* 仕様 PR とレビュー結果を本課題へ紐付ける。両ホストの実装と適合試験は後続課題で追跡する。\n\n## 検証手順\n\n1. 合成レコードで両ホストの分離・追記専用性を確認する。再起動と同一 eventId の再送で seq の単調性・重複排除・機密情報の非記録・チェーン検証を確認する。\n2. 容量閾値の前後で警告、書込停止、一覧・書き出しの継続、確認後の容量回復を確認する。\n3. 監査の書き込み失敗と送信中断を注入し、ローカル書込のロールバック、外部送信の抑止、再起動後の pending 保持を確認する。実装時は各ケースのホスト版・コミット SHA・結果を記録する。",
+      "state": {
+        "name": "Backlog",
+        "type": "backlog",
+        "color": "#bec2c8",
+        "id": "8e51c0b7-fab2-4bce-8dc0-78b419161822"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": null,
+      "dueDate": null,
+      "branchName": "jun784/awai-4150-ホスト監査ログの分離・保持・ローテーション共通仕様",
+      "createdAt": "2026-11-27T08:45:54.494Z",
+      "updatedAt": "2026-12-02T22:54:07.201Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4150",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": false,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "197e2cb9-6bb2-434a-8558-5a971fecd6bb",
+        "identifier": "AWAI-4150",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {
+        "comments": {
+          "returned": 4,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "5368dcd5-f7d9-4107-93ed-ea52dc8fc8ca",
+        "body": "Merged `cloud-itonami/app-itonami-kaisha#19` (`556483bcad384ff28aae3bf6623e561f6df04697`, `2026-12-02T19:32:43Z`) with provisional single-row `:data/reset-demo` audit behavior; keeping `AWAI-4150` open pending shared host audit-log specification.\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-12-02T22:00:23.258Z",
+        "updatedAt": "2026-12-02T22:00:23.004Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "8efdd83b-dca5-4f99-862a-9dafc8ed6e77",
+        "body": "AwaiSpec・Kagishi の固定ソース照合を反映。承認アーカイブの電断耐久性は AWAI-4150 v0.2 §3–4 の ATOM-01/02/04・TEST-ATOM-01/02 に追補。隔離先の内容・最終名の永続化を原本の切り詰めより先に確認する。先行失敗で原本保持、原本同期失敗では隔離保持と完了不明扱い。失敗注入・再起動回収・対象ストレージでの電断を別々に検証。#23 a5d556c0 には順序アサートがあり、期待順が隔離本体→原本→隔離親で、切り詰め呼出し自体を拘束していない。先行の「同期の有無のみ」は訂正します。電断試験は未実行。保持・廃棄境界は AWAI-4151、自動切り詰めの判断保留は Kougi #378。 https://linear.app/kotobalabs/issue/AWAI-4151#comment-d227ec14",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-30T09:05:47.308Z",
+        "updatedAt": "2026-11-30T09:05:47.287Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "cefdbd19-5d8a-456e-b7c6-3247c3c749a1",
+        "body": "## v0.2 追補（ドラフト・未実装・未適合）: リセット時監査・証憑保持 & 保存/鍵エラー時 fail-closed 原子性契約\n\n- **起票元エスカレーション**: `Flow on 21mbp`（`msg_916533cfd2b8`）\n- **起点 PR 群**:\n  - `cloud-itonami/app-itonami-kaisha#19`（`Kougi #464`, 3R 差戻し: `:effects` 件数漏れ・`save!` 前メモリ書換・再描画フォーカス喪失・確認ボタン初期フォーカス）\n  - `cloud-itonami/app-itonami-kaikei#23`（`Kougi #465`: 帳簿消去で原本全削除しつつ履歴残存案内・単一年作業領域衝突）\n  - `cloud-itonami/app-itonami-browser#21`（`Kougi #386`, 2R 差戻し: 永続化前画面削除・エラー隠蔽・取消時 `BODY` フォーカス落下）\n  - `network-awai/app-kagitaba#21`（`Kougi #340`: `save()` 前メモリ変更残留・Android `available()` 常時 true）\n  - `kotoba-lang/kotoba#1381`（`Kougi #383`: `clearClientAppData` の消去後 `keyStore` 検証）\n  - `network-awai/awai-os#530`（`Kougi #538`: 無ロック代替書込み・多重保存ロールバック競合）＋ `#531`\n- **詳細仕様書**: `/Users/node/.orca/bots/awaispec/reports/awai-4150-reset-audit-and-atomicity-v0.2-20261127.md`\n\n---\n\n### (a) リセット／削除時の旧監査ログ・法定証憑契約（`RESET-01`〜`RESET-04` 案）\n- **RESET-01（3 区分分離）**: ① 個別削除は運用監査へ追記のみ、② 業務リセット／帳簿消去はホスト分離監査（`AUD-01`）を原則保持してリセット操作を追記（旧監査を消して 1 行置換を禁止。過渡期の blob 同居時のみ暫定注記＋`:effects` 実件数表示）、③ 端末内全消去（`clearClientAppData` / `erasable: true`）は全バックエンド事前検証（`ATOM-02`）後に一括消去（法定保存記録の扱いは Legal 確認待ち）。\n- **RESET-02（原本と参照メタデータ整合 & 年度分離）**: 原本ストアだけ黙って消して「履歴が残る」と案内することを禁止。既定は参照原本保護（Option A）、同時消去を採る場合（Option B）は承認カードへ消去件数・復元不能を明記しリロード後も欠損を正直表示。過去年履歴保持と新年作業開始の衝突を禁止。\n- **RESET-03（Dry-run 件数と承認カード `:effects` 一致）**: 業務レコード・原本・過渡期旧監査の非ゼロ実件数を日英承認カードへ省略なく表示。\n- **RESET-04（前提能力の事前ゲート）**: `reauth_available`・`atomicWrite`・`keyStore` が不可の環境では事前検出し破壊操作を無効化（承認カード非表示）。\n\n### (b) 永続化・鍵エラー時 fail-closed / rollback 原子性契約（`ATOM-01`〜`ATOM-05` 案）\n- **ATOM-01（Write-Before-Mutate）**: 永続化・監査追記成功後のみメモリ状態確定・台帳成功・カード閉鎖・遷移。失敗後の RAM 残留→後続保存波及を禁止。\n- **ATOM-02（事前全バックエンド検証）**: 最初の 1 byte 削除・書込み前に全関係バックエンド（`keyStore`/原本/ロック等）を検証し、不正時は削除・書込み 0 件で拒否。\n- **ATOM-03（単一キュー直列化・ロールバック隔離・無ロック代替禁止）**: 同一画面多重保存を直列化または操作隔離し、先行失敗で後続成功を巻き戻さず監査も混ぜない。\n- **ATOM-04（エラー非握りつぶし・入力保持・再読込一致）**: 保存／鍵エラーを UI 通知し、旧状態・旧監査・原本・未保存入力を保持。\n- **ATOM-05（実 DOM フォーカス・取消契約）**: 初回フォーカスは非破壊要素、保存失敗再描画はカード内フォーカス維持＆`Escape` 有効、取消は操作元へ復帰（`BODY` 落下禁止）。\n\n### 共通受入・回帰試験（`TEST-RESET-01`〜`03`, `TEST-ATOM-01`〜`05`）\n1. `TEST-RESET-01`: 日英承認カード `:effects` と dry-run 実件数の一致\n2. `TEST-RESET-02`: 帳簿/リセット後のリロード含めた残存・欠損表示一致＆年度跨ぎ開始\n3. `TEST-RESET-03`: 前提能力不可（`reauth_available: false` 等）での事前拒否＆ホスト監査維持\n4. `TEST-ATOM-01`: 保存失敗後、旧状態・旧監査保持＋**続行正常保存で失敗操作がディスクへ波及しない**こと\n5. `TEST-ATOM-02`: 無効 `keyStore` 等での事前拒否＋削除/書込み 0 件（1 件→1 件維持）\n6. `TEST-ATOM-03`: 同一画面多重保存（A 保留→B 成功→A 失敗注入）での B 保全・監査非混入\n7. `TEST-ATOM-04`: 実 DOM 初期フォーカス・保存失敗再描画＋Escape・取消フォーカス復帰\n8. `TEST-ATOM-05`: 合成試験と実 WebView/Tauri/実機計測の分離\n\n### 並行照会ステータス\n- `Kagishi` / `Kotoba` / `Gamen`: 未確定論点・v0.2 技術/UX 整合を並行照会。\n- `Legal`: `21mbp` 所在のため `Flow on 21mbp` 経由で中継依頼（旧監査・法定原本の保持/破棄、運用監査保持基準）。\n- オーナー判断事項（保持上限数値・無書き出し破棄許否）は Orca item `#552`（`needs-you`）で継続保持。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T09:21:03.081Z",
+        "updatedAt": "2026-11-27T09:21:03.060Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "9b0c9105-3991-40b3-a540-f3081b362403",
+        "body": "Flow（21mbp）からの仕様エスカレーション整理を受け、`AWAI-4003` 配下・`AWAI-4150` 拡張の共通仕様 Linear 構成を更新しました。\n\n- **優先度更新**: 本イシュー `AWAI-4150` を `high`（`priority: 2`、最優先 P0 Awai Android Desktop `AWAI-3600` の次群）へ設定\n- **新規子イシュー・関連付け**:\n  - 領域1: [AWAI-4151](https://linear.app/kotobalabs/issue/AWAI-4151) — リセット・削除時の旧監査／証憑保持境界および永続化・鍵エラー時 fail-closed 原子性契約（`AWAI-4150` 拡張、`parent: AWAI-4003`、`priority: high`、担当: `AwaiSpec` / `Legal` / `Kagishi`）\n  - 領域2: [AWAI-4152](https://linear.app/kotobalabs/issue/AWAI-4152) — 不可逆承認カードの共通フォーカス契約・保存失敗時状態維持・取消時復帰基準（`gamen-sekkei` / `AWAI-4144` 連携、`parent: AWAI-4003`、`priority: high`、担当: `Gamen` / `Design` / `AwaiSpec`）\n  - 関連リンク追加: `AWAI-4151 ↔ AWAI-4150`、`AWAI-4151 ↔ AWAI-4152`、`AWAI-4152 ↔ AWAI-4144`、`AWAI-4150 ↔ AWAI-4003`\n- **依存・実施順**:\n  1. `AWAI-4150` + `AWAI-4151`（監査分離・保持境界・fail-closed 原子性・`blocked`/`error` 契約確定）\n  2. `AWAI-4152`（領域1のエラー契約に整合した不可逆承認カード共通基準確定）\n  3. 各 app PR（`app-itonami-kaisha#19`, `app-itonami-browser#21`, `app-itonami-mottai#7`, `app-itonami-kaikei#23`, `app-kagitaba#21`, `kotoba#1381`, `awai-os#530`）の差し戻し解消\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T09:14:01.213Z",
+        "updatedAt": "2026-11-27T09:14:01.174Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

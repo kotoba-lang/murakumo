@@ -1,0 +1,100 @@
+{
+  "id": "e95ab331-9521-4cc2-ac3c-8ec9a5149b33",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "c1a1c890-f1e1-4869-b0bc-707bd827384a",
+      "identifier": "AWAI-4196",
+      "title": "監査/品質ゲート (ROLL-25): HEAD vs origin/main 鮮度チェック導入と乖離時再監査トリガ",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4196",
+      "description": "## 背景（Zone B-29 マスターロールアップ Critical `ROLL-25`: `head-staleness-invalidates-findings`）\n\n* 参照: `Muse Allocator on 21mbp` `master-audit-rollup-critical-specgaps-2026-11-28.md`（B-01..B-28 + Packs #1..#15 横断、全 2,585 行 / 73 Critical センサス、5 大系統欠陥の (5)）\n* 所見: `origin/main` から 299 コミット遅れた detached HEAD（削除済み pre-shell ツリー 1,857 ファイル残存）や、セキュリティ姿勢変更を含む 43 コミット前のローカル checkout に対して監査・修正が走ると、上流に存在しない前提で誤判定または取り残し修正が生じる。\n\n## 受入条件\n\n1. 監査・品質ゲート基盤（`ops/quality/check_quality_gate.py` / `ops/org-health.py` / `Tatara` CI 連携）に `HEAD` と `origin/main` の SHA・距離（`ahead`/`behind`・detached 状態）検証チェックを追加する。\n2. 閾値超過（セキュリティ/法務監査は原則 `behind > 0`、一般チェックも明示上限超過時）で fail-closed 警告または `origin/main` 基準の再監査トリガを発火する。\n3. `origin/main` より古い detached HEAD を入力した場合に pass せず拒否/警告される負例テストを追加する。\n\n* 担当: `Organizer`（品質ゲート・CI 協調: `Hinshitsu` / `Tatara` / `Kougi`）\n* 制約: `jacob` 資源回復（`/` `>= 15 GiB`・`swap < 80%`）および Desktop P0 (`AWAI-3600`/`gad`) 非干渉を優先し、新規 worker 起動は解除条件成立後とする。\n\n## 検証手順と完了証跡\n\n* 監査対象の HEAD と、取得に成功した直近の origin/main の SHA を固定する。`git rev-list --left-right --count HEAD...origin/main` の左を ahead、右を behind とし、detached 状態とともに結果に記録する。\n* 同一 SHA、ahead のみ、古い detached、分岐、origin/main 取得失敗をテストする。セキュリティ・法務では behind > 0 または基準不明で合格を出さない。一般監査は設定した上限の内外を確認する。\n* 再監査を起動する場合は取得済み origin/main の SHA を渡す。対象 SHA、閾値、判定、再監査参照を CI ログに残し、PR にログとテスト結果を添える。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4196-監査品質ゲート-roll-25-head-vs-originmain",
+      "createdAt": "2026-11-27T20:23:04.068Z",
+      "updatedAt": "2026-12-04T15:00:39.321Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4196",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "c1a1c890-f1e1-4869-b0bc-707bd827384a",
+        "identifier": "AWAI-4196",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {
+        "comments": {
+          "returned": 1,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        },
+        "relations": {
+          "returned": 0,
+          "cap": 100,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "1a5b9935-6c16-4281-be4b-7e79412be80e",
+        "body": "11/28 06:03 JST に `jacob` の着手条件を実測しました。`df -k / /System/Volumes/Data` の空きは両方 7,657,188 KiB（約 7.30 GiB、条件 15 GiB 以上）、`sysctl vm.swapusage` は 6,627.25 / 8,192 MiB 使用（80.90%、条件 80% 未満）。両条件とも未達のため、新規 worker の着手判定は保留です。",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T21:03:25.644Z",
+        "updatedAt": "2026-11-27T21:03:25.626Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ],
+    "relations": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

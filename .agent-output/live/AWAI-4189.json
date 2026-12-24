@@ -1,0 +1,82 @@
+{
+  "id": "99897e81-148d-45fb-9899-8de2a3541dc7",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "15781927-332f-4fe4-8245-662c5e8a2f42",
+      "identifier": "AWAI-4189",
+      "title": "[Zone B-21 High] app-itonami-agent-trace: name/service PII 自動マスク・重複ドロップ計数・改ざん検知 export (B21-N28..30 / Kagishi E2)",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4189",
+      "description": "`Kagishi` 標準 `E2`（`/Users/node/.orca/bots/kagishi/memory/awai-key-expiry-auth-transport-standard.md` §9、`Telemetry`/`AwaiSpec` 同期済）および `origin/main` 一次コード照合（`cloud-itonami/app-itonami-agent-trace@bd0fc5e9` \\[PRIVATE\\] `web/trace.mjs:67,91,106,134`）で確定した High 1 件＋関連 2 件を追跡します。\n\n## 対象項目（`Kagishi` 標準 `E2`・`AWAI-4150` 整合）\n\n1. **High** `B21-N28`**（**`name` **/** `service` **由来 PII の無マスク export）**:\n   * `web/trace.mjs:67,91,106` の `span.name`・`service.name` が機械的サニタイズなしで `writeTraces` (`L134`) へそのまま出力されており、手動確認依存となっている。\n   * 対応: 機械的 allowlist 検証または自動 `[REDACTED]` マスク＋違反時 fail-closed 拒否および負の対照テストを実装する。\n2. `B21-N29`**（重複ドロップ計数）**:\n   * 重複スパン破棄時に `dropped_duplicate_count` を export メタデータへ明示束縛し、検証テストを追加する。\n3. `B21-N30`**（改ざん検知 tamper-evident export）**:\n   * 専用分離署名鍵または OS keystore 保護 `audit-mac` HMAC による改ざん検知を実装し、改ざん拒否の負の対照テストを追加する。\n\n## 実行制約\n\n* **PRIVATE リポジトリ**: `Devin` 厳禁（`antigravity` / `codex` / `claude` のみ）。\n* `jacob` 資源ガード（`#511` / `swap < 80%`・`/` `>= 15 GiB`・1 repo 1 PR）を満たしてからオンデマンド登録・新規 worktree / PR で着手する。期日 `2026-12-05` は未確約の再見積日。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4189-zone-b-21-high-app-itonami-agent-trace",
+      "createdAt": "2026-11-27T19:51:35.836Z",
+      "updatedAt": "2026-12-04T15:00:23.128Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4189",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "15781927-332f-4fe4-8245-662c5e8a2f42",
+        "identifier": "AWAI-4189",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "id": "faf8c59d-d446-4c4e-9c9e-cfc316670379",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "a1689c89-5619-4c2b-964d-f5afeb8014ec",
+      "identifier": "AWAI-4167",
+      "title": "Safety High (Z4-035): app-kagitaba 1クリック永続削除 (kagitaba_delete) の確認カード必須化＋非実行負の対照テスト",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4167",
+      "description": "* **対象・重大度**: `network-awai/app-kagitaba`（`1bf71a944085`）/ **High（不可逆データ損失・1 クリック削除禁止）**（`Z4-035`）\n* **一次コード照合証跡** (`Gamen Item #670`, `2026-11-28 01:34 JST`):\n  * `src/kagitaba/app.cljs:169` が確認カードなしで即 `kagitaba_delete` を実行し、`crates/kagitaba-store/src/vault.rs:250-256` で復元不能な永続削除を実施。\n  * 削除確認 UI の負の対照テストが 0 件（`test/domain_test.cljs` のみ）。\n* **受入条件**:\n  1. `Gamen`（`gamen-sekkei` `docs/apps/kagitaba.md` / `Item #670`）および `Kagishi`（Zone B-4 同期）の基準に従い、削除操作に明示的な確認カード（対象識別＋誤操作防止・取消/`Escape` での非実行）を必須化し、1 クリック即削除を禁止する。\n  2. 確認前・取消・`Escape`・誤操作時に `kagitaba_delete` が一切呼ばれない負の対照テストを追加し、ローカルテスト通過証跡を残す。\n  3. 変更は新規 worktree・新規ブランチで Draft PR 作成まで（`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。実鍵・既存ユーザーデータ操作は禁止。\n* **着手順序・実行境界**: 関連 `AWAI-3455` / `AWAI-3462` / `AWAI-4151`・`Kagitaba` 6b 進行中キュー（PR `#27`/`#28`/`#21`・Stage 1）。現在 `jacob` `swap >= 80%`（`Item #511` 承認待ち）のため、新規 worker 起動は `#511` 解除＋`Gamen #670` 設計確定後に直列実施する。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4167-safety-high-z4-035-app-kagitaba-1クリック永続削除",
+      "createdAt": "2026-11-27T16:35:09.545Z",
+      "updatedAt": "2026-11-27T19:03:40.256Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4167",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "a1689c89-5619-4c2b-964d-f5afeb8014ec",
+        "identifier": "AWAI-4167",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "relations": {
+          "returned": 0,
+          "cap": 100,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "relations": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

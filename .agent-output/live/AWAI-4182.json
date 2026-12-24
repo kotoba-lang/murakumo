@@ -1,0 +1,85 @@
+{
+  "id": "17641410-7b79-4c4a-9a89-4e842048195e",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "7a7e4180-514e-43c5-93ef-8c7a48f99ccc",
+      "identifier": "AWAI-4182",
+      "title": "[Zone B-17 Critical] network-awai/itonami-sdk: _officerRelayJoin 無認証 POST 拒否＋PDS/gateway 負例テスト追加 (B17-SDK-NR-02/03/04)",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4182",
+      "description": "Zone B-17 監査（`zoneb17-infra-sdk6-negcontrols-2026-11-28.tsv` / `Itonami on 21mbp` 連携）で検出された `network-awai/itonami-sdk`（PUBLIC、open PR 0）の Critical 1 件＋High 1 件＋Medium 1 件を 1 PR で修正する追跡 issue です。\n\n## 対象項目\n\n1. **Critical** `B17-SDK-NR-02`**（**`origin/main` **直接確認済 /** `src/bi.ts:486-515 _officerRelayJoin`**）**:\n   * `args.relayer.bearerToken` が未設定・空のときに `Authorization` ヘッダなしで `fetch(args.relayer.url, { method: \"POST\", body: ... })` を送出し、`holder` / `did` / `attestationCid` 等を無認証 POST する欠陥。\n   * 対応: `fetch` 呼び出し前に fail-closed 拒否（`bearerToken` 必須検証）し、負の対照テストを追加する。\n2. **High** `B17-SDK-NR-03`**（**`src/encrypted.ts keyWrap PDS scan`**）**:\n   * 未宣言の sender PDS へ fetch しないことを証明する負の対照テストを追加する。\n3. **Medium** `B17-SDK-NR-04`**（**`src/index.ts EtzhayyimConfig gateway defaults`**）**:\n   * gateway 未設定時の書込拒否を証明する負の対照テストを追加する。\n\n## 実行環境・制約\n\n* `jacob` にオンデマンド登録済（`--on jacob --worktree new-child --repo itonami-sdk`）。\n* `jacob` の `swap < 80%`（`Organizer #511` 解消または自然低下）・`/` 空き `>= 15 GiB`・`local→jacob` 同時 worker `< 2` を満たしてから `Itonami` 側で 1 PR worker を起動する（PUBLIC OSS のため `devin` / `muse` 可、マージは `Kougi`）。\n* 期日 `2026-12-05` は未確約の再見積日。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4182-zone-b-17-critical-network-awaiitonami-sdk",
+      "createdAt": "2026-11-27T19:33:33.981Z",
+      "updatedAt": "2026-12-04T15:00:33.058Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4182",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "7a7e4180-514e-43c5-93ef-8c7a48f99ccc",
+        "identifier": "AWAI-4182",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "comments": {
+          "returned": 0,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

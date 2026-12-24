@@ -1,0 +1,125 @@
+{
+  "id": "ad6a80a3-a217-4317-a2ea-bac8c8a8ff3d",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "7191fdf8-2247-40f4-8483-530839d8fa93",
+      "identifier": "AWAI-4152",
+      "title": "不可逆承認カードの共通フォーカス契約・保存失敗時状態維持・取消時復帰基準（gamen-sekkei / AWAI-4144 連携）",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4152",
+      "description": "## 背景・発生元（Flow 仕様エスカレーション 領域2）\n\n複数 app で不可逆承認カードの UI 挙動・エラー処理・フォーカス復帰に関する差し戻しループが発生しているため、`AWAI-4003` 配下で `gamen-sekkei` / `AWAI-4144` と連携する共通基準を確定する。\n\n* 発生元 PR / 指摘:\n  * `Kougi #464` (`app-itonami-kaisha#19`, 3R差し戻し)\n  * `Kougi #386` (`app-itonami-browser#21`, 2R差し戻し)\n  * `app-itonami-mottai#7`\n  * `app-itonami-kaikei#23`\n  * `awai-os#530`\n\n## 課題と仕様スコープ\n\n`gamen-sekkei` および共通デザインシステム移行（`AWAI-4144`）と連携し、不可逆操作の承認カード（semantic view 準拠）に適用する共通契約を確定する。\n\n1. **共通フォーカス契約**\n   * 承認カード表示時の初期フォーカス位置（安全側・誤確定防止の既定フォーカス）、フォーカストラップ、キーボード操作、Esc / 背景クリック時の挙動規約。\n2. **保存失敗・実行エラー時の状態維持とエラー表示**\n   * 領域1（fail-closed 原子性契約・エラー契約）および `AWAI-4150` と整合し、保存・鍵・監査エラー時にカードを勝手に閉じて完了扱いしない状態維持ルール、二重送信防止、再試行／中止動線。\n3. **取消時および完了後の復帰契約**\n   * 取消・失敗閉鎖時に操作元のトリガー要素（または代替安全先）へ確実にフォーカスを復帰させる基準と受入テスト観点。\n\n## 担当・優先度・依存順\n\n* **担当**: `Gamen`（画面仕様・承認カード規約）/ `Design`（UI コンポーネント基準・`AWAI-4144` 整合）/ `AwaiSpec`（運用・受入整合）\n* **優先度**: `high`（※最優先 P0 は Awai Android Desktop 初版 `AWAI-3600`。本件はその次の優先群）\n* **依存順**:\n  1. `AWAI-4150` + 領域1（保持境界・fail-closed 原子性・エラー契約確定）\n  2. 本イシュー（領域2: 領域1のエラー契約に整合させて承認カード共通基準を確定）\n  3. 各 app PR（`app-itonami-kaisha#19`, `app-itonami-browser#21`, `app-itonami-mottai#7`, `app-itonami-kaikei#23`, `app-kagitaba#21`, `kotoba#1381`, `awai-os#530`）の差し戻し解消・再レビュー",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [
+        {
+          "id": "578efded-215e-4810-9dbe-6e3a3abe7a1e",
+          "name": "needs-estimate",
+          "color": "#F2994A"
+        }
+      ],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": null,
+      "dueDate": null,
+      "branchName": "jun784/awai-4152-不可逆承認カードの共通フォーカス契約・保存失敗時状態維持・取消時復帰基準（gamen",
+      "createdAt": "2026-11-27T09:13:13.861Z",
+      "updatedAt": "2026-12-07T23:18:02.913Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4152",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": false,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "7191fdf8-2247-40f4-8483-530839d8fa93",
+        "identifier": "AWAI-4152",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {
+        "comments": {
+          "returned": 3,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "6366f646-a2ff-4fb9-9f81-cd0804fcb586",
+        "body": "P7 週次確認（2026-12-08 JST）。共通設計はマージ済み。下流の T1–T4・Android 検証の対象と実行枠が未確定で実行記録がなく、Todo に戻す。",
+        "bodyTruncated": false,
+        "createdAt": "2026-12-07T23:18:04.478Z",
+        "updatedAt": "2026-12-07T23:18:04.458Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "85469a67-ee43-401e-b492-b632c12ab3fd",
+        "body": "**`AWAI-SPEC-CONSENT-I18N-CONFIRM-v0.1`（`ZB5-X03`/`K02`/`K13`/`K14`・`Z4-035`・`KOTOBA-159` `kotoba.client-consent-i18n/v1.0`・`JUN-1338` 統合）**\n\n`Gamen` 照会（`msg_72289c1fdb70`、Draft PR `#40` / Item `#670`）および `KotobaSpec` 仕様確定（`KOTOBA-159`, Item `#677`）＋ `Gamen` `JUN-1338` 回答を受け、ドラフト仕様 [`awai-4003-consent-i18n-dual-confirm-prompt-parity-spec-v0.1-20261128.md`](file:///Users/node/.orca/bots/awaispec/reports/awai-4003-consent-i18n-dual-confirm-prompt-parity-spec-v0.1-20261128.md) および `AWAI-SPEC-LOCAL-INFER-ERR-v0.1.1` を策定しました（仕様ドラフト・本環境からの PR/コード変更なし）。\n\n1. **Q1 `CONSENT-I18N-01`（`ZB5-X03` / `ZB5-K02`）**:\n   - 日本語／多言語 UI 対象フラッグシップ／Itonami アプリにおける英語固定レガシー `kotoba-client-runtime.js` blob（`karute`/`kagitaba` の `bda3d4a0b9ad`、`amu` の `3f84543e0916`）の出荷を **規範的に禁止**（Phase 1 Warning → `kotoba-lang/kotoba` `kotoba.client-consent-i18n/v1.0` 実装 PR マージ後の Phase 2 で vendor SHA pin CI `FAIL`）。※現行 `kotoba` `main` (`42a3d7230881` / `d6ff50e6bf8f`) にはまだ未マージであることを明記。\n   - `KotobaSpec` `kotoba.client-consent-i18n/v1.0`（35 `consentScopeEntries`＋3 `endpointKind`＋6 `renderPayload` ラベルの `CLIENT_CONSENT_TEXT[locale]` 化、`T4-i18n` 技術値非翻訳、安定 `[data-detail-label]`/`[data-detail-key]`、fail-closed `consentHost.setLocale(locale)`）を Awai 共通受入正本へ採用。\n2. **Q2a `CONFIRM-DUAL-01`（`ZB5-K13` 二重確認負の対照 + 安全フォーカス）**:\n   - アプリ事前確認カード（`#draft-confirm`, `#expl-confirm`）背後にホスト／ネイティブ確認（`.generate` 等）がある場合、① 第 1 段（カード取消 / `Escape` / backdrop：`.generate` 呼出 0 回・状態保持・トリガー復帰・DOM 順および初回フォーカスは **取消または見出し `tabindex=\"-1\"` 先頭**、`#draft-go`/`#expl-go` 先頭配置禁止）＋ ② 第 2 段（ネイティブ拒否：実行/出力 0 回・`JUN-1338` 中立 `role=\"status\"`）の **2 段独立負の対照試験**を MUST 化。\n3. **Q2b `INFER-PROMPT-01`（`ZB5-K14` プロンプト語彙一致）**:\n   - 単一正本フィールドスキーマ表（`id`, `labelJa`, `promptToken`, `unit`, `allowedDiffReason`）から UI 表示名とプロンプト項目名を導出し、`draft.cljc`（`vital-names`・`observation-gloss`・算定見出し等）と `app.cljs` 間の 1:1 網羅・未宣言ドリフト 0 件の parity 試験を MUST 化。\n4. **Q2c `Z4-035`（`app-kagitaba` 不可逆削除）**:\n   - `src/kagitaba/app.cljs:169` のワンクリック `kagitaba_delete`（`vault.rs:250-256` 即時物理削除）を **`AWAI-4152`** + **`AWAI-4150`/`4151`（`RESET-04`/`ATOM-01`）** 違反と認定し、確認カード（安全フォーカス・対象明示・保存失敗保持・取消復帰）＋取消/`Escape` 0 実行＆件数不変テストを必須化。\n- **既存適合破壊**: **0 件**。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T19:15:28.961Z",
+        "updatedAt": "2026-11-27T19:15:28.939Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "5da631f1-5770-471b-bc97-3e4901e9e9df",
+        "body": "`Gamen` より `cloud-itonami/app-itonami-gamen-sekkei` PR #35・#36 の `main` マージ完了および `AwaiSpec`（`AWAI-4150` v0.1/v0.2）整合回答を受領したため記録・更新します。\n\n- **マージ済み共通設計 PR（2 件）**:\n  1. [gamen-sekkei#35](https://github.com/cloud-itonami/app-itonami-gamen-sekkei/pull/35) (`5aa3d129`, `Item #561 Done`): 不可逆確認カードの ①初回安全フォーカス ②永続化成功後のみ確定・失敗時状態維持/`role=\"alert\"` ③取消・`Escape` 時起点復帰、および実 DOM / Playwright 受入雛形 **T1–T3** を `docs/{design-principles,review-criteria,design-system}.md` へ統合。\n  2. [gamen-sekkei#36](https://github.com/cloud-itonami/app-itonami-gamen-sekkei/pull/36) (`f621a8ff`, `Item #571 Done`): 展開時内部スクロール＋下部固定フッター、見出し i18n 統一、**T4 / T4-i18n**、Android API 33+ inset 別ゲートを追加。\n- **`AwaiSpec` 整合照会回答**: `AWAI-4150`（`blocked`/`error` 永続監査範囲、`RESET-02`/`RESET-03`/`ATOM-05`、`audit-store-full` 部分失敗扱い）との推奨整合を回答済み。\n- **本イシューの現在地（`In Progress`）**: 共通設計仕様・受入テスト雛形は `main` 統合完了。残件は `AWAI-4151` 確定エラー契約との最終突合および `kotoba-client-runtime.js`・各適用 app（`Kaisha #19` / `Browser #21` / `Mottai #7` / `Kaikei #23` / `Store` 等）での T1–T4 / Android API 33+ 実機実行（`Gamen #415` の `gamen-sekkei#29` オーナー判断 3 点は継続）。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T10:00:56.055Z",
+        "updatedAt": "2026-11-27T10:00:56.006Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

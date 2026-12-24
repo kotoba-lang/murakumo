@@ -1,0 +1,82 @@
+{
+  "id": "6c245048-292b-44eb-bba7-e17f6d7f4931",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "865fe451-4214-4243-b92a-ff7f84fe9031",
+      "identifier": "AWAI-4184",
+      "title": "[Zone B-19 Critical] app-itonami-suji: href スキーム検証・非有限入力拒否負例テスト＋G2/G3 負債整理 (ZB19-031/032)",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4184",
+      "description": "`Gamen` の GitHub 一次コード照合（`cloud-itonami/app-itonami-suji@b69af1795ad3`）で確定した Zone B-19 Critical 2 件および G2/G3 移行負債を追跡します。\n\n## 対象項目\n\n1. **Critical** `ZB19-031`**（未検証** `href` **スキーム）**:\n   * `src/main/kami/app_suji/core.cljk:212,869` が `[:a {:href url}]` をスキーム検証なしで出力しており、`javascript:` スキーム等の拒否・負の対照テストが未固定。\n   * 対応: `https:` 限定（または明示 allowlist）のスキーム検証を実装し、`javascript:` / `data:` 拒否の負の対照テストを追加する。\n2. **Critical** `ZB19-032`**（非有限数値入力）**:\n   * 非有限（`Infinity` / `-Infinity` / `NaN`）スライダー入力拒否の負の対照テストが欠落（`android/test/host.test.mjs:39` は角度範囲外のみ検証）。\n   * 対応: 有限性チェック（`Number.isFinite` 相当）を検証・固定し負の対照テストを追加する。\n3. **併記負債（G2 / G3 方針整合）**:\n   * `public/{index,404}.html`・`results.cljs:92` に G2 禁止旧デザインシステム系 CSS の移行負債あり（2026-11-27 オーナー決定 `AWAI-4144` / `G2`）。\n   * `src/main/kami/app_suji/core.cljk` は `.cljc` 移行対象（2026-11-27 オーナー決定 `G3 noCljk`）。\n\n## 関連・実行制約\n\n* 共通基準（UI 数値有限性・`href` `https:` 限定・`textContent`）は `Gamen` `Planned` Item `#686` へ統合記録済。\n* `jacob` 資源ガード（`#511` / `swap < 80%`・`/` `>= 15 GiB`・1 repo 1 PR）を満たしてから新規 worktree / PR で着手する。期日 `2026-12-05` は未確約の再見積日。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4184-zone-b-19-critical-app-itonami-suji-href",
+      "createdAt": "2026-11-27T19:36:54.534Z",
+      "updatedAt": "2026-12-04T15:00:34.193Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4184",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "865fe451-4214-4243-b92a-ff7f84fe9031",
+        "identifier": "AWAI-4184",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

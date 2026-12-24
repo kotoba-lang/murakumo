@@ -1,0 +1,89 @@
+{
+  "id": "2bbc300b-2ccd-4d1a-bee9-47b9b10725fc",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "ba1ed9c8-036b-457e-8d10-0cc1b633b2c4",
+      "identifier": "AWAI-4168",
+      "title": "Security High (ca-neg-02/01/06): cloud-itonami-app passkey finish の CSRF ヘッダ欠落 fail-open 是正＋webhook/PAYMENT-SIGNATURE 負例テスト",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4168",
+      "description": "* **対象・重大度**: `cloud-itonami/app-itonami-cloud-itonami-app`（Orca repo: `cloud-itonami-app`、`signin_server.cljk:1529`）/ **High**（`ca-neg-02`, `ca-neg-01`, `ca-neg-06`）\n* **事象** (`Kagishi` Zone B-9 トリアージ `2026-11-28 01:42 JST`): passkey `finish` が CSRF ヘッダ欠落時に検査を素通り（fail-open）しており、GitHub webhook・`PAYMENT-SIGNATURE` の否認/リプレイ負の対照テストも 0 件。\n* **準拠すべき正本標準**: `/Users/node/.orca/bots/kagishi/memory/awai-key-expiry-auth-transport-standard.md`（標準 v0.1、`K1`–`K3` / `A1`–`A2` / `T1`–`T2` / `L1`、監査記録: `/Users/node/.orca/bots/kagishi/memory/kotoba-986-security-audit-cycle.md` §6.4）。\n* **受入条件**:\n  1. まず最新 `origin/main`（Zone B-9 指摘 19 behind 解消後ベース）で `signin_server` の passkey `finish` 経路を一次確認し、CSRF ヘッダ欠落・不一致・重複時に確実に fail-closed（拒否）へ是正する。\n  2. passkey `finish` CSRF 欠落/不正、GitHub webhook 署名検証否認、および `PAYMENT-SIGNATURE` 否認・リプレイ拒否の負の対照テスト（`ca-neg-01/02/06`）を追加し、ローカル試験通過証跡を残す。\n  3. 新規 worktree・新規ブランチで Draft PR 作成まで（新規 `.cljk` 追加禁止・`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。本番デプロイ・実鍵操作は L4 オーナー確認必須。\n* **着手順序・実行境界**: `Item #511`（`jacob` `swap < 80%` ゲート）および `Item #604`（Reverse Wave 1–2）解除後の最優先セキュリティ修正キュー（Zone B `jacob` で実行、`21mbp` Zone A での新規 itonami 開発禁止）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4168-security-high-ca-neg-020106-cloud-itonami",
+      "createdAt": "2026-11-27T16:43:51.339Z",
+      "updatedAt": "2026-11-27T20:11:30.511Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4168",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": false,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "ba1ed9c8-036b-457e-8d10-0cc1b633b2c4",
+        "identifier": "AWAI-4168",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": false,
+      "includeErrors": [],
+      "sections": {
+        "comments": {
+          "returned": 1,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "8aadae38-bf26-457b-a5c1-89bc7b5a6944",
+        "body": "[2026-11-28 05:10 JST Zone B-23 監査・Legal Triage 追記（`cloud-itonami/app-itonami-cloud-itonami-app` `origin/main` `18b7197`）]\n\n`Legal on 21mbp` の `origin/main` `18b7197` 直接照合（Legal `#236` 3 群境界統合）および `Muse Allocator` Zone B-23 割当分を本 issue に統合追跡します（`State: Todo` 維持）:\n1. **法務保持・消去要件（Legal `#236`）**:\n   - **`b23-neg-19`**: 部分削除のみで統合利用者データ一括消去 API が不在。\n   - **`b23-neg-20`**: `esign/retention.cljk`（第 1 群）は整合する一方、`gc.cljk` に一般ユーザデータ・`mail-archive/`・失効セッション等の TTL／パージ負例テストが不在（`.cljk` は G3 `noCljk` 移行対象）。\n2. **クロス org 整合（Zone B-23 Organizer 割当）**:\n   - **`b23-neg-28`**: `authority/payment.cljk`・`payment_settlement_actor.cljk`・`payment_tools.cljk` の 3 モジュール横断で network-match ＋ spend-cap を検証する統合テスト追加。\n   - **`b23-neg-29`**: `network-awai/cloud-itonami-app` と `cloud-itonami/app-itonami-cloud-itonami-app` 間の HEAD／ファイル数乖離検知管理。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T20:11:30.526Z",
+        "updatedAt": "2026-11-27T20:11:30.511Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

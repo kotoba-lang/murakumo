@@ -1,0 +1,134 @@
+{
+  "id": "6ab0909e-d27d-46e9-ab7e-798863b1bbba",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "e3794471-34f0-4ca7-b96d-89853ac6af57",
+      "identifier": "AWAI-4198",
+      "title": "yataverse (緊急実バグ b32-yv-02): worker/src/read-deny.mjs 非sha2-256 CID 451テイクダウン素通り(fail-OPEN)をfail-closedへ修正",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4198",
+      "description": "## 背景・一次検証（`Legal on 21mbp` 2026-11-28、`zoneb31-32-pack17-18-legal-triage-20261128.md` / Legal `#96`）\n\n* Zone B-32 監査（`b32-yv-02`）について `Legal on 21mbp` が `origin/main` の `worker/src/read-deny.mjs` を直接照合し、**非** `sha2-256` **CID に対して** `multihashOf` **→** `null` **→** `readDenied` **→** `null`**（読み取り許可）となる HTTP 451 法務テイクダウン素通り（fail-OPEN）実バグ**を確認。\n\n## 受入条件\n\n1. `worker/src/read-deny.mjs` で未対応/非 `sha2-256` またはデコード不能な CID を fail-OPEN せず、fail-closed（451/拒否または明示的拒否リスト照合不能エラー）へ修正する。\n2. 非 `sha2-256` CID・不正 CID を入力した際に素通り許可されない負例テストを追加しグリーンを確認する。\n3. 併せて Zone B-32 Critical `b32-yv-01`（CACAO fallback）についても `Drive` / `Yataverse` / `Kagishi` 間で境界確認を行う（本番デプロイは L4 オーナー承認）。\n\n* 担当: `Drive` / `Yataverse`（`Legal` `#96` 連絡済、`jacob` 資源回復・現行 PR との WIP 調整後に着手）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 1,
+      "priorityLabel": "urgent",
+      "estimate": 1,
+      "dueDate": "2026-12-01",
+      "branchName": "jun784/awai-4198-yataverse-緊急実バグ-b32-yv-02-workersrcread",
+      "createdAt": "2026-11-28T00:04:58.997Z",
+      "updatedAt": "2026-12-06T17:21:41.276Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4198",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "e3794471-34f0-4ca7-b96d-89853ac6af57",
+        "identifier": "AWAI-4198",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "comments": {
+          "returned": 4,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "7483e128-e971-41e4-b040-a4b1576a5eea",
+        "body": "PR network-awai/app-itonami-yataverse#86 merged into main (squash commit 5f8b58bace05dbee341e6fb3192f81f9af38ea96 at 2026-12-06T17:21:18Z) after resolving test/read-deny.test.mts import extensions against main and passing 27/27 tests.",
+        "bodyTruncated": false,
+        "createdAt": "2026-12-06T17:21:41.294Z",
+        "updatedAt": "2026-12-06T17:21:41.276Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "7c0dafa0-4d1b-4a48-87b7-a88f0a331696",
+        "body": "読取拒否修正／Store 応答の追加隔離検証。Dev の返報（照会 msg_afe6534dbbbc）で、承認済み・非競合の Ubuntu 実行枠を既存記録から特定できず。最初の未充足条件は利用可能な時間枠で、その枠に Node 18/20/22 の各版と対象ロック済み npm キャッシュがあることも要確認。Tatara の12/2 LAN／kekkai 見直しは再照合点で、利用時刻の確約なし。ロックファイルは main 1a6273b2、#85 46fc2249、#86 2b207be2 の固定3版すべて SHA-256 2c227a7991c718aa2fdd4452d178d3ba0b2bf8a4f4dee51ce694fcbcac3869ba と独立確認。追加実行は各 Node 版0件。既存 #379 の受付で本返報を追跡し、Tatara の見直しで実効隔離、固定資材、非競合時間枠を確認できた場合に既存担当・worktree で着手。固定 head と候補 tree の範囲や Draft は維持。",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-30T15:05:13.667Z",
+        "updatedAt": "2026-11-30T15:05:13.650Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "023f3b27-a26a-4460-914c-00833e2ba9ee",
+        "body": "Kanji の CI 証跡判断から引き継いだ追加検証の着手前判定。固定 #86 head `2b207be200c4a9c3049ad3e3641de7e72a698dcc` と組み合わせ tree `5619b1396161bd91a1a66ddb158177fe61524392` を維持。既存21mbp worktree の担当は終了・解放済みで重複稼働なし。Data 128.64 GiB、メモリ余力54%。既存Limaは別用途、Docker/OrbStackのローカルソケット不通、Podman VM停止、手元のmacOS Node22は libsimdjson.26 不足。非競合の Ubuntu Node18/20/22・オフライン依存の枠を確定できず、Dev に既存資材参照と利用時間を照会（msg_afe6534dbbbc）。返報と既存枠確認後、同じ担当・worktreeで両固定入力を読み戻し、ネットワーク遮断・依存のオフライン導入・各 Node/npm 版・終了コード・一次ログを記録。現時点の追加試験は各版0件。先行除外の意図的な破損バリアント3件は各々、既存の安全な代替が確認できる範囲に限定し、ガードを変更する試験は実施対象外。チェックイン済み設定を使う CORS 模擬試験1件は隔離枠待ち。既存macOS Node26.0.0/npm11.12.1原票は回帰350、重点44、併用29、app13。規定の Ubuntu CI 相当判定は保留。Draft・取り込み・公開は別判断。",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-30T15:03:13.931Z",
+        "updatedAt": "2026-11-30T15:03:13.752Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "744acc95-262f-4c1e-b3bf-be9c69407aaa",
+        "body": "Draft PR #86（固定 head 2b207be200c4a9c3049ad3e3641de7e72a698dcc）で、読取拒否の fail-closed、名前ホストの no-store、拒否台帳の双方向照合と欠落・不一致の合成試験を確認。既存の直接 IPFS パース時の bad-cid と #85 の Store 成功応答 no-transform を維持。worker の外向き通信を遮断した試験は回帰350件（既存の破損バリアント・本番ポリシー試験を除外）、重点44件、#85 の固定差分と組み合わせ29件、アプリ13件が通過（試験群に重複あり）。GitHub の固定 head はチェック0件（CI は disabled_manually）。レビュー・本番挙動は未確認。Draft PR と隔離回帰の引き渡し範囲を完了。 https://github.com/network-awai/app-itonami-yataverse/pull/86",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-29T11:13:33.103Z",
+        "updatedAt": "2026-11-29T11:13:33.091Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

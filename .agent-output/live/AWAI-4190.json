@@ -1,0 +1,85 @@
+{
+  "id": "520f12eb-be0d-4d84-9763-04d8cddfe525",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "1b98863b-55f4-4418-a0d0-c7f1d8c73c35",
+      "identifier": "AWAI-4190",
+      "title": "[Zone B-20 High] isco-2423/3333: shared/kotoba-api 共用パス廃止・C2 負例4点整備 (ZB20-N32/N37 / Kagishi C2)",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4190",
+      "description": "`Kagishi` 標準 `C2`（`/Users/node/.orca/bots/kagishi/memory/awai-key-expiry-auth-transport-standard.md` §10、`Physai`/`Kagitaba`/`AwaiSpec` 同期済、`Itonami Bots` `item #267` 取込済）および `origin/main` パス確認で確定した Zone B-20 High 2 件を追跡します。\n\n## 対象項目\n\n1. **High** `ZB20-N32` (`cloud-itonami/app-itonami-cloud-itonami-isco-2423` `hermes/profiles/physai-isco-2423/secrets.edn`): `shared/kotoba-api` フリート共用トークンパスおよび輪番/なりすまし負例欠落。\n2. **High** `ZB20-N37` (`cloud-itonami/app-itonami-cloud-itonami-isco-3333` `hermes/profiles/physai-isco-3333/secrets.edn`): 同上。\n\n## 対応方針（`Kagishi` 標準 `C2`＋2026-11-25 Hermes 廃止方針整合）\n\n* `shared/*` フリート共用トークンパスを禁止し、bot 固有パスまたは `kagitaba` 主語束縛短寿命 lease へ分離（または 2026-11-25 Hermes 廃止方針に基づき `hermes/profiles/` 自体を整理/廃止）。\n* 必須負例 4 点（クロス bot なりすまし拒否・旧トークン拒否・静的 `shared/*` 0 件検査・未注入 fail-closed ＋ログ非露出）を追加する。\n* **L4 オーナー承認境界**: 実 `kagi` パス移行・旧 `shared/kotoba-api` の実失効/鍵 ACL 変更は事前にオーナー確認必須。\n* `jacob` 資源ガード（`#511` / `swap < 80%`・`/` `>= 15 GiB`）回復後に着手。期日 `2026-12-05` は未確約の再見積日。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4190-zone-b-20-high-isco-24233333-sharedkotoba",
+      "createdAt": "2026-11-27T19:54:52.160Z",
+      "updatedAt": "2026-12-04T15:00:23.604Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4190",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "1b98863b-55f4-4418-a0d0-c7f1d8c73c35",
+        "identifier": "AWAI-4190",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "comments": {
+          "returned": 0,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": []
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

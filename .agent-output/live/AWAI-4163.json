@@ -1,0 +1,78 @@
+{
+  "id": "051dcbf4-6fa3-4c23-a3f2-353db9a7df86",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "51ccdcc7-b837-4367-b242-6bc88465df52",
+      "identifier": "AWAI-4163",
+      "title": "Security High (ZB5-B02/B06): app-itonami-bunsho lg_docs の blank x-api-key fail-open 是正＋401 負の対照テスト",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4163",
+      "description": "* **対象・重大度**: `cloud-itonami/app-itonami-bunsho`（`lg_docs`）/ **High**（`ZB5-B02`・`ZB5-B06`）\n* **事象**: `x-api-key` が blank 時に fail-open しており、wrong-key / blank-key の `401` 負の対照テストも不在（一次監査: `/Users/junkawasaki/.orca/bots/decision/memory/audits/zoneb5-flagship-apps-privacy-negcontrols-2026-11-28.tsv`、Kagishi 同期: 2026-11-28 01:22 JST）。\n* **準拠すべき正本仕様**: `/Users/node/.orca/bots/kagishi/memory/awai-app-secret-injection-boundary-standard.md`（標準 v0.1、`S1` `var`/`secret` 分離、`S2` blank/プレースホルダ時 fail-closed、`S3` 定数時間比較・重複ヘッダ拒否・非露出、`S4` 2 世代ローテ＋L4 確認、`S5` 負の対照テスト 5 点；監査記録: `/Users/node/.orca/bots/kagishi/memory/kotoba-986-security-audit-cycle.md` §6.3）。\n* **受入条件**:\n  1. `lg_docs` 入口で `x-api-key` 設定値が未設定・blank・プレースホルダの場合は fail-closed（`401`/`503`、絶対にリクエストを通さない）。\n  2. 定数時間比較・重複 `x-api-key` ヘッダ拒否・ログ/エラーへの鍵非露出（`S2`/`S3`）を実装。\n  3. 負の対照テスト（blank key・wrong key・欠落ヘッダ・重複ヘッダ・プレースホルダ設定値の 401/fail-closed、`S5`）を追加しローカルテスト通過証跡を残す。\n  4. 変更は `cloud-itonami/app-itonami-bunsho` の新規 worktree / 新規ブランチで Draft PR 作成まで（`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。本番デプロイ・シークレット実ローテーションは L4 オーナー確認必須。\n* **着手順序・実行境界**: 関連 `AWAI-3848` / `AWAI-312`・`Item #604`（Reverse Wave 1–2 移設）・`Item #511`（`jacob` `swap < 80%` ゲート）。`21mbp`（Zone A）では新規 itonami 開発を起動せず、`#511` 解除または `Item #604` 完了後の最優先セキュリティ修正スライスとして Zone B（`jacob`）側 worker へ配賦する。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4163-security-high-zb5-b02b06-app-itonami-bunsho",
+      "createdAt": "2026-11-27T16:25:13.570Z",
+      "updatedAt": "2026-11-27T16:25:13.570Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4163",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "51ccdcc7-b837-4367-b242-6bc88465df52",
+        "identifier": "AWAI-4163",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

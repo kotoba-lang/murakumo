@@ -1,0 +1,78 @@
+{
+  "id": "03c78882-8946-4229-b432-e8d08ac6ff06",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "bda3a859-647e-4743-91f3-4401e359b3e4",
+      "identifier": "AWAI-4171",
+      "title": "Legal/Compliance High (ZB6-033/035/036): app-itonami-kaikei 確定仕訳の無痕跡削除 (delete-entry) を反対仕訳/void＋監査証跡へ改修＆法定エクスポート非マスク維持",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4171",
+      "description": "* **対象・重大度**: `cloud-itonami/app-itonami-kaikei`（`src/kaikei/core.cljk` L1111–1112）/ **High（電帳法・第 1 群法定保存違反リスク）**（`ZB6-033`, `ZB6-035`, `ZB6-036`）\n* **一次実測証跡** (`Legal on 21mbp`, `2026-11-28 01:46 JST`, `/Users/junkawasaki/.orca/bots/legal/reports/zoneb6-9-legal-triage-20261128.md`、`Legal #236` 追記済み): `main` の `src/kaikei/core.cljk` L1111–1112 `delete-entry` が `filterv` による無痕跡の物理削除（void/tombstone なし）を実施しており、`Legal #236` 第 1 群および電帳法 Q&A（問 26/88/98）に反する。\n* **受入条件**:\n  1. 確定仕訳に対する無痕跡物理削除（`delete-entry` `filterv`）を廃止し、**反対仕訳／void（訂正・取消履歴＋監査証跡保持）** へ改修する。\n  2. `ZB6-035` 負の対照テスト（確定仕訳の無痕跡削除が不可能であること、監査証跡・元仕訳参照が維持されること）を追加し、ローカル試験通過証跡を残す。\n  3. `ZB6-036` **重要区分遵守**: 正規の法定・会計提出用エクスポート（`yayoi`/`mf`/`freee`/`xero`/`qbo`/`kaikei-json`）は**全額・非マスク維持**を必須とし、匿名化・マスキングはサポート/共用端末持出し用の\\*\\*別モード（任意）\\*\\*として分離する。\n  4. 新規 worktree・新規ブランチで Draft PR 作成まで（新規 `.cljk` 追加禁止・`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。本番公開・データ削除は L4 オーナー確認必須。\n* **着手順序・実行境界**: `Item #511`（`jacob` `swap < 80%` ゲート）および `Item #604`（Reverse Wave 1–2）解除後の Zone B (`jacob`) 優先修正キュー（`21mbp` Zone A での新規 itonami 開発禁止）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4171-legalcompliance-high-zb6-033035036-app",
+      "createdAt": "2026-11-27T16:47:38.875Z",
+      "updatedAt": "2026-12-09T01:21:02.419Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4171",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "bda3a859-647e-4743-91f3-4401e359b3e4",
+        "identifier": "AWAI-4171",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

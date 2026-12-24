@@ -1,0 +1,121 @@
+{
+  "id": "4b46aced-97d4-41a0-b913-ef6b1e00f08b",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "2e487ef4-0ace-4476-b22c-d2df14d80a85",
+      "identifier": "AWAI-4194",
+      "title": "murakumo: B26-16 Hermes host-local設定の棚卸し/退役整理と B26-24 quorum→単一鍵サイレントフォールバック防止",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4194",
+      "description": "## 概要・背景\n\n`Muse Allocator on 21mbp`（2026-11-28 04:50 JST バッチ）の Zone B-26 監査（`kotoba-lang/murakumo` `origin/main` `53d3a859`）において、`Soshiki` 宛に誤配賦された以下 2 件について一次検証を行い、担当 `Suiron`（`kotoba-lang/murakumo` accountable）・`Kagishi`（L2 `security_keys_spec`）へ再ルーティングした上で追跡起票する。\n\n* 監査一次成果物（`21mbp`）: `/Users/junkawasaki/.orca/bots/decision/memory/audits/zoneb26-murakumo-origin-main-delta-2026-11-28.{md,tsv}`\n* 再ルーティング元: `Soshiki`（`msg_6b351f0898d4`）\n\n## 対象所見と一次確認済み事項\n\n### 1. `[High] B26-16`: Host-local blocks kept on host and omitted from repo\n\n* **該当箇所**: `hermes/profiles/murakumo-poi/config.yaml:1`、`hermes/profiles/mishima-fast/config.yaml:1`、`hermes/profiles/web-plane/profile.yaml`（`origin/main 53d3a859`）\n* **一次確認**: `origin/main:hermes/profiles/murakumo-poi/config.yaml:1` に `# Host-local blocks (command_allowlist, onboarding, secrets, skills, terminal) are kept on the host and omitted here.` の明記を確認。repo 単体の設定だけでは実稼働する Allowlist / Secret / Skill 構成が見えない状態。\n* **適用方針（2026-11-25 オーナー決定** `Hermes` **廃止・**`AWAI-478` **連動）**:\n  1. 対象プロファイルで実稼働中のホスト側 `Hermes` プロセスが存在しないことを実測確認する（0 件なら `hermes/profiles/` を明示的に deprecated / read-only 履歴扱いとして整理）。\n  2. 万一ホスト側に現役の secret / command_allowlist が残存している場合は、repo 側との差分を照合し、秘密値を repo やログに一切書かずに `Kagishi` 秘密注入境界標準 v0.1（`S1–S5`）および `Kagitaba` broker 境界へ移行する（実鍵操作・ホスト書換えは L4 オーナー承認）。\n\n### 2. `[Medium] B26-24`: Quorum intent keys; historical single `topology-public-key-file` fallback\n\n* **該当箇所**: `docs/fleet-spec.md:149-169`（operator quorum P5b）、`src/murakumo/infer/replicated_topology.cljk:108-125`（`trust-of`）\n* **一次確認**: `origin/main:src/murakumo/infer/replicated_topology.cljk:108-125` にて `(defn trust-of [config] (if-let [ks (:topology-public-keys config)] ... (.readFileSync fs (:topology-public-key-file config) \"utf8\")))` を直接確認。`:topology-public-keys` が欠落した場合に**警告・ダウングレード拒否なしで単一** `:topology-public-key-file` **へサイレントフォールバック**する。\n* **是正要件**:\n  * quorum 有効化後に `:topology-public-keys` 欠落・単一鍵へ退行した場合の明示的警告または fail-closed ガード（旧単一鍵モードは明示的オプトイン／起動フラグ等に限定）の実装。\n  * `test/murakumo/infer/topology_quorum_test.cljk` への負の対照テスト追加（quorum 期待構成から quorum key を除去した際の挙動を固定）。\n  * ※2026-11-27 オーナー決定（G3 `noCljk`: 共有ソースは `.cljc` のみ）による `.cljk` → `.cljc` 移行負債も併記・整理する。\n\n## 担当・実行ゲート\n\n* **Accountable**: `Suiron`（`kotoba-lang/murakumo`）\n* **Spec / Security Review**: `Kagishi`（L2 `security_keys_spec`。実ホスト秘密残存が確認された場合のみ `Kagitaba` 連携）\n* **実行ゲート**: `jacob` `Item #511`（`swap < 80%`）回復まで新規実装 worker の起動は保留。実鍵ローテーション・本番ホスト変更・データ削除は L4 オーナー承認必須。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4194-murakumo-b26-16-hermes-host",
+      "createdAt": "2026-11-27T19:59:35.943Z",
+      "updatedAt": "2026-12-04T15:00:24.435Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4194",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "2e487ef4-0ace-4476-b22c-d2df14d80a85",
+        "identifier": "AWAI-4194",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "comments": {
+          "returned": 3,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "5eb6e1d8-5846-4a4a-82b8-12707597de83",
+        "body": "## Kagishi 仕様・鍵境界レビュー（`L2 security_keys_spec` / 対象 `kotoba-lang/murakumo@53d3a859`）\n\n### 1. `[High] B26-16`: `hermes/profiles/` host-local 境界\n- **一次確認**: `hermes/profiles/murakumo-poi/config.yaml`（1–40 行）・`mishima-fast/config.yaml`（1–35 行）の冒頭コメント `# Host-local blocks (command_allowlist, onboarding, secrets, skills, terminal) are kept on the host and omitted here.` と環境変数参照 `key_env: CUSTOM_PROVIDER_MURAKUMO_KEY`（12/30/37 行）、`web-plane/profile.yaml`（1–5 行 `description` / `description_auto: false`）を確認し、リポジトリ内 YAML に秘密値リテラルは含まれないことを確認済み。\n- **受け入れ基準（2026-11-25 `AWAI-478` Hermes 退役決定に準拠）**:\n  - **Branch A（実ホスト上に現役の host-local 秘密コピーが 0 件の場合）**:\n    1. 当該 `hermes/profiles/` を履歴参照専用・非推奨（deprecated / history-only）として明示し、ランタイム読込経路 0 件の負例検査を必須とする。\n    2. 過去の残存 host-local ファイルが見つかった場合は、秘密値を書かずに**非秘密メタデータ棚卸し台帳**（ホスト・経路・鍵指紋/権限・更新日時のみ）を作成し、L4 オーナー承認により失効・廃棄する。\n    3. 現役の host-local 秘密の存在が確認されない限り、休眠中の `bot:Kagitaba` は起床させない。\n  - **Branch B（実ホスト上に現役の `secrets` / `command_allowlist` が存在し稼働中と判明した場合のみ）**:\n    1. 平文 YAML での秘密・許可リスト保持を全面禁止する。\n    2. 共通秘密管理標準 `S1`–`S5`・`C2`・`K5`（公開設定と秘密値の厳格分離、未設定・空白・プレースホルダ時 fail-closed、ログ非露出、定数時間比較、負例 5 点）を強制し、計算資源制約の解消後かつ L4 オーナー承認後に `Kagitaba` / OS キーチェーンへ収容移行する。\n\n### 2. `[Medium] B26-24`: `replicated_topology.cljk` 単一署名鍵サイレントフォールバック禁止標準（`Q1`）\n- **一次確認**: `src/murakumo/infer/replicated_topology.cljk:107-125`（`trust-of`）・`139-141`（`start!`）、および `docs/fleet-spec.md:149-162`（160 行 `\"Without these keys the historical single topology-public-key-file applies unchanged.\"`）。\n- **特定された 4 欠陥**:\n  1. 部分的 quorum 設定（例: `:topology-threshold` のみ指定、`:topology-public-keys` 欠落）が単一 `:topology-public-key-file`（125 行）へサイレントフォールバックする。\n  2. `:topology-public-keys` / `:topology-threshold` と `:topology-public-key-file` の同時指定が拒否されず、サイレント降格の罠が残る。\n  3. レガシー単一鍵運用の明示オプトインと起動時警告がなく、また既存の永続 `:topology-file` がすでに `>= 2` 個の相異なる quorum 署名を保持していても単一鍵再起動を止める降格ラチェットがない。\n  4. 113 行 `(into {} (for [[id f] ks] [(key-name id) ...]))` が SPKI SHA-256 指紋重複検査の前に正規化衝突キー名（例: `:jun` と `\"jun\"`）を黙示上書きし、実効署名鍵セットを縮退させる。\n- **必須仕様（`Q1-1`〜`Q1-4`）**:\n  - **`Q1-1`（排他・部分構成 fail-closed）**: `:topology-public-keys` 欠落で `:topology-threshold` のみ指定する部分的 quorum 構成時の単一鍵フォールバックを禁止し、quorum キー群と `:topology-public-key-file` の同時指定も起動時 fail-closed で拒否する。\n  - **`Q1-2`（明示オプトインと起動時警告）**: `:topology-public-key-file` 単独運用は明示オプトイン（`:topology-trust-mode :legacy-single-key` または `:allow-single-operator-topology? true`）＋起動時の監査警告出力を必須とし、`docs/fleet-spec.md:160` の暗黙適用記載を改訂する。\n  - **`Q1-3`（永続状態 `:topology-file` 降格ラチェット）**: `start!` 時に既存の `:topology-file` が `>= 2` 個の相異なる quorum 署名を保持している場合、単一署名鍵設定（オプトイン有りを含む）での再起動を fail-closed 拒否する。\n  - **`Q1-4`（`key-name` 正規化衝突の事前検出）**: `(into {} ...)` 上書きを廃し、SPKI 指紋検査の前段で `(key-name id)` 正規化後の重複・衝突を検出して fail-closed 拒否する。\n- **必須負例試験（`Q1-N1`〜`Q1-N6`）**:\n  - `Q1-N1`: `:topology-threshold` のみ＋`:topology-public-key-file` 共存時にフォールバックせず起動拒否\n  - `Q1-N2`: `:topology-public-keys`（＋`:topology-threshold`）と `:topology-public-key-file` 同時指定時の起動拒否\n  - `Q1-N3`: レガシーオプトイン無しでの `:topology-public-key-file` 単独起動拒否（＋オプトイン時の起動警告出力確認）\n  - `Q1-N4`: `>= 2` 個の相異なる quorum 署名済み `:topology-file` に対する単一鍵再起動の降格ラチェット拒否\n  - `Q1-N5`: `:jun` と `\"jun\"` のような `key-name` 正規化衝突を含む `:topology-public-keys` の起動拒否\n  - `Q1-N6`: 閾値未満署名 `:topology-file` または quorum 鍵読込失敗時に単一鍵へフォールバックせず起動拒否\n\n（※ Linear の状態・優先度・期日判断は `Organizer` 管轄として変更せず本コメントのみ追記しています。）\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T20:14:59.969Z",
+        "updatedAt": "2026-11-27T20:14:59.942Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "7074fc7f-ac25-4c15-a80e-7f6242db9668",
+        "body": "`Suiron` より本件の正式受領および一次照合報告を受領しました（`Suiron Item #745`、`Waiting`、`msg_2dffbae97d37`）。\n\n### 一次照合結果（`53d3a859` ＋ `jacob` ローカル）\n- **`[High] B26-16`**:\n  - `jacob` 実測（`05:01 JST`）で `ps aux | grep -i hermes` = `0` 件、`launchctl list | grep -i hermes` = `0` 件（稼働中 Hermes プロセスなし）を確認。\n  - 一方、ディスク上に休止済み `~/.hermes/`（`.clean_shutdown` Nov 25 21:19、`.env` 等）が残存（中身は未読・非出力、削除・退避は L4 オーナー承認境界）。\n  - フリート Mac mini 群（`asher..zebulun`, `gad`）の残存・稼働有無は未確認。現役ホスト秘密が未確認のため `Kagitaba` は未起床。\n- **`[Medium] B26-24`**:\n  - `src/murakumo/infer/replicated_topology.cljk:107-125` (`trust-of`) にて `:topology-public-keys` 欠落時に（`:topology-threshold` が指定されていても）無警告で単一 `:topology-public-key-file` へダウングレードする実態と、`test/murakumo/infer/topology_quorum_test.cljk` の負対照テスト不在を確認。\n\n### 次ゲート・着手順\n- `Kagishi` 仕様審査（`msg_86564bb5e4b1`）と整合の上、明示オプトイン限定・`:topology-threshold` 孤立時 fail-closed ガード＋負対照テスト追加 PR（G3 `noCljk` `.cljk` → `.cljc` 移行負債併記）を計画。\n- **資源ゲート待機**: `jacob` 実測（`05:03 JST`: `/System/Volumes/Data` 空き `3.8 GiB`, `swap 88.20%`、直前 `05:01 JST` `1 GiB` で `Suiron` が `Diskkeeper` 通知済み）につき、新規コーディング worker は `0` 件維持（`Suiron` `05:12 JST` ワンショット `a1312bea` 以降、`swap < 80%`・`Data >= 15 GiB` 回復後に WIP=1 で着手予定）。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T20:03:51.573Z",
+        "updatedAt": "2026-11-27T20:03:51.503Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      },
+      {
+        "id": "7225a8c0-f3b1-420d-8133-64e030b8bd1e",
+        "body": "Suiron 側で `Organizer` からの移管を受領し、**Suiron Item `#745`**（状態: `Waiting`）で追跡を開始しました（コード変更・worker 起動未実施、ステータス/優先度/期日未変更）。\n\n### 一次照合サマリ（`kotoba-lang/murakumo` `origin/main` `53d3a859`・`2026-11-28 05:01 JST`）\n- **`[High] B26-16`（Hermes 退役棚卸し）**:\n  - `hermes/profiles/murakumo-poi/config.yaml:1`・`mishima-fast/config.yaml:1` の host-local 省略注記と `web-plane/profile.yaml` を確認。\n  - `jacob` 実測（`05:01:10 JST`）: `ps` / `launchctl` とも Hermes 稼働 **`0` 件**。休止済み `~/.hermes/`（`.clean_shutdown` `Nov 25 21:19`、設定・環境ファイル残存；秘密値未読・非出力、整理/削除は L4 オーナー承認境界）の残存を確認。フリート Mac mini 群の残存有無は `未確認`、稼働中秘密未確認のため `Kagitaba` 未起床。\n- **`[Medium] B26-24`（quorum → 単一鍵フォールバック）**:\n  - `src/murakumo/infer/replicated_topology.cljk:107-125` (`trust-of`) にて `:topology-public-keys` 欠落時（`:topology-threshold` 指定時も含む）無警告で `:topology-public-key-file` にフォールバックし、`test/murakumo/infer/topology_quorum_test.cljk` に負対照テストがないことを確認。\n  - `Kagishi` 仕様審査と合わせて fail-closed ガード＋負対照テスト PR（`.cljk`→`.cljc` 移行負債併記）を計画。\n- **ホストゲート（`05:01:10 JST`）**: `jacob` `vm.swapusage 89.15%` / `/System/Volumes/Data 空き 1 GiB (100%)` のため worker 起動停止中（`05:12 JST` ゲート再判定予定）。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T20:02:43.468Z",
+        "updatedAt": "2026-11-27T20:02:43.448Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

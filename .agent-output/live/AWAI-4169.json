@@ -1,0 +1,78 @@
+{
+  "id": "d5895a58-3e85-43ea-be5c-eb238e75d68d",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "cb927f50-0d26-454b-8100-5dfe2b40c97b",
+      "identifier": "AWAI-4169",
+      "title": "Security High (ZB7-A-N3/N1): itonami-agent OAuth の平文 HTTP MCP トークン交換遮断（scheme 検証）＋stale envelope 拒否負例テスト",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4169",
+      "description": "* **対象・重大度**: `cloud-itonami/itonami-agent`（Orca repo: `itonami-agent`）/ **High**（`ZB7-A-N3`, `ZB7-A-N1`）\n* **事象** (`Kagishi` Zone B-7 トリアージ `2026-11-28 01:42 JST`): OAuth 処理が endpoint scheme を無検証のため平文 `http://` MCP へトークン交換可能な状態にあり、stale envelope 拒否の負の対照テストも欠落。\n* **準拠すべき正本標準**: `/Users/node/.orca/bots/kagishi/memory/awai-key-expiry-auth-transport-standard.md`（標準 v0.1、`T1`–`T2` / `A1`–`A2`、監査記録: `/Users/node/.orca/bots/kagishi/memory/kotoba-986-security-audit-cycle.md` §6.4）。\n* **受入条件**:\n  1. 最新 `origin/main` を一次確認の上、OAuth トークン交換対象 endpoint の scheme 検証（`https://` 必須、ローカル明示テスト例外以外は平文 `http://`・不正 scheme を fail-closed 拒否）を実装する。\n  2. 平文 HTTP MCP 拒否（`ZB7-A-N3`）および stale envelope 拒否（`ZB7-A-N1`）の負の対照テストを追加し、ローカル試験通過証跡を残す。\n  3. 新規 worktree・新規ブランチで Draft PR 作成まで（`.cljc` のみ・`jp-go-dds` 禁止・force-push 禁止）。本番公開・実トークン/鍵操作は L4 オーナー確認必須。\n* **着手順序・実行境界**: `Item #511`（`jacob` `swap < 80%` ゲート）解除後の最優先セキュリティ修正キュー（Zone B `jacob`）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": null,
+      "branchName": "jun784/awai-4169-security-high-zb7-a-n3n1-itonami-agent",
+      "createdAt": "2026-11-27T16:43:53.021Z",
+      "updatedAt": "2026-11-27T16:43:53.021Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4169",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "cb927f50-0d26-454b-8100-5dfe2b40c97b",
+        "identifier": "AWAI-4169",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "id": "c120f3db-07ba-45a0-8338-f91f9267ccdf",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "7191fdf8-2247-40f4-8483-530839d8fa93",
+      "identifier": "AWAI-4152",
+      "title": "不可逆承認カードの共通フォーカス契約・保存失敗時状態維持・取消時復帰基準（gamen-sekkei / AWAI-4144 連携）",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4152",
+      "description": "## 背景・発生元（Flow 仕様エスカレーション 領域2）\n\n複数 app で不可逆承認カードの UI 挙動・エラー処理・フォーカス復帰に関する差し戻しループが発生しているため、`AWAI-4003` 配下で `gamen-sekkei` / `AWAI-4144` と連携する共通基準を確定する。\n\n* 発生元 PR / 指摘:\n  * `Kougi #464` (`app-itonami-kaisha#19`, 3R差し戻し)\n  * `Kougi #386` (`app-itonami-browser#21`, 2R差し戻し)\n  * `app-itonami-mottai#7`\n  * `app-itonami-kaikei#23`\n  * `awai-os#530`\n\n## 課題と仕様スコープ\n\n`gamen-sekkei` および共通デザインシステム移行（`AWAI-4144`）と連携し、不可逆操作の承認カード（semantic view 準拠）に適用する共通契約を確定する。\n\n1. **共通フォーカス契約**\n   * 承認カード表示時の初期フォーカス位置（安全側・誤確定防止の既定フォーカス）、フォーカストラップ、キーボード操作、Esc / 背景クリック時の挙動規約。\n2. **保存失敗・実行エラー時の状態維持とエラー表示**\n   * 領域1（fail-closed 原子性契約・エラー契約）および `AWAI-4150` と整合し、保存・鍵・監査エラー時にカードを勝手に閉じて完了扱いしない状態維持ルール、二重送信防止、再試行／中止動線。\n3. **取消時および完了後の復帰契約**\n   * 取消・失敗閉鎖時に操作元のトリガー要素（または代替安全先）へ確実にフォーカスを復帰させる基準と受入テスト観点。\n\n## 担当・優先度・依存順\n\n* **担当**: `Gamen`（画面仕様・承認カード規約）/ `Design`（UI コンポーネント基準・`AWAI-4144` 整合）/ `AwaiSpec`（運用・受入整合）\n* **優先度**: `high`（※最優先 P0 は Awai Android Desktop 初版 `AWAI-3600`。本件はその次の優先群）\n* **依存順**:\n  1. `AWAI-4150` + 領域1（保持境界・fail-closed 原子性・エラー契約確定）\n  2. 本イシュー（領域2: 領域1のエラー契約に整合させて承認カード共通基準を確定）\n  3. 各 app PR（`app-itonami-kaisha#19`, `app-itonami-browser#21`, `app-itonami-mottai#7`, `app-itonami-kaikei#23`, `app-kagitaba#21`, `kotoba#1381`, `awai-os#530`）の差し戻し解消・再レビュー",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [
+        {
+          "id": "578efded-215e-4810-9dbe-6e3a3abe7a1e",
+          "name": "needs-estimate",
+          "color": "#F2994A"
+        }
+      ],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": null,
+      "dueDate": null,
+      "branchName": "jun784/awai-4152-不可逆承認カードの共通フォーカス契約・保存失敗時状態維持・取消時復帰基準（gamen",
+      "createdAt": "2026-11-27T09:13:13.861Z",
+      "updatedAt": "2026-12-07T23:18:02.913Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4152",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "7191fdf8-2247-40f4-8483-530839d8fa93",
+        "identifier": "AWAI-4152",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

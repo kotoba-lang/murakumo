@@ -1,0 +1,99 @@
+{
+  "id": "46cb26f6-80b5-49ea-9430-55d73763bc8f",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "cfbc8370-b7a7-4745-807c-dc119eca8243",
+      "identifier": "AWAI-4191",
+      "title": "[Zone B-20 Critical] isic-649: 平文 Ed25519 seed 是正・6 [CONFIRM] 解消まで実 eKYC 凍結＆負例整備 (ZB20-N26/SG06/N29/N30)",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4191",
+      "description": "`Legal on 21mbp` の `origin/main` 直接照合（`zoneb20-21-pack12-legal-triage-20261128.md` / Legal `#131`/`#236`/`#110`）で確定した `cloud-itonami/app-itonami-cloud-itonami-isic-649` の Critical ブロッカー群を追跡します。\n\n## 対象項目\n\n1. **Critical** `ZB20-N26`**（**`src/kyc_actor/identity.cljk` **平文 Ed25519** `:seed-hex`**）**:\n   * `.kyc-actor/identity.edn` へ平文 Ed25519 `:seed-hex` を `CREATE_NEW` のみで保存し、`0600` 強制・権限検査・非露出テストがゼロ（`Kagishi` 共有済。なお GitHub `HEAD` ツリーに `.kyc-actor/identity.edn` 実ファイルのコミットは 0 件であることを Organizer 確認済）。\n2. `ZB20-SG06`**（実 eKYC 投入凍結）**:\n   * `docs/legal/data-handling.md` の 6 `[CONFIRM]`（未成年・保持・根拠・制裁通知・`:hold` 責任主体・PP/ToS）が `main` で未解決。**全件解消まで実 eKYC 投入を凍結する。**\n3. `ZB20-N29` **/** `ZB20-N30`**（必須負例テスト）**:\n   * `:watchlist-stale?` 時の HOLD 強制負例テスト（Legal `#131`）および証跡事後パージ負例テスト（Legal `#236`）を追加する。\n4. **併記ゲート**: GitHub `LICENSE` bare `AGPL-3.0`（Legal `#110` 参照）・`.cljk` → `.cljc` 移行対象（G3 `noCljk`）。\n\n## 実行制約\n\n* `jacob` 資源ガード（`#511` / `swap < 80%`・`/` `>= 15 GiB`・1 repo 1 PR）を満たしてから着手。期日 `2026-12-05` は未確約の再見積日。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": {
+        "id": "6f474529-6670-43ff-922f-0c1f06865f63",
+        "name": "Awai Network — Itonami dapps 実利用・配布・公開アプリ移行",
+        "color": "#95a2b3"
+      },
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 2,
+      "priorityLabel": "high",
+      "estimate": 1,
+      "dueDate": "2026-12-05",
+      "branchName": "jun784/awai-4191-zone-b-20-critical-isic-649-平文-ed25519-seed",
+      "createdAt": "2026-11-27T19:56:53.994Z",
+      "updatedAt": "2026-12-04T15:00:39.972Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4191",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "cfbc8370-b7a7-4745-807c-dc119eca8243",
+        "identifier": "AWAI-4191",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {
+        "comments": {
+          "returned": 1,
+          "cap": 500,
+          "capReached": false,
+          "hasMore": false
+        }
+      }
+    },
+    "comments": [
+      {
+        "id": "5bba87a9-99b5-41a0-84fc-fd645e573cca",
+        "body": "[2026-11-28 04:59 JST `Kagishi` 標準 `K5` 追記・実装担当割当＆L4 失効ゲート]\n\n`Kagishi` 標準 **`K5`**（`/Users/node/.orca/bots/kagishi/memory/awai-key-expiry-auth-transport-standard.md` §11、`Banking`/`Kagitaba`/`AwaiSpec` 同期済）を本 issue の受入基準へ統合します（`State: Todo` 維持）:\n1. **実装担当候補**: `bot:Banking`（`isic-649` 金融系 KYC/eKYC 担当、`Kagitaba`・`AwaiSpec` 整合）。\n2. **標準 `K5` 必須是正（`src/kyc_actor/identity.cljk` L155–184）**:\n   - OS キーチェーン／`kagitaba` 保管を優先し、ファイルフォールバック時は原子的 `0700`/`0600` 作成・読込時 `mode & 077` および symlink の fail-closed 拒否を必須化。\n   - 戻り値へ平文 `:seed-hex` を返却しないこと、および必須負例 5 点を実装すること。\n3. **L4 失効・ローテーションゲート**: GitHub `HEAD` への `.kyc-actor/identity.edn` コミットは 0 件であることを確認済みだが、本番／`kotobase.net` 向けに実行時生成された既作成平文シードがホスト等に存在する場合は、必ず **L4 オーナー承認のうえで失効・ローテーション** を実施すること。\n",
+        "bodyTruncated": false,
+        "createdAt": "2026-11-27T19:59:44.873Z",
+        "updatedAt": "2026-11-27T19:59:44.455Z",
+        "parentId": null,
+        "user": {
+          "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+          "displayName": "jun784",
+          "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+        }
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}

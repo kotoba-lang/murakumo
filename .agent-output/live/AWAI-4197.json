@@ -1,0 +1,78 @@
+{
+  "id": "3fa6383d-d0da-433b-9d3c-f42b136b5566",
+  "ok": true,
+  "result": {
+    "issue": {
+      "id": "46a16cf7-cb50-41fc-b395-b85ada79901b",
+      "identifier": "AWAI-4197",
+      "title": "murakumo (Critical ROLL-03/B26-02/B26-06): apikey.cljk JSON注入・exp=nil fail-open是正(K6)＋secret.cljk fail-closed(S2-2)＋qwen35ピン検証(P2)",
+      "url": "https://linear.app/kotobalabs/issue/AWAI-4197",
+      "description": "## 背景・一次検証（`Legal on 21mbp`・`Kagishi` 2026-11-28、`kotoba-lang/murakumo@53d3a859`）\n\n* 台帳証跡: `/Users/node/.orca/bots/kagishi/memory/awai-key-expiry-auth-transport-standard.md` §13 / §13.2 / §13.3（標準 `P2`・`K6-1..4`・`S2-2`）\n* **新検出 Critical 欠陥（**`src/murakumo/apikey.cljk`**）**:\n  1. L96–97 `encode-claims`: 無エスケープ文字列連結による **JSON クレーム注入**（`\"` を含む `sub` 等で任意 claim 注入可）。\n  2. L151: 非定数時間比較 `(= expected sig)`。\n  3. L160: `exp=nil` **時に** `{:valid true}` **を返す fail-open 欠陥**＋L158–164 正規表現 JSON パース。\n  4. `mk1` 個別失効不能＋既定 `:scope \"all\"` / `max-ttl 90d` の長期運用リスク。\n* `src/murakumo/secret.cljk:233-259`**（**`ROLL-03` **/** `S2-2`**）**: `resolve-secret` 等が未設定/空白時に `nil` を返すため、全書込・推論ルート（`POST /infer/runs` 含）で `nil` 時認証スキップ禁止・書込 0 回 fail-closed 負例を必須化。\n* `B26-06/B26-10`**（**`qwen35.kotoba` **/** `P2`**）**: `sha-verify!` への外部自己申告 `expect`/`mexpect` 引数を禁止し、ツリー内固定ピンまたは署名検証済 OCI seal に限定。\n\n## 受入条件\n\n1. `apikey.cljk` を正規 JSON シリアライズ/パース＋allowlist・定数時間署名比較・`exp` 欠落/`nil` 即拒否・短命 `max-ttl`・暗黙 `\"all\"` 禁止（`K6-1`〜`K6-4`）へ修正し、JSON 注入・`exp=nil`・署名不一致の負例テストを追加する（緊急時 L4 `$MURAKUMO_TOKEN_SECRET` ローテ手順併記）。\n2. `secret.cljk` 経路で secret `nil`/空白時に認証スキップせず書込 0 回で fail-closed 拒否する負例テスト（`S2-2`）を追加する（既存 PR `#715`/`#716` と重複調整のうえ反映）。\n3. `qwen35.kotoba` `sha-verify!` の自己申告期待ハッシュ禁止（`P2`）負例テストを追加する。\n\n* 担当: `Suiron`（仕様・監査照合: `Kagishi` / `KotobaSpec`、副担当: `Kotoba`、`jacob` 資源回復後着手）。",
+      "state": {
+        "name": "Todo",
+        "type": "unstarted",
+        "color": "#e2e2e2",
+        "id": "650524a1-5b27-4bae-8fc7-4fed47d55a15"
+      },
+      "team": {
+        "id": "e534e7c4-17c7-43bb-aebd-0610c3c81816",
+        "name": "Awai Network",
+        "key": "AWAI",
+        "color": "#ff0080"
+      },
+      "project": null,
+      "cycle": null,
+      "assignee": null,
+      "creator": {
+        "id": "a6da28c8-aedf-46ad-adb3-e8673efce09f",
+        "displayName": "jun784",
+        "avatarUrl": "https://public.linear.app/a6da28c8-aedf-46ad-adb3-e8673efce09f/530b8c09-780c-4839-b5a6-ced939b5f317"
+      },
+      "labels": [],
+      "priority": 1,
+      "priorityLabel": "urgent",
+      "estimate": 2,
+      "dueDate": "2026-12-03",
+      "branchName": "jun784/awai-4197-murakumo-critical-roll-03b26-02b26-06",
+      "createdAt": "2026-11-28T00:04:57.355Z",
+      "updatedAt": "2026-12-02T15:00:23.686Z"
+    },
+    "meta": {
+      "requested": {
+        "id": "AWAI-4197",
+        "current": false,
+        "include": {
+          "comments": true,
+          "children": false,
+          "attachments": false,
+          "relations": true,
+          "activity": false
+        },
+        "depth": 0
+      },
+      "resolved": {
+        "id": "46a16cf7-cb50-41fc-b395-b85ada79901b",
+        "identifier": "AWAI-4197",
+        "workspaceId": "f8d70247-935b-44ce-a79e-28cd91de96ca",
+        "workspaceName": "Kotoba Labs"
+      },
+      "partial": true,
+      "includeErrors": [
+        {
+          "include": "comments",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        },
+        {
+          "include": "relations",
+          "code": "linear_rate_limited",
+          "message": "Rate limit exceeded. Only 5000 requests are allowed per 1 hour. For more information see our developer docs at: https://linear.app/developers/rate-limiting"
+        }
+      ],
+      "sections": {}
+    }
+  },
+  "_meta": {
+    "runtimeId": "712420a0-2469-41a9-bdf2-cd29e4746f54"
+  }
+}
