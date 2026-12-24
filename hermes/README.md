@@ -1,6 +1,15 @@
-# hermes/ — the resident bots that act for this repository
+# hermes/ — history of the resident bots that acted for this repository
 
-This directory is the **source of truth** for the Hermes profiles listed below
+> **Retired, history only (owner decision 2026-11-25; AWAI-4194).** Hermes is no longer used. These profiles are kept
+> as a record: do not materialize them on a host, and do not add a caller. `node --test tools/edn-files/hermes-retired.test.mts`
+> fails if code here starts reading `hermes/profiles/` or a secret value appears in it.
+>
+> Some profiles say that host-local blocks (allowlist, secrets, skills, terminal) were left out. Those blocks were never
+> in this repository. A copy still on a host is inert; removing it is an owner step, because it may hold credentials.
+> The one script still run by hand is the read-only check in the
+> [web-plane runbook](../docs/web-plane-runbook.md).
+
+This directory was the **source of truth** for the Hermes profiles listed below
 (ADR-2609241200). The host's `~/.hermes/profiles/<profile>` is materialized
 from `hermes/profiles/<profile>/` and checked against it:
 

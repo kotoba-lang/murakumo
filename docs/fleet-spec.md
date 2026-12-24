@@ -157,7 +157,16 @@ keys must be distinct public keys — one key under two ids is refused at start)
 "topology-threshold": 2
 ```
 
-Without these keys the historical single `topology-public-key-file` applies unchanged. A quorum document carries
+The two ways of trusting an intent never mix, and a resident refuses to start instead of falling back (AWAI-4194):
+
+- `topology-threshold` without `topology-public-keys`, a quorum next to `topology-public-key-file`, or two key ids
+  that read the same;
+- a single `topology-public-key-file` without `"topology-trust-mode": "legacy-single-key"`. With it the resident
+  starts and logs a warning, because one operator key can then change the fleet;
+- a single key when the stored topology file already carries two or more operator signatures.
+
+**Before upgrading a resident or gateway that still uses a single key,** add `"topology-trust-mode": "legacy-single-key"`
+to its config. Older releases ignore the setting, so it can be added first. A quorum document carries
 `"signatures": [{"key": "<id>", "signature": "…"}]` (a legacy `signature` counts for the key it verifies against):
 
 ```

@@ -104,12 +104,16 @@
         (throw (js/Error. "invalid topology signature"))))
     document))
 
-(defn trust-of
-  "The configured signature trust: a key quorum when topology-public-keys and
-  topology-threshold are set (threshold must be at least 1 and at most the
-  number of keys), else the single topology-public-key-file."
-  [config]
-  (if-let [ks (:topology-public-keys config)]
+(def legacy-trust-mode "legacy-single-key")
+
+(defn- quorum-trust [config]
+  (let [ks (:topology-public-keys config)]
+    (when-not (and (map? ks) (seq ks))
+      (throw (js/Error. "topology-threshold needs topology-public-keys; a partial quorum never falls back to a single key")))
+    ;; checked before the ids become map keys, where a collision would silently
+    ;; drop a key and leave a smaller set than the operator configured
+    (when-not (= (count ks) (count (set (map (comp key-name key) ks))))
+      (throw (js/Error. "topology-public-keys has two entries with the same key id")))
     (let [keys (into {} (for [[id f] ks] [(key-name id) (.readFileSync fs f "utf8")]))
           k (:topology-threshold config)]
       (when-not (and (js/Number.isSafeInteger k) (<= 1 k (count keys)))
@@ -121,8 +125,41 @@
                                     (.export (.createPublicKey crypto pem) #js {:type "spki" :format "der"})) "hex"))]
         (when-not (= (count fps) (count (set fps)))
           (throw (js/Error. "topology-public-keys must be distinct keys"))))
-      {:keys keys :threshold k})
-    (.readFileSync fs (:topology-public-key-file config) "utf8")))
+      {:keys keys :threshold k})))
+
+(defn trust-of
+  "The configured signature trust: a key quorum when topology-public-keys and
+  topology-threshold are set (threshold must be at least 1 and at most the
+  number of keys), or the single topology-public-key-file when the operator
+  also says topology-trust-mode \"legacy-single-key\".
+
+  Nothing here falls back from one to the other (AWAI-4194): half a quorum, a
+  quorum next to a single key, and a single key nobody opted into are refused."
+  [config]
+  (let [quorum? (or (contains? config :topology-public-keys) (contains? config :topology-threshold))
+        single? (contains? config :topology-public-key-file)
+        mode (:topology-trust-mode config)]
+    (cond
+      (and quorum? single?)
+      (throw (js/Error. "set either topology-public-keys with topology-threshold or topology-public-key-file, not both"))
+      (and (some? mode) (not= mode (if quorum? "quorum" legacy-trust-mode)))
+      (throw (js/Error. "topology-trust-mode does not match the configured topology keys"))
+      quorum? (quorum-trust config)
+      (not single?)
+      (throw (js/Error. "a topology-file needs topology-public-keys with topology-threshold"))
+      (nil? mode)
+      (throw (js/Error. (str "topology-public-key-file lets one operator key change the fleet; configure topology-public-keys with "
+                             "topology-threshold, or accept it with \"topology-trust-mode\": \"" legacy-trust-mode "\"")))
+      :else (.readFileSync fs (:topology-public-key-file config) "utf8"))))
+
+(defn refuse-downgrade!
+  "A topology file already signed by two or more operators must not come back
+  under a single key: that restart would hand the fleet to one operator."
+  [document trust]
+  (when (and (not (map? trust))
+             (<= 2 (count (set (map (comp key-name :key) (:signatures document))))))
+    (throw (js/Error. "the topology file carries a quorum of operator signatures; restart with topology-public-keys, not with a single key")))
+  document)
 
 (defn sync-parent! [file]
   (let [fd (.openSync fs (.dirname path file) "r")]
@@ -138,7 +175,11 @@
   (when-let [file (:topology-file config)]
     (let [public-key (trust-of config)
           allow? (:allow-loopback-topology? config false)
-          state (atom (verify! (js->clj (js/JSON.parse (.readFileSync fs file "utf8")) :keywordize-keys true) public-key allow?))
+          _ (when-not (map? public-key)
+              (.warn js/console "WARNING: topology-trust-mode legacy-single-key: one operator key can change the fleet topology"))
+          state (atom (-> (js->clj (js/JSON.parse (.readFileSync fs file "utf8")) :keywordize-keys true)
+                          (refuse-downgrade! public-key)
+                          (verify! public-key allow?)))
           polling (atom false) conflict-file (str file ".conflict")
           conflict (atom (if (.existsSync fs conflict-file)
                            (try (>= (:revision (js->clj (js/JSON.parse (.readFileSync fs conflict-file "utf8")) :keywordize-keys true))

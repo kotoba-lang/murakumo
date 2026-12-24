@@ -38,6 +38,49 @@
         "one key under two ids would count twice")
     (.rmSync fs d #js {:recursive true :force true})))
 
+(deftest a-quorum-never-falls-back-to-one-key
+  (let [d (.mkdtempSync fs (.join path (.tmpdir os) "quorum-downgrade-"))
+        f (fn [n text] (let [p (.join path d n)] (.writeFileSync fs p text) p))
+        a (f "a.pem" (:pub k1)) b (f "b.pem" (:pub k2))
+        legacy {:topology-public-key-file a :topology-trust-mode "legacy-single-key"}
+        refused? (fn [config re] (try (topo/trust-of config) false (catch :default e (boolean (re-find re (.-message e))))))]
+    (testing "Q1-N1 a threshold without keys, with or without a single key"
+      (is (refused? {:topology-threshold 2} #"partial quorum"))
+      (is (refused? {:topology-threshold 2 :topology-public-keys nil} #"partial quorum"))
+      (is (refused? {:topology-threshold 2 :topology-public-keys {}} #"partial quorum"))
+      (is (refused? (assoc legacy :topology-threshold 2) #"not both")))
+    (testing "Q1-N2 a quorum next to a single key"
+      (is (refused? (assoc legacy :topology-public-keys {:a a :b b} :topology-threshold 2) #"not both"))
+      (is (refused? (assoc legacy :topology-public-keys {:a a :b b}) #"not both")))
+    (testing "Q1-N3 a single key nobody opted into"
+      (is (refused? {:topology-public-key-file a} #"legacy-single-key"))
+      (is (refused? (assoc legacy :topology-trust-mode "quorum") #"does not match"))
+      (is (refused? {} #"needs topology-public-keys"))
+      (is (= (:pub k1) (topo/trust-of legacy)) "control: opted in"))
+    (testing "Q1-N5 two ids that read the same"
+      (is (refused? {:topology-public-keys {:jun a "jun" b} :topology-threshold 1} #"same key id")))
+    (testing "Q1-N6 a quorum key that cannot be read"
+      (is (refused? {:topology-public-keys {:a a :b (.join path d "missing.pem")} :topology-threshold 2} #"ENOENT")))
+    (testing "Q1-N4 and N6 at start"
+      (let [signed {:payload payload :signature (sig k1) :signatures [{:key "a" :signature (sig k1)} {:key "b" :signature (sig k2)}]}
+            start (fn [document config]
+                    (let [file (f "topology.json" (js/JSON.stringify (clj->js document)))
+                          warnings (atom []) warn (.-warn js/console)]
+                      (set! (.-warn js/console) #(swap! warnings conj %))
+                      (try (let [t (topo/start! (merge {:topology-file file :topology-poll-ms 3600000} config) "token")]
+                             ((:close t))
+                             {:started true :warnings @warnings})
+                           (catch :default e {:error (.-message e)})
+                           (finally (set! (.-warn js/console) warn)))))
+            one (dissoc signed :signatures)]
+        (is (re-find #"carries a quorum" (str (:error (start signed legacy)))))
+        (is (:started (start signed {:topology-public-keys {:a a :b b} :topology-threshold 2})) "control: the quorum itself")
+        (is (re-find #"needs 2 operator signatures" (str (:error (start one {:topology-public-keys {:a a :b b} :topology-threshold 2})))))
+        (let [r (start one legacy)]
+          (is (:started r))
+          (is (re-find #"one operator key can change" (str (first (:warnings r))))))))
+    (.rmSync fs d #js {:recursive true :force true})))
+
 (defmethod cljs.test/report [:cljs.test/default :end-run-tests] [m]
   (when-not (cljs.test/successful? m) (set! (.-exitCode js/process) 1)))
 

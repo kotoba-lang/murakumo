@@ -36,6 +36,7 @@ Configure a service with:
 {
   "topology-file": "/var/lib/murakumo-resident/topology.json",
   "topology-public-key-file": "/var/lib/murakumo-resident/topology.pub",
+  "topology-trust-mode": "legacy-single-key",
   "topology-seeds": [
     "http://100.87.226.80:8797",
     "http://100.98.24.37:8797"

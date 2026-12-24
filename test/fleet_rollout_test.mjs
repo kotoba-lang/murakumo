@@ -50,7 +50,7 @@ test('residents self-update in waves behind a health gate',async t=>{
   const tf=join(dir,ids[i]+'-topology.json');await writeFile(tf,await readFile(signed),{mode:0o600});
   const state=join(dir,ids[i]+'-receipts.json');await writeFile(state+'.owner-id',owners[i],{mode:0o600});
   await writeFile(cfgPath(i),JSON.stringify({node:ids[i],port:ports[i],bind:'127.0.0.1','token-file':tokenFile,'topology-file':tf,
-   'topology-public-key-file':publicFile,'topology-poll-ms':100,'allow-loopback-topology?':true,'probe-interval-ms':100,
+   'topology-trust-mode':'legacy-single-key','topology-public-key-file':publicFile,'topology-poll-ms':100,'allow-loopback-topology?':true,'probe-interval-ms':100,
    'observation-poll-ms':100,'observation-interval-ms':200,'converge-first-delay-ms':100000,'rollout-first-delay-ms':300,'rollout-interval-ms':300,
    'release-file':rel[i],'state-file':state,'legacy-empty-ledger-owner-id':owners[i],
    lanes:{text:{kind:'text',model:'mishima',context:32768,group:'gpu',backend:'http://127.0.0.1:'+backend.address().port,path:'/v1/chat/completions'}}}));
