@@ -120,10 +120,11 @@ test("an id is forgotten after its time, but not while the job still runs", asyn
 
 test("a full memory refuses new work, and room returns when ids are forgotten", async (t) => {
   const s = await setup(t);
-  const node = await s.start({ ...MEMORY, "replay-ttl-ms": 1000, "replay-max-entries": 1 });
+  const node = await s.start({ ...MEMORY, "replay-ttl-ms": 6000, "replay-max-entries": 1 });
   await (await node.run("n0_text_dddddddd")).text();
+  // Well inside the id's lifetime, also on a busy machine.
   assert.equal((await node.run("n0_text_eeeeeeee")).status, 507);
-  await sleep(1300);
+  await sleep(6300);
   assert.equal((await node.run("n0_text_eeeeeeee")).status, 200);
 });
 
