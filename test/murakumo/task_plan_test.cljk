@@ -153,7 +153,9 @@
     (is (= 1 (:failed s)))
     (is (= 2 (:nodes-used s)))
     (is (= {"asher" 1 "gad" 2} (into {} (:by-node s))))
-    (is (= (/ 2500.0 1200.0) (:speedup s)) "2500ms of task time in 1200ms of wall clock")
+    ;; The planner counts speedup in whole thousandths (`speedup-milli`), so
+    ;; 2500 / 1200 is reported as 2.083, not 2.0833….
+    (is (= 2.083 (:speedup s)) "2500ms of task time in 1200ms of wall clock")
     (is (= 1000 (:p50-ms s)) "per-task latency is the figure that survives a transport change")
     (is (= 1000 (:p95-ms s)))
     (is (nil? (plan/percentile [] 0.5)))
