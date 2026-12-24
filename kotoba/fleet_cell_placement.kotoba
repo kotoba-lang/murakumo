@@ -9,6 +9,9 @@
 ;; check grant, artifact digest/signature and capability bounds before launch.
 (ns murakumo.fleet-cell-placement
   (:export [cell-eligible-reason cell-capacity-reason physical-capacity-reason
+            placement-consent-reason pool-capacity-reason
+            cell-proposal-reason proposal-bit
+            test-cell-consent test-cell-proposal
             test-cell-eligibility test-cell-state-path test-cell-capacity]))
 
 ;; Derive the two authority-sensitive inputs to eligible-reason from the
@@ -63,6 +66,131 @@
           (not verified-pool) "capacity/unverified-pool"
           (not (fresh? true pool-at now ttl)) "capacity/stale"
           :else (physical-capacity-reason amounts))))
+
+;; ---------------------------------------------------------------------------
+;; Opt-in consent (AWAI-126, ROLL-31): a node whose owner has not granted this
+;; placement is never proposed. The host verifies the grant statement and passes
+;; the facts it read from it:
+;;   grant-node, grant-class  the node and runtime class the owner named
+;;   facts                    [verified revoked issued-at-ms expires-at-ms];
+;;                            verified and revoked are 0 or 1, and an expiry of
+;;                            0 means the owner stated none
+;; No grant is the empty vector. Anything missing or malformed is a refusal;
+;; there is no wildcard node or class and no default grant.
+(defn placement-consent-reason [grant-node :string node :string
+                                grant-class :string class :string
+                                facts :vector-i64 now :i64] :string
+  (if (not (= (vector-count facts) 4)) "consent/missing"
+    (let [verified (vector-at facts 0) revoked (vector-at facts 1)
+          issued (vector-at facts 2) expires (vector-at facts 3)]
+      (cond (not (= verified 1)) "consent/unverified"
+            (not (= revoked 0)) "consent/revoked"
+            (or (= node "") (not (= grant-node node))) "consent/other-node"
+            (or (= class "") (not (= grant-class class))) "consent/other-class"
+            (or (< issued 0) (< expires 0) (< now issued)) "consent/bad-time"
+            (and (> expires 0) (>= now expires)) "consent/expired"
+            :else "consent/ok"))))
+
+;; Every required resource dimension, five amounts each, in the order of
+;; physical-capacity-reason. The first dimension that does not fit is the
+;; answer; no dimension at all, or a partial one, is unknown.
+(defn pool-from [v :vector-i64 i :i64] :string
+  (if (= i (vector-count v)) "capacity/ok"
+    (if (> (+ i 5) (vector-count v)) "capacity/unknown"
+      (let [r (physical-capacity-reason
+                [(vector-at v i) (vector-at v (+ i 1)) (vector-at v (+ i 2))
+                 (vector-at v (+ i 3)) (vector-at v (+ i 4))])]
+        (if (= r "capacity/ok") (pool-from v (+ i 5)) r)))))
+
+(defn pool-capacity-reason [v :vector-i64] :string
+  (if (= (vector-count v) 0) "capacity/unknown" (pool-from v 0)))
+
+;; What a node contributes to `placement`: consent first, then eligibility,
+;; pressure and pool freshness, then every resource dimension. Build the
+;; eligibility vector of an itonami cell with proposal-bit, not with
+;; cell-eligible-reason, which knows nothing about consent. Still a proposal:
+;; it reserves nothing and permits no launch.
+;;
+;; `observed` holds the other arguments of cell-capacity-reason (a function
+;; takes at most 16 parameters), flags as 0 or 1:
+;;   [state classes enabled cordoned fresh memory min-memory labels
+;;    pressure max-pressure verified-pool pool-at ttl]
+(defn cell-proposal-reason [grant-node :string node :string
+                            grant-class :string class :string
+                            facts :vector-i64 observed :vector-i64
+                            now :i64 amounts :vector-i64] :string
+  (let [consent (placement-consent-reason grant-node node grant-class class facts now)]
+    (if (not (= consent "consent/ok")) consent
+      (if (not (= (vector-count observed) 13)) "proposal/bad-input"
+        ;; one unit of demand on a pool of one unit: only the checks that are
+        ;; not about amounts can refuse here
+        (let [base (cell-capacity-reason
+                    (vector-at observed 0) (vector-at observed 1) class
+                    (= (vector-at observed 2) 1) (not (= (vector-at observed 3) 0))
+                    (= (vector-at observed 4) 1)
+                    (vector-at observed 5) (vector-at observed 6)
+                    (= (vector-at observed 7) 1)
+                    (vector-at observed 8) (vector-at observed 9)
+                    (= (vector-at observed 10) 1)
+                    (vector-at observed 11) now (vector-at observed 12)
+                    [1 0 0 0 1])]
+          (if (= base "capacity/ok") (pool-capacity-reason amounts) base))))))
+
+(defn proposal-bit [reason :string] :i64 (if (= reason "capacity/ok") 1 0))
+
+(defn test-cell-consent [] :bool
+  (and (= (placement-consent-reason "n1" "n1" "container" "container" [1 0 50 0] 100) "consent/ok")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [1 0 100 101] 100) "consent/ok")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [] 100) "consent/missing")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [1 0 50] 100) "consent/missing")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [0 0 50 0] 100) "consent/unverified")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [2 0 50 0] 100) "consent/unverified")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [1 1 50 0] 100) "consent/revoked")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [1 -1 50 0] 100) "consent/revoked")
+       (= (placement-consent-reason "n1" "n2" "container" "container" [1 0 50 0] 100) "consent/other-node")
+       (= (placement-consent-reason "" "" "container" "container" [1 0 50 0] 100) "consent/other-node")
+       (= (placement-consent-reason "*" "n1" "container" "container" [1 0 50 0] 100) "consent/other-node")
+       (= (placement-consent-reason "n1" "n1" "wasm" "container" [1 0 50 0] 100) "consent/other-class")
+       (= (placement-consent-reason "n1" "n1" "" "" [1 0 50 0] 100) "consent/other-class")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [1 0 101 0] 100) "consent/bad-time")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [1 0 -1 0] 100) "consent/bad-time")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [1 0 50 -1] 100) "consent/bad-time")
+       (= (placement-consent-reason "n1" "n1" "container" "container" [1 0 50 100] 100) "consent/expired")))
+
+;; A healthy, active node with room; only the grant, state and amounts vary.
+(defn proposal-of [facts :vector-i64 state :i64 amounts :vector-i64] :string
+  (cell-proposal-reason "a" "a" "container" "container" facts
+                        [state 2 1 0 1 16 8 1 1 2 1 100 10] 100 amounts))
+
+(defn test-cell-proposal [] :bool
+  (let [yes [1 0 50 0] one [100 10 20 30 40] room [100 10 20 30 40 8 1 0 0 7]
+        full [100 10 20 30 40 8 1 0 0 8]
+        ;; node a scores first for this class and is healthy, but its owner
+        ;; granted nothing; node bb granted. Digests: mishima-scores a, bb.
+        bits [(proposal-bit (proposal-of [] 2 room)) (proposal-bit (proposal-of yes 2 room))]
+        both [(proposal-bit (proposal-of yes 2 room)) (proposal-bit (proposal-of yes 2 room))]
+        scores (string-substring (mishima-scores) 0 128)]
+    (and (= (proposal-of yes 2 one) "capacity/ok")
+         (= (proposal-of yes 2 room) "capacity/ok")
+         (= (proposal-of yes 2 full) "capacity/insufficient")
+         (= (proposal-of yes 2 []) "capacity/unknown")
+         (= (proposal-of yes 2 [100 10 20 30 40 8]) "capacity/unknown")
+         (= (proposal-of yes 3 room) "eligible/not-active")
+         (= (cell-proposal-reason "a" "a" "container" "container" yes [2 2 1 0 1 16 8 1 1 2 1 90 10] 100 room) "capacity/stale")
+         (= (cell-proposal-reason "a" "a" "container" "container" yes [2 2 1 0 1 16 8 1 1 2 0 100 10] 100 room) "capacity/unverified-pool")
+         (= (cell-proposal-reason "a" "a" "container" "container" yes [2 2 1 0 1 16 8 1 1 2 1 100] 100 room) "proposal/bad-input")
+         ;; no grant is refused before any other reason is considered
+         (= (proposal-of [] 2 room) "consent/missing")
+         (= (proposal-of [] 3 full) "consent/missing")
+         (= (proposal-of [1 1 50 0] 2 room) "consent/revoked")
+         ;; the control: with both grants node a is placed first
+         (same? (placement both [0 0] scores -1) [0 1] 0)
+         ;; without its grant a is not placed, not even when pinned, and the
+         ;; shortfall is visible instead of being filled by it
+         (same? (placement bits [0 0] scores -1) [1] 0)
+         (same? (placement bits [1 0] scores 2) [1] 0)
+         (short? 2 (vector-count (placement bits [1 0] scores 2)))
+         (same? (placement [(proposal-bit (proposal-of [] 2 room))] [1] (string-substring scores 0 64) 1) [] 0))))
 
 (defn test-cell-capacity [] :bool
   (and (= (physical-capacity-reason [100 10 20 30 40]) "capacity/ok")
