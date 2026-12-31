@@ -106,7 +106,7 @@ export interface ScanOptions { readonly root: string; readonly diffBase?: string
 export interface UpdateOptions { readonly init?: boolean; readonly allowRaise?: boolean; readonly reason?: string }
 export interface CliResult { readonly exitCode: number; readonly report?: EvaluationReport; readonly errors?: string[]; readonly baselinePath?: string }
 
-const SKIP_DIRS = new Set([".git", "node_modules", "dist", "target", ".agent-output"]);
+const SKIP_DIRS = new Set([".git", "node_modules", "dist", "target", ".agent-output", ".awai-ci"]);
 const SELF_FILES = new Set(["scripts/static-ratchets.mts", "scripts/static-ratchets.test.mts"]);
 const BINARY_EXT_RE = /\.(?:png|webp|jpe?g|gif|ico|gz|tar|tgz|wasm|pdf|woff2?|ttf|otf|zip|bin|dmg|exe|so|dylib|a|o|jar|class|pack|idx|car)$/i;
 const LOCKFILE_RE = /(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|Cargo\.lock|MODULE\.bazel\.lock)$/;
@@ -174,6 +174,7 @@ function listFiles(root: string, isGitRepo: boolean): string[] {
   for (const rel of raw.split("\0")) {
     if (!rel) continue;
     const norm = toPosix(rel);
+    if (norm.startsWith(".awai-ci/")) continue;
     const full = join(root, norm);
     if (existsSync(full)) { try { if (statSync(full).isFile()) files.add(norm); } catch { /* ignore */ } }
   }
@@ -311,7 +312,7 @@ function scanAdr0093(root: string, files: readonly string[], isGitRepo: boolean,
     try {
       for (const rel of gitRun(root, ["ls-files", "--others", "--exclude-standard", "-z"], 16 * 1024 * 1024).split("\0")) {
         const norm = toPosix(rel);
-        if (!norm || BINARY_EXT_RE.test(norm) || LOCKFILE_RE.test(norm)) continue;
+        if (!norm || norm.startsWith(".awai-ci/") || BINARY_EXT_RE.test(norm) || LOCKFILE_RE.test(norm)) continue;
         const text = readUtf8Safe(join(root, norm));
         if (text) text.split(/\r?\n/).forEach((l, i) => scanSecretLine(norm, l, i + 1, addedViolations));
       }
