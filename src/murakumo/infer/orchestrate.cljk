@@ -18,7 +18,9 @@
   here we compute + publish the desired placement, which the reconcile path
   (murakumo.core reconcile) can then converge nodes toward."
   (:require [murakumo.config :as config]
+            [murakumo.infer.cloud-write :as cloud-write]
             [murakumo.infer.rebalance :as rb]
+            [murakumo.secret :as secret]
             [kotoba.lang.http.host.babashka :as http]
             [json.compat :as json]))
 
@@ -31,10 +33,18 @@
   (-> (http/get (str (cloud-url) path) {:headers {"accept" "application/json"} :timeout 12000})
       :body (json/parse-string true)))
 
-(defn- POST [path body]
-  (http/post (str (cloud-url) path)
-             {:headers {"content-type" "application/json"} :timeout 12000
-              :body (json/generate-string body)}))
+(defn- POST
+  "Writing the placement needs MURAKUMO_SERVICE_TOKEN; without it nothing is sent."
+  [path body]
+  (when-not (:sent (cloud-write/send-with-bearer!
+                    (secret/resolve-service-token)
+                    (fn [authorization]
+                      (http/post (str (cloud-url) path)
+                                 {:headers {"content-type" "application/json"
+                                            "authorization" authorization}
+                                  :timeout 12000
+                                  :body (json/generate-string body)}))))
+    (throw (ex-info "placement not sent: MURAKUMO_SERVICE_TOKEN is not configured" {}))))
 
 (defn tick
   "One control-loop tick. Reads live capacity + demand, computes the placement,
