@@ -11,16 +11,14 @@ const SHELL = process.env.PW_SHELL ||
 // never this repo's: it is the itonami actor fleet's router, and a custom
 // domain attaches to exactly one script -- while the inference Worker held it,
 // every mount in the dispatch namespace answered 404. Repointed 2026-08-31 when
-// the hostname went back. Measured on api.murakumo.cloud that day: /itonami,
-// /itonami/plans, /itonami/verticals, /itonami/revenue, /itonami/funnel,
+// the hostname went back. The page /itonami itself forwards to murakumo.cloud
+// since 2027-01-01; the paths with data below it stay. Measured on
+// api.murakumo.cloud on 2026-08-31: /itonami/plans, /itonami/verticals, /itonami/revenue, /itonami/funnel,
 // /itonami/models and /join/browser all 200.
 const PAGES = [
   { name: 'itonami.cloud (cockpit)', url: 'https://itonami.cloud/',
     must: ['Compute', '#compute', 'Open Business Registry'],
     navAnchors: ['#compute', '#open-business', '#proof'] },
-  { name: 'api.murakumo.cloud/itonami (Compute console)', url: 'https://api.murakumo.cloud/itonami',
-    must: ['murakumo Compute', 'ISCO', 'itonami.cloud'],
-    links: ['https://itonami.cloud/', '/join/browser', '/itonami/verticals'] },
   { name: 'api.murakumo.cloud/join/browser (worker)', url: 'https://api.murakumo.cloud/join/browser',
     must: ['叢雲に加わる', 'did:key'], clickJoin: true },
 ];
