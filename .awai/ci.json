@@ -88,6 +88,27 @@
           "run": "rc=0; npm run kotoba:amu-native || rc=$?; test $rc -eq 78"
         }
       ]
+    },
+    {
+      "id": "static-ratchets-and-perf",
+      "steps": [
+        {
+          "id": "static-ratchets-check",
+          "run": "node scripts/static-ratchets.mts --check"
+        },
+        {
+          "id": "static-ratchets-unit-tests",
+          "run": "node --test scripts/static-ratchets.test.mts"
+        },
+        {
+          "id": "perf-contract-murakumo-check",
+          "run": "node scripts/perf-contract-murakumo.mts --check"
+        },
+        {
+          "id": "perf-contract-murakumo-tests",
+          "run": "node --test scripts/perf-contract-murakumo.test.mts"
+        }
+      ]
     }
   ]
 }
