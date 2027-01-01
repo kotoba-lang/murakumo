@@ -1,5 +1,9 @@
 # ADR-261010d: Home miners — join with the murakumo client on a home PC
 
+> **This is a plan.** The currency, the rewards and the exchange for money described
+> here do not exist yet. Nobody can buy or receive them, and nobody earns money with
+> this today. Joining with a PC is not open at the moment.
+
 - Status: proposed
 - Date: 2026-10-10
 - Depends: ADR-261010 (Proof of Inference), ADR-261010b (KUMO economy),
@@ -16,12 +20,14 @@ a hashrate share in a pool. If buying an onprem server is the only way in,
 they never join. That loses the community that made Bitcoin mining credible.
 
 murakumo already runs on ordinary machines. A home PC with Ollama, llama.cpp,
-MLX or ComfyUI can join today with `murakumo node join`. This ADR makes that
+MLX or ComfyUI could join with `murakumo node join` when this was written. This ADR makes that
 the first-class entry path for individuals and fits it into the KUMO economy.
 
 ## Decision
 
 ### 1. Three ways in for an individual
+
+**This is a plan. It does not exist yet, and nobody earns money with it today.**
 
 | Path | What the person does | Upfront cost | Time to first earnings |
 |---|---|---|---|
@@ -74,6 +80,8 @@ the electricity break-even.
 
 ### 3. How home nodes earn
 
+**This is a plan. It does not exist yet, and nobody earns money with it today.**
+
 Home nodes are ordinary nodes under ADR-261010b. There is no separate economy.
 
 - **Fees**: PPLNS by default, because home availability is irregular.
@@ -92,6 +100,8 @@ automatically. Nobody buys KUMO to start.
 
 ### 4. H2: the home miner bridge
 
+**This is a plan. It does not exist yet, and nobody earns money with it today.**
+
 A person who already mines Bitcoin at home or in a pool can prove it:
 
 - BIP-322 signature from an address that received pool payouts (including
@@ -108,6 +118,8 @@ The tranche A reservation weighting still applies for those who want it. At
 home scale it is small, and the multiplier is the meaningful incentive.
 
 ### 5. Payouts for small balances
+
+**This is a plan. It does not exist yet, and nobody earns money with it today.**
 
 | Method | Minimum | Identity check | Status |
 |---|---|---|---|
@@ -134,6 +146,8 @@ Home PCs cannot attest that the operator does not inspect jobs. So:
 - Transport uses X25519 + ML-KEM-768 (ADR-261010 §9).
 
 ### 7. Illustrative earnings (assumptions, not measurements)
+
+**This is a plan. It does not exist yet, and nobody earns money with it today.**
 
 An RTX 4090-class PC at home draws 0.45 kW at the wall and renders 25
 output-seconds of 720p video per hour. It is busy 60% of the time it is on, and

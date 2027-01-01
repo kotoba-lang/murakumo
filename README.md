@@ -27,16 +27,10 @@ decisions, repository plan and how each step is undone) is generated from an ont
 
 ## Quick start
 
-Join the network with a model server you already run (details in
-[Join the inference network](#join-the-inference-network-macos--linux)):
-
-```sh
-curl -fsSL https://murakumo.cloud/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-murakumo node init
-murakumo node doctor --model YOUR_MODEL_ID --local-url http://127.0.0.1:11434/v1
-murakumo node join --name my-pc --model YOUR_MODEL_ID --local-url http://127.0.0.1:11434/v1
-```
+Joining with a PC is not open at the moment, and there is no payment for
+computing that you lend. `https://murakumo.cloud/install.sh` says so and installs
+nothing. What the node program does is described in
+[Join the inference network](#join-the-inference-network-macos--linux).
 
 ## What murakumo is today
 
@@ -103,20 +97,10 @@ Two layers sit beside this path and are not part of it yet:
   root. Chain ID 260425 (`cloud-itonami/chain-contracts`) is decommissioned and
   is not live.
 
-Quick use (node commands as documented in this README, job commands in
-`docs/simple-fleet-jobs.md`; `murakumo jobs submit` talks to a real fleet, so
+Quick use (job commands from `docs/simple-fleet-jobs.md`; `murakumo jobs submit` talks to a real fleet, so
 run it only when you mean to):
 
 ```sh
-# join as a node (Node.js 22+ and npm; the installer starts no service and registers nothing)
-curl -fsSL https://murakumo.cloud/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-murakumo node init
-murakumo node doctor --model YOUR_MODEL_ID --local-url http://127.0.0.1:11434/v1   # local checks only
-murakumo node check  --name my-pc --model YOUR_MODEL_ID --local-url http://127.0.0.1:11434/v1  # one signed heartbeat, zero slots
-murakumo node qualify --model YOUR_MODEL_ID --local-url http://127.0.0.1:11434/v1  # qualify before Community participation
-murakumo node join --name my-pc --model YOUR_MODEL_ID --local-url http://127.0.0.1:11434/v1  # serve jobs until Ctrl-C
-
 # operator side: one stable job ID, observed from any surviving endpoint
 murakumo status --config /var/lib/murakumo-resident/config.json
 murakumo jobs submit tenant_job_0001 input.json --config client.json
@@ -145,13 +129,10 @@ snapshot, not a current status.
 
 ## Join the inference network (macOS / Linux)
 
-Install the node CLI with **Node.js 22+ and npm** already available:
-
-```sh
-curl -fsSL https://murakumo.cloud/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-murakumo node init
-```
+**Joining with a PC is not open at the moment.** A PC that is not registered yet
+cannot join: `check`, `join` and `qualify` end with an error.
+`https://murakumo.cloud/install.sh` says so and installs nothing. There is no payment for computing that you lend, and payouts are not
+open. The rest of this section describes the program for the day it opens again.
 
 The installer verifies the release file checksums and installs a pinned runtime
 under `~/.local/share/murakumo-cli`, with a launcher in `~/.local/bin`.
@@ -230,7 +211,8 @@ identity file. Existing operator credentials (`MURAKUMO_NODE_CACAO` +
 A local server credential goes in `MURAKUMO_INFER_LOCAL_TOKEN` / `VLLM_API_KEY`,
 separately from network authentication.
 
-After the node has served an accepted paid job, `murakumo node earnings` reads
+Payouts are not open at the moment; the API refuses a request. The flow, for the
+day they open: after the node has served an accepted paid job, `murakumo node earnings` reads
 its earned and payable credit totals by device DID. To request withdrawal of
 earned credits, sign in to the buyer's device page, select the claimed node,
 enter the exact amount and full 20-byte Base wallet address, and authorize it.
@@ -260,6 +242,8 @@ acceptance (201). The check did not advertise free slots or fetch the work queue
 Community job placement and a paid end-to-end request were not exercised.
 
 ### Hand this PC's Wi-Fi to a headless box (`wifi-share`, proposed in ADR-0243)
+
+The installer is closed at the moment, so this needs a program that is already installed.
 
 ```sh
 murakumo node wifi-share

@@ -1,5 +1,9 @@
 # ADR-261010b: The murakumo economy — a Bitcoin-shaped monetary system for inference
 
+> **This is a plan.** The currency, the rewards and the exchange for money described
+> here do not exist yet. Nobody can buy or receive them, and nobody earns money with
+> this today. Joining with a PC is not open at the moment.
+
 - Status: proposed
 - Date: 2026-10-10
 - Refines: ADR-261010 §4 (hybrid reward) and §5 (difficulty analogue)
