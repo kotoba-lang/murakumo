@@ -15,11 +15,8 @@
   (is (= :url/scheme (refused "ftp://example.com/")))
   (is (= :url/userinfo (refused "https://user:pw@example.com/")))
   (is (= :url/private-address (refused "http://127.0.0.1/")))
-  (is (= :url/private-address (refused "http://10.1.2.3/")))
-  (is (= :url/private-address (refused "http://192.168.1.1/")))
-  (is (= :url/private-address (refused "http://172.16.0.1/")))
-  (is (= :url/private-address (refused "http://169.254.169.254/latest/meta-data")))
-  (is (= :url/private-address (refused "http://100.64.0.1/")))
+  (doseq [url ["http://10.1.2.3/" "http://192.168.1.1/" "http://172.16.0.1/" "http://169.254.169.254/latest/meta-data" "http://100.64.0.1/"]]
+    (is (= :url/private-address (refused url))))
   (is (= :url/private-address (refused "http://[::1]/")))
   (is (= :url/private-address (refused "http://[fe80::1]/")))
   (is (= :url/internal-name (refused "http://localhost/")))
