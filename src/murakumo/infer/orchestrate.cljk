@@ -29,8 +29,16 @@
   []
   (config/cloud-url))
 
-(defn- GET [path]
-  (-> (http/get (str (cloud-url) path) {:headers {"accept" "application/json"} :timeout 12000})
+(defn- GET
+  "The service token goes along when it is configured: the full request mix is
+  only given to the operator. Without it the open part of the list is read."
+  [path]
+  (-> (http/get (str (cloud-url) path)
+                {:headers (cond-> {"accept" "application/json"}
+                            (secret/resolve-service-token)
+                            (assoc "authorization"
+                                   (str "Bearer " (secret/resolve-service-token))))
+                 :timeout 12000})
       :body (json/parse-string true)))
 
 (defn- POST

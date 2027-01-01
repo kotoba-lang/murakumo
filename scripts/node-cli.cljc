@@ -479,9 +479,13 @@
     (when-not id
       (throw (js/Error. "Run murakumo node init or configure MURAKUMO_NODE_IDENTITY_FILE first.")))
     (if (= command "earnings")
-      (-> (js/fetch (str base "/infer/payout?did="
-                         (js/encodeURIComponent (.-did id)))
-                    #js {:signal (js/AbortSignal.timeout 30000)})
+      ;; What a machine earned is shown to that machine, so the request is signed.
+      (-> (mint! id base)
+          (.then (fn [session]
+                   (js/fetch (str base "/infer/payout?did="
+                                  (js/encodeURIComponent (.-did id)))
+                             #js {:headers #js {"authorization" (str "CACAO " (:cacao-b64 session))}
+                                  :signal (js/AbortSignal.timeout 30000)})))
           (.then (fn [response]
                    (if (.-ok response)
                      (-> (.json response)

@@ -176,7 +176,8 @@ try{
  assert.match(result.out,/Earned credits: 6000/);
  assert.match(result.out,/Payable credits: 6000/);
  assert.match(result.out,/Minimum request: 5000/);
- assert(calls.some(x=>x.url==='/infer/payout?did='+encodeURIComponent(current.did)));
+ const earningsRead=calls.find(x=>x.url==='/infer/payout?did='+encodeURIComponent(current.did));
+ assert.match(earningsRead.auth,/^CACAO /);
  const destination='0x1111111111111111111111111111111111111111';
  const ownerTokenFile=path.join(home,'buyer-authorization.txt');
  writeFileSync(ownerTokenFile,'mk1.e30.signature',{mode:0o600});
