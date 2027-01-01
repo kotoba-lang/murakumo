@@ -129,9 +129,9 @@ snapshot, not a current status.
 
 ## Join the inference network (macOS / Linux)
 
-**Joining with a PC is not open at the moment.** `check`, `join` and `qualify`
-end with an error, and `https://murakumo.cloud/install.sh` says so and installs
-nothing. There is no payment for computing that you lend, and payouts are not
+**Joining with a PC is not open at the moment.** A PC that is not registered yet
+cannot join: `check`, `join` and `qualify` end with an error.
+`https://murakumo.cloud/install.sh` says so and installs nothing. There is no payment for computing that you lend, and payouts are not
 open. The rest of this section describes the program for the day it opens again.
 
 The installer verifies the release file checksums and installs a pinned runtime
@@ -242,6 +242,8 @@ acceptance (201). The check did not advertise free slots or fetch the work queue
 Community job placement and a paid end-to-end request were not exercised.
 
 ### Hand this PC's Wi-Fi to a headless box (`wifi-share`, proposed in ADR-0243)
+
+The installer is closed at the moment, so this needs a program that is already installed.
 
 ```sh
 murakumo node wifi-share

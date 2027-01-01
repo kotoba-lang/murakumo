@@ -1,5 +1,9 @@
 # ADR-261010c: Miner Genesis Allocation — reserved KUMO for Bitcoin miners
 
+> **This is a plan.** The currency, the rewards and the exchange for money described
+> here do not exist yet. Nobody can buy or receive them, and nobody earns money with
+> this today. Joining with a PC is not open at the moment.
+
 - Status: proposed (5% size and Bitcoin-aligned halvings accepted 2026-10-10)
 - Date: 2026-10-10
 - Amends: ADR-261010b §2 (supply) and §10 (allocations; revised 2026-10-13 by root ADR-2610131800)

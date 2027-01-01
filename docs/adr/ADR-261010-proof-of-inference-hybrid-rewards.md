@@ -1,5 +1,9 @@
 # ADR-261010: Proof of Inference — hybrid rewards for miners moving power to inference
 
+> **This is a plan.** The currency, the rewards and the exchange for money described
+> here do not exist yet. Nobody can buy or receive them, and nobody earns money with
+> this today. Joining with a PC is not open at the moment.
+
 - Status: proposed
 - Date: 2026-10-10
 - Depends: `:infer-credits` (ADR-260728 identity + credits oracle authority,
@@ -38,6 +42,8 @@ clip, so no InfiniBand fabric is needed; large text models span nodes through
 murakumo's distributed inference. The hardware sold to miners is therefore
 **murakumo onprem**: air-cooled commodity servers that drop into existing
 ASIC containers and racks.
+
+**This is a plan. It does not exist yet, and nobody earns money with it today.**
 
 Rough economics per MW (2026-09-28 hashprice $39.87/PH/day, 15 J/TH; 720p
 distilled video at $0.025 per output-second to the node, 60% utilisation; all
