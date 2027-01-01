@@ -13,8 +13,9 @@ const SHELL = process.env.PW_SHELL ||
 // every mount in the dispatch namespace answered 404. Repointed 2026-08-31 when
 // the hostname went back. The page /itonami itself forwards to murakumo.cloud
 // since 2027-01-01; the paths with data below it stay. Measured on
-// api.murakumo.cloud on 2026-08-31: /itonami/plans, /itonami/verticals, /itonami/revenue, /itonami/funnel,
-// /itonami/models and /join/browser all 200.
+// api.murakumo.cloud on 2026-08-31: /itonami/plans, /itonami/verticals,
+// /itonami/models and /join/browser all 200. Sales figures and the payments of
+// an account need a sign-in, so they are not asked here.
 const PAGES = [
   { name: 'itonami.cloud (cockpit)', url: 'https://itonami.cloud/',
     must: ['Compute', '#compute', 'Open Business Registry'],
@@ -33,12 +34,9 @@ const APIS = [
   ['GET', 'https://api.murakumo.cloud/infer/placement'],
   ['GET', 'https://api.murakumo.cloud/itonami/plans', b => !!b.enterprise],
   ['GET', 'https://api.murakumo.cloud/itonami/verticals'],
-  ['GET', 'https://api.murakumo.cloud/itonami/revenue', b => 'usd-in' in b],
-  ['GET', 'https://api.murakumo.cloud/itonami/funnel', b => 'granted' in b],
   ['GET', 'https://api.murakumo.cloud/itonami/models', b => Array.isArray(b) && b.length >= 7],
   ['GET', 'https://api.murakumo.cloud/itonami/pay/quote?usd=10',
     b => b.chain === 'base' && b.to && b.to.startsWith('0x') && b.net === 950],
-  ['GET', 'https://api.murakumo.cloud/itonami/pay/status?did=did:key:z6MkQA', b => 'pending' in b],
 ];
 
 async function main() {
