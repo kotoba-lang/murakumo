@@ -1482,7 +1482,14 @@ def queue_depth():
 
 
 def _heartbeat_payload():
-    models = sorted(set(image_models()) & set(REGISTERED_IMAGE_MODELS)) if COMFY_URL else []
+    # Only a live answer from ComfyUI may advertise capacity. image_models()
+    # falls back to the static table when ComfyUI cannot be asked, and that
+    # fallback kept gad reporting ready=1 for days while comfyui.service was
+    # stopped (2026-12-30 to 2027-01-02) and every image job failed with
+    # connection refused on 127.0.0.1:8188. With no live models the heartbeat
+    # loop posts nothing, so the registry entry expires to ready=0.
+    live = bool(COMFY_URL) and image_models_source() == "comfyui"
+    models = sorted(set(image_models()) & set(REGISTERED_IMAGE_MODELS)) if live else []
     with queue_cv:
         running = sum(1 for job in jobs.values()
                       if job.get("outputKind") == "png" and job.get("status") == "running")

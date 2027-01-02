@@ -304,6 +304,17 @@ class ImageGenerationTest(unittest.TestCase):
             self.assertEqual(payload["models"], [])
             self.assertFalse(payload["ready"])
 
+    def test_heartbeat_is_not_ready_when_comfyui_cannot_be_asked(self):
+        # gad 2026-12-30: comfyui.service stopped for two days while the
+        # static fallback kept the public catalog at ready=1. A configured
+        # but unreachable ComfyUI must not advertise capacity.
+        with tempfile.TemporaryDirectory() as directory:
+            api = load_api(pathlib.Path(directory) / "artifacts", "http://127.0.0.1:9")
+            self.assertEqual(api.image_models_source(), "static-fallback")
+            payload = api._heartbeat_payload()
+            self.assertEqual(payload["models"], [])
+            self.assertFalse(payload["ready"])
+
     def test_face_reference_is_refused_where_the_node_has_no_ipadapter(self):
         face = "data:image/png;base64," + base64.b64encode(tiny_png()).decode()
         with tempfile.TemporaryDirectory() as directory:
